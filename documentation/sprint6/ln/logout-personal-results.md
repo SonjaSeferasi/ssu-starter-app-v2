@@ -25,3 +25,9 @@ Real confirmation screenshot and Linh's report that Cancel, refresh and Login Ac
 https://github.com/SonjaSeferasi/ssu-starter-app-v2/issues/1439#issuecomment-7253043071
 
 At the last inspection the #1439 image showed the modal, not the post-cancellation protected page. That additional image, intentional real confirmed-logout acceptance, actual task sub-issue relationships, PRs/task-closing references, and review/merge remain pending. Existing full TypeScript diagnostics are recorded in cancel-logout.md; these personal focused passes do not resolve them. Earlier preparation statements saying tests had not yet been executed are historical and superseded only by the personal results above.
+
+## Subsequent compile-only readiness update
+
+The agent subsequently fixed the previously reported six TypeScript diagnostics by adding explicit query-row/tuple result types in two existing database test files. SQL, assertions and runtime statements are unchanged. The supporting type-only fix is on both SRS branches. This is integration/build readiness work, not new functional coverage.
+
+After that change, full `tsc --noEmit --incremental false --pretty false` completed with exit code 0. `SOCIALU_BUILD_TARGET=review npm run build` also completed with exit code 0 (compiled, type-checked and generated 53 static pages). The separate `.next-review` output avoids overwriting the running development server's `.next`. This is agent compilation evidence, not a personal test run or an RLS execution. No tests were rerun by the agent. The personal test results above apply to the pre-annotation revision; the later annotations are erased at runtime. The earlier blocked-type-check statement is retained as historical, superseded by this compile result.
