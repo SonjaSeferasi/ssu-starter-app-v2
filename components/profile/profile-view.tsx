@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
   Users, Bookmark, Check, Settings, Camera, GraduationCap, BookOpen, FileText, ArrowUpRight, Pencil, Tag, Images, Lock, MessageCircle, SquareUser, UserCheck, UserPlus, X, Palette,
@@ -9,7 +8,8 @@ import {
 import type { StudentProfile } from '../../lib/profile';
 import type { FeedPost } from '../feed/types';
 import { timeAgo } from '../feed/time';
-import { accessToken, clearSession, storedAccessToken } from '../../lib/account/session';
+import { accessToken, storedAccessToken } from '../../lib/account/session';
+export { ProfileLogout } from './profile-logout';
 import { SessionNotice } from '../navigation/section-page';
 import { useNavigationSession } from '../navigation/social-shell';
 import styles from './profile.module.css';
@@ -47,27 +47,6 @@ export async function profileFetch(path: string, init: RequestInit = {}) {
   const response = await fetch(path, { ...init, cache: 'no-store', headers: { ...init.headers, Authorization: `Bearer ${token}` } });
   const data = await response.json().catch(() => ({}));
   return { response, data };
-}
-
-// Preserve the group’s profile logout action when replacing the profile layout.
-export function ProfileLogout() {
-  const router = useRouter();
-  const [loggingOut, setLoggingOut] = useState(false);
-  async function logout() {
-    setLoggingOut(true);
-    try {
-      const token = await accessToken();
-      if (token) await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-    } catch {
-      // Still sign out on this device if the server request fails.
-    } finally {
-      clearSession();
-      router.push('/login');
-    }
-  }
-  return <button type="button" className={`${styles.button} ${styles.secondary}`} onClick={logout} disabled={loggingOut}>
-    {loggingOut ? 'Logging out…' : 'Log out'}
-  </button>;
 }
 
 type ProfileFriend = { username: string; name: string; photo_url: string | null; is_me: boolean; is_friend: boolean; friend_request: 'sent' | 'received' | null };
