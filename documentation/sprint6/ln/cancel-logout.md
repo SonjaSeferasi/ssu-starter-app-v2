@@ -14,3 +14,9 @@ npx playwright test --config playwright.logout.config.ts
 For genuine running-app evidence, use the disposable account at http://127.0.0.1:3116/profile/settings. Open Log out, capture the modal with Cancel and Log out. Choose Cancel, then refresh and open another protected page to confirm the session remains active. Record the actual result on #1439. Test Escape as well. Confirm logout only when ready to sign in again. Attach the actual confirmation screenshot to #1438 and the post-cancel protected-page screenshot to #1439. Do not substitute mock-test screenshots for live acceptance.
 
 Status: code and test definitions prepared; personal runs, genuine screenshots, actual GitHub task sub-issues, board placement, review and merges still pending.
+
+## Preparation checks
+
+The agent ran whitespace/static type checks only, not tests or a production build. `git diff --check` passed. Full `tsc --noEmit --incremental false` remains blocked by six diagnostics in the unchanged database tests `open-event-invitations.test.ts` and `participation-calendar.test.ts`; no diagnostic remains in the new logout implementation or prepared tests. The locally missing declared Playwright/HEIC packages were installed in an isolated dependency overlay, and Chromium was downloaded without launching a test. These local setup changes are not committed dependencies or acceptance evidence.
+
+Both implementation branches were published. GitHub rejected draft PR creation with `403 Resource not accessible by integration`. A local helper in Downloads/Sprint6-LN/logout-next-steps.html provides prefilled actual task-issue and draft PR forms. It does not create issues automatically, establish sub-issue relationships or claim completion. The parent issues were present before implementation; their planned task lists still need actual sub-issues.
