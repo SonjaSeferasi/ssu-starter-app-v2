@@ -6,6 +6,7 @@ node_modules
 .env.rls.local
 .env
 coverage
+/test-results/logout/
 *.tsbuildinfo
 __pycache__/
 /tmp/tools/
