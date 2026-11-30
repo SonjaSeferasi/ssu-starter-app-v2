@@ -1,0 +1,5 @@
+PASS: 13 policies installed and two private helpers use restricted owners
+PASS: presence hides strangers, blocked friends and expired sessions, then clears on opt-out
+PASS: passport saves and reloads per account, and same-ID replay is idempotent
+PASS: restricted roles without helper context cannot see account rows
+PASS: removing either INSERT policy blocks the existing RPC path in a rolled-back fixture
