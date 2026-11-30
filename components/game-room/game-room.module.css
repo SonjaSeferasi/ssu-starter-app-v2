@@ -114,6 +114,15 @@
 .gameAction:hover { background: #fff0b7; transform: translateY(-1px); }
 .gameAction:focus-visible { outline: 3px solid #f5fbf5; outline-offset: 4px; }
 .gameAction:active { transform: translateY(1px); }
+.dormCard { grid-column: 1 / -1; display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 12px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); }
+.dormArt { overflow: hidden; border-radius: 12px; }
+.dormArt svg { display: block; width: 100%; }
+.dormContent h2 { margin: 0 0 4px; font-size: 20px; color: var(--plum); }
+.dormContent p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--grey); }
+.dormAction { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--plum); font-weight: 800; text-decoration: none; }
+.dormAction:hover { text-decoration: underline; }
+.dormAction:focus-visible { outline: 3px solid var(--purple); outline-offset: 3px; }
+.dormAction svg { flex-shrink: 0; }
 
 /* Streak and rankings. */
 .participation { display: grid; gap: 14px; padding: 18px; background: linear-gradient(180deg, #fff6e6 0%, var(--panel) 70%); border-color: #ffe0b3; }
@@ -155,6 +164,8 @@
   .explorerCard::before { display: none; }
   .explorerImage { position: static; width: 100%; height: auto; aspect-ratio: 16 / 8; z-index: auto; }
   .explorerContent { padding: 22px 18px; }
+  .dormCard { grid-template-columns: 68px minmax(0, 1fr); gap: 12px; }
+  .dormAction { grid-column: 1 / -1; }
   .sideColumn { grid-template-columns: 1fr; }
   .avatarLayout { grid-template-columns: 1fr; }
   .avatarPanel { padding: 14px; }

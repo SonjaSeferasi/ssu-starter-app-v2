@@ -21,10 +21,12 @@ describe('SRS-629.1: Game Room dashboard',()=>{
   const explorer=html.indexOf('id="world-explorer-title"'),avatar=html.indexOf('id="avatar-title"'),streak=html.indexOf('id="participation-title"');
   expect(explorer).toBeGreaterThan(-1);expect(avatar).toBeGreaterThan(explorer);expect(streak).toBeGreaterThan(avatar);
  });
- it('links to World Explorer alone even though the sample account includes other activities',()=>{
+ it('keeps the World Explorer and DormSpace launchers and omits Jumpyland',()=>{
   expect(html.match(/href="\/world-explorer"/g)).toHaveLength(1);
   expect(text).toContain('Explore the World');
-  expect(html).not.toMatch(/href="\/(game-1|game-room\/dormspace|wordle)"/);
+  expect(html.match(/href="\/game-room\/dormspace"/g)).toHaveLength(1);
+  expect(text).toContain('Enter DormSpace');
+  expect(html).not.toMatch(/href="\/(game-1|wordle)"/);
  });
  it('keeps the five avatar categories and the explanation of how they save',()=>{
   for(const tab of ['Hair','Face','Skin','Body','Outfit'])expect(text).toContain(tab);

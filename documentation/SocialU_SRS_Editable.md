@@ -6308,13 +6308,13 @@ Disposition: Deferred. Saving post or event drafts is reserved for a future rele
 
 #### UR-607, SS - Choose and open an activity.
 
-User requirement: As a student, I want to read about the activity featured in the Game Room and open it, with a clear message and a retry option if it fails to open, so that I can recover and continue using the Game Room.
+User requirement: As a student, I want to read about World Explorer and DormSpace in the Game Room and open an available activity, with a clear message and a retry option if it fails to open.
 
 ##### SRS-607.1, SS — Present the available activities.
 
-When a signed-in student opens the Game Room, the system shall display the featured activity's name, description, and opening control.
+When a signed-in student opens the Game Room, the system shall display the name, description, and opening control for World Explorer and for DormSpace when it is available to the account.
 
-Acceptance criterion: Given a signed-in student, when the Game Room opens, then World Explorer has a correctly labeled description and opening control.
+Acceptance criterion: Given a signed-in student with access to DormSpace, when the Game Room opens, then both World Explorer and DormSpace have a correctly labeled description and opening control.
 
 Traces to: UR-607.
 
@@ -6322,7 +6322,7 @@ Traces to: UR-607.
 
 When a student activates an available activity's opening control, the system shall open that activity.
 
-Acceptance criterion: Given the featured activity is shown in the Game Room, when its opening control is selected, then World Explorer opens without requiring avatar customization.
+Acceptance criterion: Given World Explorer or DormSpace is shown in the Game Room, when its opening control is selected, then the named activity opens without requiring avatar customization.
 
 Traces to: UR-607.
 
@@ -7572,11 +7572,11 @@ Traces to: UR-627.
 
 #### UR-629, SS - Enjoy a welcoming Game Room.
 
-User requirement: As a student, I want the Game Room to clearly show World Explorer, my avatar, and my streak, so that I can start exploring at a glance.
+User requirement: As a student, I want the Game Room to clearly show World Explorer, DormSpace when available, my avatar, and my streak, so that I can choose what to do at a glance.
 
 ##### SRS-629.1, SS — Present the Game Room dashboard.
 
-When the student opens the Game Room, the system shall present a welcome banner and a featured World Explorer launcher followed by avatar customization and the participation streak with its rankings.
+When the student opens the Game Room, the system shall present a welcome banner and a featured World Explorer launcher, a DormSpace launcher when available, avatar customization, and the participation streak with its rankings.
 
 Acceptance criterion: Given a signed-in student, when the Game Room opens, then the banner, World Explorer launcher, avatar area, and streak area are present. On a phone-width window the same areas appear in one column without horizontal scrolling.
 
@@ -7584,9 +7584,9 @@ Traces to: UR-629.
 
 ##### SRS-629.2, SS — Feature World Explorer.
 
-When the Game Room presents its game launcher, the system shall feature World Explorer as the only game entry, with an image, its name, a short description, and one action that opens it.
+When the Game Room presents its game launchers, the system shall feature World Explorer and retain a DormSpace 3D entry for accounts with access. Each entry shall have an image, its name, a short description, and one action that opens it.
 
-Acceptance criterion: Given a signed-in student, when the Game Room opens, then the only game entry is World Explorer and Explore the World opens World Explorer.
+Acceptance criterion: Given a signed-in student with access to DormSpace, when the Game Room opens, then Explore the World opens World Explorer, Enter DormSpace opens DormSpace 3D, and the dashboard has no Jumpyland launcher.
 
 Traces to: UR-629.
 

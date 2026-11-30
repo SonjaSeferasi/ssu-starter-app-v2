@@ -14,7 +14,7 @@ import { avatarEditorPreview } from '../../lib/avatar-editor';
 import { completeAvatar, avatarGroups, avatarParts, avatarVariant, collectionHair, collectionFaces, type AvatarGroup } from '../../lib/avatar-collection';
 import { bodyShapes, skinColors } from '../../lib/avatar-figure';
 import { CompleteAvatar } from './complete-avatar';
-import { WorldExplorerCard } from './game-card';
+import { DormSpaceCard, WorldExplorerCard } from './game-card';
 import { WelcomeBanner } from './welcome-banner';
 import { Droplet, PersonStanding, Scissors, Shirt, Smile, Sparkles } from 'lucide-react';
 import { ParticipationStreak } from './participation-streak';
@@ -134,6 +134,7 @@ export function GameRoomContent({ preview = false }: { preview?: boolean }) {
       {!preview && <button className={styles.secondaryButton} onClick={() => setAttempt(value => value + 1)} disabled={loading}>Retry account connection</button>}
     </aside>}
     {loading ? <section className={styles.notice} role="status">Opening your Game Room…</section> : error ? <section className={styles.notice} role="alert"><h2>We couldn’t open your Game Room</h2><p>{error}</p><button className={styles.primaryButton} onClick={() => setAttempt(attempt+1)}>Retry</button></section> : <div className={styles.roomGrid}>
+      {room?.activities.some(activity => activity.code === 'dormspace' && activity.included) && <DormSpaceCard />}
       <section className={styles.avatarPanel} aria-labelledby="avatar-title">
         <div className={styles.panelHeading}><span className={styles.smallIcon} aria-hidden="true"><Sparkles size={22} /></span><div><h2 id="avatar-title">Customize your avatar</h2><p>Your look, across your games.</p></div></div>
         <div className={styles.avatarLayout}>
