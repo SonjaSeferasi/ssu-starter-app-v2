@@ -113,10 +113,11 @@ WITH CHECK (student_id = nullif(current_setting('socialu.explorer_student', true
 CREATE FUNCTION socialu.game_presence_with_rls(
     me bigint, eligible_friends jsonb, p_action text, p_session uuid, p_location text, p_visible boolean
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
-SET search_path = pg_catalog, socialu, pg_temp
-SET socialu.presence_student = ''
-SET socialu.presence_friends = '[]' AS $presence$
-DECLARE enabled boolean; stamp timestamptz; friends jsonb;
+SET search_path = pg_catalog, socialu, pg_temp AS $presence$
+DECLARE
+  enabled boolean; stamp timestamptz; friends jsonb; result jsonb;
+  previous_student text := current_setting('socialu.presence_student', true);
+  previous_friends text := current_setting('socialu.presence_friends', true);
 BEGIN
   PERFORM set_config('socialu.presence_student', me::text, true);
   PERFORM set_config('socialu.presence_friends', eligible_friends::text, true);
@@ -148,23 +149,29 @@ BEGIN
     END IF;
   END IF;
   -- Do not return other students' presence from mutation requests.
-  IF p_action <> 'read' THEN RETURN jsonb_build_object('visible',enabled); END IF;
-  SELECT coalesce(jsonb_agg(jsonb_build_object('username',s.username,'name',s.display_name,
+  IF p_action <> 'read' THEN
+    result := jsonb_build_object('visible',enabled);
+  ELSE
+    SELECT coalesce(jsonb_agg(jsonb_build_object('username',s.username,'name',s.display_name,
       'location',live.location,'expiresAt',live.seen_at+interval '60 seconds') ORDER BY lower(s.display_name),s.student_id),'[]'::jsonb)
   INTO friends FROM jsonb_to_recordset(eligible_friends) AS s(student_id bigint, username text, display_name text)
   JOIN socialu.game_presence_preferences pref ON pref.student_id=s.student_id AND pref.visible
   JOIN LATERAL (SELECT location,seen_at FROM socialu.game_presence_sessions gs
     WHERE gs.student_id=s.student_id AND gs.seen_at>stamp-interval '60 seconds'
     ORDER BY seen_at DESC,session_id LIMIT 1) live ON true;
-  RETURN jsonb_build_object('visible',enabled,'serverTime',stamp,'friends',friends);
+    result := jsonb_build_object('visible',enabled,'serverTime',stamp,'friends',friends);
+  END IF;
+  PERFORM set_config('socialu.presence_student', coalesce(previous_student, ''), true);
+  PERFORM set_config('socialu.presence_friends', coalesce(previous_friends, '[]'), true);
+  RETURN result;
 END;
 $presence$;
 
 CREATE FUNCTION socialu.world_explorer_with_rls(me bigint, p_action text, p_payload jsonb)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
-SET search_path = pg_catalog, socialu, pg_temp
-SET socialu.explorer_student = '' AS $passport$
+SET search_path = pg_catalog, socialu, pg_temp AS $passport$
 DECLARE
+ previous_student text := current_setting('socialu.explorer_student', true);
  item RECORD; destination RECORD; summary JSONB;
  incoming JSONB; answer JSONB; coin_count INTEGER; star_count INTEGER; attempt_count INTEGER;
  complete BOOLEAN; facts TEXT[]; stamp TIMESTAMPTZ; duration INTEGER;
@@ -264,6 +271,7 @@ BEGIN
   jsonb_build_object('completed',p.completed,'bestCoins',p.best_coins,'attempts',p.attempts,'starsEarned',p.stars_earned,'discoveredFactIds',to_jsonb(p.discovered_fact_ids))
   ||jsonb_strip_nulls(jsonb_build_object('completedAt',p.completed_at,'bestTimeMs',p.best_time_ms))),'{}'::JSONB)) INTO answer
   FROM socialu.world_explorer_progress p JOIN socialu.world_explorer_destinations d USING(country_id) WHERE p.student_id=me;
+ PERFORM set_config('socialu.explorer_student', coalesce(previous_student, ''), true);
  RETURN answer;
 END;
 $passport$;

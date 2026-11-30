@@ -106,6 +106,16 @@ assert.equal((await row('SELECT count(*)::integer AS readable FROM socialu.game_
 await db.exec('RESET ROLE');
 console.log('PASS: restricted roles without helper context cannot see account rows');
 
+await db.exec('BEGIN; SET ROLE service_role');
+await presence(owner, 'read');
+await passport(owner, 'read');
+const context = await row(`SELECT
+  nullif(current_setting('socialu.presence_student', true), '') IS NULL AS presence_cleared,
+  nullif(current_setting('socialu.explorer_student', true), '') IS NULL AS explorer_cleared`);
+assert.deepEqual(context, { presence_cleared: true, explorer_cleared: true });
+await db.exec('ROLLBACK');
+console.log('PASS: private student context is restored within the calling transaction');
+
 await db.exec('BEGIN; DROP POLICY explorer_runs_insert ON socialu.world_explorer_runs; SET ROLE service_role');
 await assert.rejects(
   passport(owner, 'result', { ...result, runId: '10000000-0000-4000-8000-000000000002' }),
