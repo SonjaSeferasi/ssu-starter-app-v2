@@ -1,0 +1,14 @@
+
+ RUN  v2.1.8 C:/Users/sonja/OneDrive/Documents/ChatGPT/socialU/rls-avatar-photo-checkout
+
+ ✓ __tests__/security/avatar-photo-faces.rls.test.ts > avatar_photo_faces database permissions (with fix) > keeps student_id as the required link to the owning student
+ ✓ __tests__/security/avatar-photo-faces.rls.test.ts > avatar_photo_faces database permissions (with fix) > enables RLS and gives the restricted backend role just SELECT and INSERT policies
+ ✓ __tests__/security/avatar-photo-faces.rls.test.ts > avatar_photo_faces database permissions (with fix) > keeps direct table access and the private functions outside browser role grants
+ ✓ __tests__/security/avatar-photo-faces.rls.test.ts > avatar_photo_faces database permissions (with fix) > runs the private helpers under a role that is subject to RLS
+
+ Test Files  1 passed (1)
+      Tests  4 passed | 1 skipped (5)
+   Start at  12:56:39
+   Duration  5.04s (transform 128ms, setup 0ms, collect 402ms, tests 3.38s, environment 0ms, prepare 321ms)
+
+Vitest exit code: 0
