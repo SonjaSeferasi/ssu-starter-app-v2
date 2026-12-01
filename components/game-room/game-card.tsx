@@ -1,7 +1,24 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import type { GameCard } from '../../lib/game-room-cards';
+import { worldExplorerCard } from '../../lib/game-room-cards';
 import styles from './game-room.module.css';
+
+export function WorldExplorerCard() {
+  const { name, description, action, href, image } = worldExplorerCard;
+
+  return (
+    <section className={styles.explorerCard} aria-labelledby="world-explorer-title">
+      <img className={styles.explorerImage} src={image} alt="" width={720} height={405} />
+      <div className={styles.explorerContent}>
+        <h2 id="world-explorer-title">{name}</h2>
+        <p>{description}</p>
+        <Link href={href} className={styles.gameAction}>
+          {action}<ArrowRight size={18} aria-hidden="true" />
+        </Link>
+      </div>
+    </section>
+  );
+}
 
 /** Drawn artwork for DormSpace 3D: a warm dorm corner. Decorative. */
 function DormArt() {
@@ -26,14 +43,17 @@ function DormArt() {
   </svg>;
 }
 
-/** One game: artwork, name, short description and a single action. */
-export function GameCardView({ card }: { card: GameCard }) {
-  return <article className={styles.gameCard} data-accent={card.accent}>
-    <div className={styles.gameArt}>{card.image ? <img src={card.image} alt="" width={720} height={405} /> : <DormArt />}</div>
-    <div className={styles.gameBody}>
-      <h3>{card.name}</h3>
-      <p>{card.description}</p>
-      <Link href={card.href} className={styles.gameAction}>{card.action}<ArrowRight size={18} aria-hidden="true" /></Link>
-    </div>
-  </article>;
+export function DormSpaceCard() {
+  return (
+    <section className={`${styles.explorerCard} ${styles.dormCard}`} aria-labelledby="dormspace-title">
+      <div className={`${styles.explorerImage} ${styles.dormArt}`}><DormArt /></div>
+      <div className={styles.explorerContent}>
+        <h2 id="dormspace-title">DormSpace 3D</h2>
+        <p>Decorate your own room and explore the residence halls.</p>
+        <Link href="/game-room/dormspace" className={styles.gameAction}>
+          Enter DormSpace<ArrowRight size={18} aria-hidden="true" />
+        </Link>
+      </div>
+    </section>
+  );
 }

@@ -7,7 +7,6 @@ import { GameRoomRequestError, roomRequest } from '../../lib/game-room-client';
 import React, { useEffect, useRef, useState } from 'react';
 import type { AvatarAppearance, GameRoomData } from '../../lib/game-room';
 import { gameRoomSamples } from '../../lib/game-room';
-import { availableGameCards } from '../../lib/game-room-cards';
 import { useNavigationSession } from '../navigation/social-shell';
 import { SessionNotice } from '../navigation/section-page';
 import { layeredKeys } from '../../lib/avatar-layers';
@@ -15,9 +14,9 @@ import { avatarEditorPreview } from '../../lib/avatar-editor';
 import { completeAvatar, avatarGroups, avatarParts, avatarVariant, collectionHair, collectionFaces, type AvatarGroup } from '../../lib/avatar-collection';
 import { bodyShapes, skinColors } from '../../lib/avatar-figure';
 import { CompleteAvatar } from './complete-avatar';
-import { GameCardView } from './game-card';
+import { DormSpaceCard, WorldExplorerCard } from './game-card';
 import { WelcomeBanner } from './welcome-banner';
-import { Droplet, PersonStanding, Scissors, Shirt, Smile, Sparkles, Gamepad2 } from 'lucide-react';
+import { Droplet, PersonStanding, Scissors, Shirt, Smile, Sparkles } from 'lucide-react';
 import { ParticipationStreak } from './participation-streak';
 import styles from './game-room.module.css';
 import { PhotoFaceEditor } from './photo-face-editor';
@@ -102,7 +101,6 @@ export function GameRoomContent({ preview = false }: { preview?: boolean }) {
   }
 
   const dirty = JSON.stringify(appearance) !== JSON.stringify(room?.appearance || null);
-  const games = availableGameCards(room?.activities);
   const statusTone = retrySelection ? 'error' : saving ? 'pending' : dirty ? 'unsaved' : saveMessage === 'Avatar saved.' ? 'saved' : 'idle';
   const legacyPreview = !completeAvatar(appearance?.avatarId);
   const statusText = saveMessage || (temporaryPreview ? 'Preview only; account saving is unavailable here.' : legacyPreview ? 'Choose a complete look to save it automatically.' : 'Your selections save automatically.');
@@ -123,6 +121,7 @@ export function GameRoomContent({ preview = false }: { preview?: boolean }) {
   const chooseFigure = (change: Pick<AvatarAppearance, 'bodyShape' | 'skinColor'>) => selectedAvatar && chooseCompleteAvatar(selectedAvatar.id, change);
   return <main className={styles.page} data-room-background={roomBackground.background}><div className={styles.layout}>
     <WelcomeBanner />
+    <WorldExplorerCard />
     <RoomBackgroundChoices {...roomBackground} />
     {photoEditor && selectedAvatar && appearance && <PhotoFaceEditor avatar={selectedAvatar} appearance={appearance}
       onClose={() => setPhotoEditor(false)} onSaved={photo => {
@@ -135,6 +134,7 @@ export function GameRoomContent({ preview = false }: { preview?: boolean }) {
       {!preview && <button className={styles.secondaryButton} onClick={() => setAttempt(value => value + 1)} disabled={loading}>Retry account connection</button>}
     </aside>}
     {loading ? <section className={styles.notice} role="status">Opening your Game Room…</section> : error ? <section className={styles.notice} role="alert"><h2>We couldn’t open your Game Room</h2><p>{error}</p><button className={styles.primaryButton} onClick={() => setAttempt(attempt+1)}>Retry</button></section> : <div className={styles.roomGrid}>
+      {room?.activities.some(activity => activity.code === 'dormspace' && activity.included) && <DormSpaceCard />}
       <section className={styles.avatarPanel} aria-labelledby="avatar-title">
         <div className={styles.panelHeading}><span className={styles.smallIcon} aria-hidden="true"><Sparkles size={22} /></span><div><h2 id="avatar-title">Customize your avatar</h2><p>Your look, across your games.</p></div></div>
         <div className={styles.avatarLayout}>
@@ -183,10 +183,6 @@ export function GameRoomContent({ preview = false }: { preview?: boolean }) {
             <p className={styles.footnote}>Customization is optional. Your avatar is ready to play.</p>
           </div>
         </div>
-      </section>
-      <section className={styles.games} aria-labelledby="games-title">
-        <div className={styles.panelHeading}><span className={styles.smallIcon} aria-hidden="true"><Gamepad2 size={22} /></span><div><h2 id="games-title">Play games</h2><p>Pick your next little adventure.</p></div></div>
-        <div className={styles.gameGrid}>{games.map(card => <GameCardView key={card.key} card={card} />)}</div>
       </section>
       <aside className={styles.sideColumn} aria-label="Streak and rankings">
         <ParticipationStreak preview={temporaryPreview} />

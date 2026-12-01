@@ -83,7 +83,7 @@ SocialU helps university students connect with classmates, follow campus activit
 
 ### 1.2 Release scope
 
-SocialU is a browser-based social platform for students at one university. It brings verified accounts, profiles and friendships, Campus and Friends feeds, private and group messages, conversation-only Snipes, Events and Trending, avatar customization, games, and a customizable virtual dorm into one website. The semester release includes Game 1 with three levels and DormSpace. Wordle and a fourth platform level are optional if time allows; automatic photograph-background removal is conditional on feasibility. University transfers and post/event drafts are deferred. Native mobile applications, general voice/video calling, exam tips, and professor ratings are outside the semester scope. Opt-in voice inside authorized DormSpace rooms and the DormHall is included under UR-531. Students share one participation streak across Game 1 attempt starts, accepted Wordle guesses when available, and successful DormSpace openings. Shared points use that participation record for daily and milestone rewards. Jumpyland completions award 25 shared points per completed attempt (DP approval, 16 November 2026). Other unapproved reward amounts and catalog prices remain open team decisions; signing in alone does not qualify. Approved Snipes appear only in their original conversation. A non-friend conversation requires an accepted message request; ending a friendship requires renewed request acceptance before new messages can be sent. Events can invite any registered student at the same university. The SRS provides detailed behavior and the open-decision register. Functional areas appear in the same order in both documents.
+SocialU is a browser-based social platform for students at one university. It brings verified accounts, profiles and friendships, Campus and Friends feeds, private and group messages, conversation-only Snipes, Events and Trending, avatar customization, games, and a customizable virtual dorm into one website. The semester release includes Game 1 with three levels and DormSpace. Wordle is deferred from the current release. A fourth platform level is optional if time allows; automatic photograph-background removal is conditional on feasibility. University transfers and post/event drafts are deferred. Native mobile applications, general voice/video calling, exam tips, and professor ratings are outside the semester scope. Opt-in voice inside authorized DormSpace rooms and the DormHall is included under UR-531. Students share one participation streak across Game 1 attempt starts, accepted Wordle guesses when available, and successful DormSpace openings. Shared points use that participation record for daily and milestone rewards. Jumpyland completions award 25 shared points per completed attempt (DP approval, 16 November 2026). Other unapproved reward amounts and catalog prices remain open team decisions; signing in alone does not qualify. Approved Snipes appear only in their original conversation. A non-friend conversation requires an accepted message request; ending a friendship requires renewed request acceptance before new messages can be sent. Events can invite any registered student at the same university. The SRS provides detailed behavior and the open-decision register. Functional areas appear in the same order in both documents.
 
 <a id="1-3-specification-conventions"></a>
 
@@ -138,7 +138,7 @@ Typical journey: verify an account -> sign in -> Home -> connect or message -> d
 | MS | Feeds, posts, audiences, interactions and post reporting. |
 | KB | Events, invitations, RSVPs, event management and Trending. |
 | DP | DormSpace, Snipe, shared points, catalogs and purchases. |
-| SS | Navigation, Game Room, avatar appearance, the shared participation record, Game 1, optional Wordle and display preferences. |
+| SS | Navigation, Game Room, avatar appearance, the shared participation record, Game 1, deferred Wordle requirements and display preferences. |
 
 <a id="2-3-shared-terminology"></a>
 
@@ -166,7 +166,7 @@ Typical journey: verify an account -> sign in -> Home -> connect or message -> d
 | D-02 / Confirmed | Non-friends require accepted message requests. Unfriending requires renewed acceptance; old messages remain visible. | UR-119; UR-120; UR-200 |
 | D-03 / Confirmed | Approved Snipes remain only in their original conversation; feeds, profiles and profile counts exclude them. | UR-111 to UR-113; UR-510 to UR-514 |
 | D-04 / Confirmed | One university. Transfers are deferred and their identifiers remain reserved. | UR-106; SRS-106.10 to SRS-106.13 |
-| D-05 / Confirmed | Wordle is optional. Trending ranks accessible Campus Feed posts by active likes received within the preceding 168 hours. | UR-405; UR-623 to UR-626 |
+| D-05 / Confirmed | Wordle is deferred from the current release. Trending ranks accessible Campus Feed posts by active likes received within the preceding 168 hours. | UR-405; UR-623 to UR-626 |
 | D-06 / Confirmed | Event invitations may reach any registered student at the same university. Post/event drafts are deferred. | UR-402; UR-606 |
 | D-07 / Open | Reward amounts, replay eligibility, catalog parameters and trusted late-participation handling require team decisions. No numerical reward values are invented. | Appendix B |
 | D-08 / Proposed | Bring in the earlier SS controls and recovery corrections. The 10-second return-wait limit is a proposal, not a newly confirmed stakeholder value. | SRS-616; SRS-622; SRS-624; SRS-NFR-65 |
@@ -6308,13 +6308,13 @@ Disposition: Deferred. Saving post or event drafts is reserved for a future rele
 
 #### UR-607, SS - Choose and open an activity.
 
-User requirement: As a student, I want to read the descriptions of Game 1, Wordle, and DormSpace and open my selection, with a clear message and the option to retry or choose a different activity if it fails to open, so that I can recover from the problem and continue using the Game Room.
+User requirement: As a student, I want to read about World Explorer and DormSpace in the Game Room and open an available activity, with a clear message and a retry option if it fails to open.
 
 ##### SRS-607.1, SS — Present the available activities.
 
-When a signed-in student opens the Game Room, the system shall display an entry for each included activity containing its name, description, and opening control.
+When a signed-in student opens the Game Room, the system shall display the name, description, and opening control for World Explorer and for DormSpace when it is available to the account.
 
-Acceptance criterion: Given Game 1, Wordle, and DormSpace are included, when the Game Room opens, then each has a correctly labeled description and opening control.
+Acceptance criterion: Given a signed-in student with access to DormSpace, when the Game Room opens, then both World Explorer and DormSpace have a correctly labeled description and opening control.
 
 Traces to: UR-607.
 
@@ -6322,7 +6322,7 @@ Traces to: UR-607.
 
 When a student activates an available activity's opening control, the system shall open that activity.
 
-Acceptance criterion: Given each activity included in the release, when its opening control is selected, then that named activity opens without requiring avatar customization.
+Acceptance criterion: Given World Explorer or DormSpace is shown in the Game Room, when its opening control is selected, then the named activity opens without requiring avatar customization.
 
 Traces to: UR-607.
 
@@ -6330,7 +6330,7 @@ Traces to: UR-607.
 
 When an activity fails to open, the system shall display an opening-failure message offering Retry and Return to Game Room.
 
-Acceptance criterion: Given an activity-opening failure, when the error appears, then the student can retry that activity or return to choose another.
+Acceptance criterion: Given an activity-opening failure, when the error appears, then the student can retry that activity or return to the Game Room.
 
 Traces to: UR-607.
 
@@ -7242,7 +7242,7 @@ Traces to: UR-622.
 
 ### Daily Word Game
 
-Conditional delivery: Wordle is optional if time allows. It uses the shared participation streak. Historical puzzle browsing and statistics are excluded.
+Delivery decision: Wordle is deferred from the current release. The requirement identifiers are retained for future planning.
 
 <a id="ur-623"></a>
 
@@ -7572,21 +7572,21 @@ Traces to: UR-627.
 
 #### UR-629, SS - Enjoy a welcoming Game Room.
 
-User requirement: As a student, I want the Game Room to look like a friendly campus game lounge that clearly shows my avatar, the games I can play and my streak, so that I can find something to play at a glance.
+User requirement: As a student, I want the Game Room to clearly show World Explorer, DormSpace when available, my avatar, and my streak, so that I can choose what to do at a glance.
 
 ##### SRS-629.1, SS — Present the Game Room dashboard.
 
-When the student opens the Game Room, the system shall present a welcome banner followed by three areas: avatar customization, the available games, and the participation streak with its rankings.
+When the student opens the Game Room, the system shall present a welcome banner and a featured World Explorer launcher, a DormSpace launcher when available, avatar customization, and the participation streak with its rankings.
 
-Acceptance criterion: Given a signed-in student on a desktop-width window, when the Game Room opens, then the banner, the avatar area, the games area and the streak area are all visible, and on a phone-width window the same areas appear in one column without horizontal scrolling.
+Acceptance criterion: Given a signed-in student, when the Game Room opens, then the banner, World Explorer launcher, avatar area, and streak area are present. On a phone-width window the same areas appear in one column without horizontal scrolling.
 
 Traces to: UR-629.
 
-##### SRS-629.2, SS — Present the three games.
+##### SRS-629.2, SS — Feature World Explorer.
 
-When the Game Room shows the available games, the system shall present DormSpace 3D, Jumpyland and World Explorer each with an image, its name, a short description and one action that opens that game, and shall not present a game that SocialU does not offer.
+When the Game Room presents its game launchers, the system shall feature World Explorer and retain a DormSpace 3D entry for accounts with access. Each entry shall have an image, its name, a short description, and one action that opens it.
 
-Acceptance criterion: Given all three games are available to the account, when the games area appears, then exactly those three games are listed, Play Jumpyland opens Jumpyland, Enter DormSpace opens DormSpace 3D and Explore the World opens World Explorer.
+Acceptance criterion: Given a signed-in student with access to DormSpace, when the Game Room opens, then Explore the World opens World Explorer, Enter DormSpace opens DormSpace 3D, and the dashboard has no Jumpyland launcher.
 
 Traces to: UR-629.
 
@@ -8671,7 +8671,7 @@ The original uploaded PDFs remain unchanged. This revision updates the editable 
 
 Accounts supplies identity; Chat supplies unread totals; the catalog supplies available outfits; DormSpace supplies opening participation events. SS supplies one authoritative participation record to DP. SS implements navigation entry points, not the post or event forms. Audience selection is delegated through UR-605; drafts under UR-606 are deferred.
 
-The team supplies illustrated bodies, complete outfits, default faces, three playable platform levels and Wordle word lists if selected. Wordle and a fourth level are optional; automatic background removal is conditional. The selected avatar uses a real or default face on an illustrated body.
+The team supplies illustrated bodies, complete outfits, default faces, three playable platform levels. Wordle is deferred; a fourth level is optional and automatic background removal is conditional. The selected avatar uses a real or default face on an illustrated body.
 
 Unconfirmed operation outcomes do not prove failure. Retry and exit behavior preserve confirmed-saved state. The return-wait target is proposed in SRS-NFR-65; repeated return requests do not restart that wait. No unagreed points conversion is defined by SS.
 

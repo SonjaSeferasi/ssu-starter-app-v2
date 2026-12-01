@@ -1,38 +1,28 @@
-import {createElement} from 'react';
-import {createRequire} from 'node:module';
-import type {ReactNode} from 'react';
-const {renderToStaticMarkup}=createRequire(import.meta.url)('react-dom/server') as {renderToStaticMarkup(node:ReactNode):string};
-import {describe,expect,it} from 'vitest';
-import {availableGameCards,gameCards} from '../lib/game-room-cards';
-import {GameCardView} from '../components/game-room/game-card';
+import { createElement, type ReactNode } from 'react';
+import { createRequire } from 'node:module';
+import { describe, expect, it, vi } from 'vitest';
+import { WorldExplorerCard } from '../components/game-room/game-card';
 
-// SRS-629.2: the Game Room presents exactly the three games SocialU offers.
-describe('SRS-629.2: the three Game Room games',()=>{
- it('lists DormSpace 3D, Jumpyland and World Explorer with the agreed copy and destinations',()=>{
-  expect(gameCards.map(card=>[card.name,card.action,card.href])).toEqual([
-   ['DormSpace 3D','Enter DormSpace','/game-room/dormspace'],
-   ['Jumpyland','Play Jumpyland','/game-1'],
-   ['World Explorer','Explore the World','/world-explorer'],
-  ]);
-  expect(gameCards[0].description).toBe('Create your own campus corner. Decorate your room and explore DormSpace.');
-  expect(gameCards[1].description).toBe('Jump into colorful worlds, collect coins, and take on the next challenge.');
-  expect(gameCards[2].description).toBe('Travel through country adventures, discover landmarks, and fill your passport.');
- });
- it('never offers a game SocialU does not have',()=>{
-  expect(JSON.stringify(gameCards)).not.toMatch(/Wordle|Quiz Clash|Study Sprint|Puzzle Quest/);
- });
- it('offers DormSpace and Jumpyland only when the account includes them',()=>{
-  const names=(activities?:{code:string;included:boolean}[])=>availableGameCards(activities).map(card=>card.name);
-  expect(names(undefined)).toEqual(['World Explorer']);
-  expect(names([])).toEqual(['World Explorer']);
-  expect(names([{code:'game1',included:true},{code:'dormspace',included:true},{code:'wordle',included:true}])).toEqual(['DormSpace 3D','Jumpyland','World Explorer']);
-  expect(names([{code:'game1',included:false},{code:'dormspace',included:true}])).toEqual(['DormSpace 3D','World Explorer']);
- });
- it('renders a card with its image, heading, description and one action',()=>{
-  const html=renderToStaticMarkup(createElement(GameCardView,{card:gameCards[1]}));
-  expect(html).toContain('<h3');expect(html).toContain('Jumpyland');
-  expect(html).toContain('href="/game-1"');expect(html).toContain('Play Jumpyland');
-  expect(html).toContain('alt=""');
-  expect(html.match(/<a /g)).toHaveLength(1);
- });
+const { renderToStaticMarkup } = createRequire(import.meta.url)('react-dom/server') as {
+  renderToStaticMarkup(node: ReactNode): string;
+};
+
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...rest }: { href: string; children: ReactNode }) =>
+    createElement('a', { href, ...rest }, children),
+}));
+
+describe('SRS-629.2: Feature World Explorer', () => {
+  it('renders the artwork, accessible heading, description and one game launch link', () => {
+    const html = renderToStaticMarkup(createElement(WorldExplorerCard));
+
+    expect(html).toContain('aria-labelledby="world-explorer-title"');
+    expect(html).toContain('<h2 id="world-explorer-title">World Explorer</h2>');
+    expect(html).toContain('collect stamps in your passport');
+    expect(html).toContain('src="/game-room/world-explorer-card.jpg"');
+    expect(html).toContain('alt=""');
+    expect(html).toContain('href="/world-explorer"');
+    expect(html).toContain('Explore the World');
+    expect(html.match(/<a /g)).toHaveLength(1);
+  });
 });
