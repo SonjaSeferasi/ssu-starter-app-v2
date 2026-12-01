@@ -1,6 +1,8 @@
 import {countries,countryByCode} from './catalog';
 import {countryProfile} from './profiles';
+import {antarcticExpedition,antarcticExpertExpedition} from './levels/antarctica';
 import {authoredLevels} from './authored-levels';
+import {extendAsianExpedition} from './asia-expedition';
 import type {Difficulty,LevelDefinition,PlatformDefinition} from './game-types';
 
 const hash=(text:string)=>[...text].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,7);
@@ -10,6 +12,10 @@ const finite=(value:unknown,min:number,max:number)=>typeof value==='number'&&Num
 const text=(value:unknown,max:number)=>typeof value==='string'&&value.length>0&&value.length<=max;
 function identity(code:string){const key=code.toUpperCase();if(key==='ANTARCTICA')return{code:key,iso2:'ANTARCTICA'};return countryByCode(key)||countries.find(country=>country.iso2===key);}
 
+// The bonus expedition is playable but sits outside the country production catalogue.
+function authoredSource(code:string,difficulty:Difficulty=1){
+ return code==='ANTARCTICA'?(difficulty===4?antarcticExpertExpedition:antarcticExpedition):authoredLevels[code];
+}
 export type LevelAvailability={levelId:string;countryId:string;title:string;stage:'prototype'|'preview';visualReviewed:false;releaseReady:false};
 /** Availability records describe development state, never an inferred release
  * approval from a test count or the presence of a country flag. An authored
@@ -17,13 +23,13 @@ export type LevelAvailability={levelId:string;countryId:string;title:string;stag
  * visual, device and performance review is signed off by people. */
 export function levelAvailability(code:string):LevelAvailability|undefined{
  const country=identity(code);if(!country)return undefined;
- const authored=authoredLevels[country.code];
+ const authored=authoredSource(country.code);
  if(authored)return{levelId:authored.id,countryId:authored.countryId,title:authored.title,stage:'prototype',visualReviewed:false,releaseReady:false};
  return{levelId:country.code==='ANTARCTICA'?'antarctica-expedition':`${country.iso2.toLowerCase()}-level-01`,countryId:country.iso2,title:countryProfile(country.code)?.levelTitle||'Country scenery preview',stage:'preview',visualReviewed:false,releaseReady:false};
 }
 /** An authored level's designed base difficulty; Expert challenge still overrides it. */
-export function authoredDifficulty(code:string):Difficulty|undefined{const country=identity(code),level=country?authoredLevels[country.code]:undefined;if(!level)return undefined;return({easy:1,'easy-medium':1,medium:2,hard:3} as Record<string,Difficulty>)[String(level.difficulty)]??1;}
-export function isAuthoredLevel(code:string){const country=identity(code);return!!country&&!!authoredLevels[country.code];}
+export function authoredDifficulty(code:string):Difficulty|undefined{const country=identity(code),level=country?authoredSource(country.code):undefined;if(!level)return undefined;return({easy:1,'easy-medium':1,medium:2,hard:3} as Record<string,Difficulty>)[String(level.difficulty)]??1;}
+export function isAuthoredLevel(code:string){const country=identity(code);return!!country&&!!authoredSource(country.code);}
 
 const platformTypes=['stone','wooden-bridge','wooden-moving','bridge','moving'];
 const sectionIds=['A','B','C','D','E','F','G','H','I','J','K','L'];
@@ -180,8 +186,11 @@ function countryLevel(source:unknown,difficulty:Difficulty){
  * seeded development previews of the same validated level pipeline. */
 export function levelDefinitionFor(code:string,difficulty:Difficulty=1):LevelDefinition{
  const country=identity(code);if(!country)throw new Error('Unknown country level.');
- const authored=authoredLevels[country.code];
- if(authored)return country.code==='JPN'?japanLevel(authored,difficulty):countryLevel(authored,difficulty);
+ const authored=authoredSource(country.code,difficulty);
+ if(authored){
+  const level=country.code==='JPN'?japanLevel(authored,difficulty):countryLevel(authored,difficulty);
+  return 'continent' in country && country.continent==='asia'?validateLevel(extendAsianExpedition(level,difficulty)):level;
+ }
  const r=random(hash(country.code)+difficulty*7919),platforms:PlatformDefinition[]=[];let x=0,y=0;
  const count=10+difficulty*2;
  for(let i=0;i<count;i++){
@@ -197,7 +206,7 @@ export function levelDefinitionFor(code:string,difficulty:Difficulty=1):LevelDef
 
 const expertChallenges=new Map<string,boolean>();
 /** True when the Expert challenge gives this destination a different level
- * from its normal one. Route-graph countries without patrols, and routes that
+ * from its normal one. Single-layout routes without patrols, and routes that
  * are already expert, have no tougher version to offer. */
 export function hasExpertChallenge(code:string,normal:Difficulty):boolean{
  const key=`${code.toUpperCase()}:${normal}`,known=expertChallenges.get(key);if(known!==undefined)return known;

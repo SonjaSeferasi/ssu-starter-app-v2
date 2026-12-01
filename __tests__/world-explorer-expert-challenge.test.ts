@@ -10,13 +10,13 @@ const same=(code:string)=>JSON.stringify(levelDefinitionFor(code,authoredDifficu
 
 describe('Issue #1238: Expert challenge is only offered where it changes the level',()=>{
  it('reports no expert challenge for the countries named in the bug report',()=>{
-  for(const code of ['IND','CHN','NOR','URY']){
+  for(const code of ['NOR','URY']){
    expect(same(code),code).toBe(true);
    expect(hasExpertChallenge(code,authoredDifficulty(code)!),code).toBe(false);
   }
  });
  it('reports an expert challenge where the expert level really differs',()=>{
-  expect(same('JPN')).toBe(false);
+  for(const code of ['IND','CHN','JPN']){expect(same(code)).toBe(false);expect(hasExpertChallenge(code,authoredDifficulty(code)!)).toBe(true);}
   expect(hasExpertChallenge('JPN',authoredDifficulty('JPN')!)).toBe(true);
  });
  it('never offers an expert challenge on top of a route that is already expert',()=>{

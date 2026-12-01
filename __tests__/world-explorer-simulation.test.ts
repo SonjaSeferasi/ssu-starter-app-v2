@@ -5,7 +5,7 @@ import {platformSurfaceY} from '../lib/world-explorer/platform-surface';
 import type {LevelDefinition} from '../lib/world-explorer/game-types';
 
 function fixture(motion:null|'horizontal'|'vertical'=null):LevelDefinition{
- const level=levelDefinitionFor('JPN');delete level.mainRoute;delete level.upperRoute;level.enemies=[];level.discoveryBlocks=[];level.platforms=level.platforms.slice(0,2);level.platforms[0]={...level.platforms[0],x:0,y:0,width:8,motion,amplitude:motion?.4:0,period:4};level.platforms[1]={...level.platforms[1],x:10,y:0,width:8,type:'stone',sagDepth:undefined,motion:null,amplitude:0};level.spawn={platformId:level.platforms[0].id,offset:4};level.coins=[{id:'coin-a',platformId:level.platforms[0].id,offset:4,height:1.1}];level.stars=[1,2,3].map((n)=>({id:'star-'+n,platformId:level.platforms[1].id,offset:n,height:1.1}));level.checkpoints=[{id:'check',platformId:level.platforms[1].id,offset:1}];level.discovery={id:'discover',platformId:level.platforms[1].id,offset:5,factId:'mount-fuji'};level.finish={platformId:level.platforms[1].id,offset:7};return validateLevel(level);
+ const level=levelDefinitionFor('JPN');delete level.mainRoute;delete level.upperRoute;delete level.routeGraph;level.enemies=[];level.discoveryBlocks=[];level.platforms=level.platforms.slice(0,2);level.platforms[0]={...level.platforms[0],x:0,y:0,width:8,motion,amplitude:motion?.4:0,period:4};level.platforms[1]={...level.platforms[1],x:10,y:0,width:8,type:'stone',sagDepth:undefined,motion:null,amplitude:0};level.spawn={platformId:level.platforms[0].id,offset:4};level.coins=[{id:'coin-a',platformId:level.platforms[0].id,offset:4,height:1.1}];level.stars=[1,2,3].map((n)=>({id:'star-'+n,platformId:level.platforms[1].id,offset:n,height:1.1}));level.checkpoints=[{id:'check',platformId:level.platforms[1].id,offset:1}];level.discovery={id:'discover',platformId:level.platforms[1].id,offset:5,factId:'mount-fuji'};level.finish={platformId:level.platforms[1].id,offset:7};return validateLevel(level);
 }
 
 function driveJapan(route:'main'|'upper',difficulty:1|2|3|4=1,collectLaterStars=false){
@@ -19,7 +19,7 @@ function driveJapan(route:'main'|'upper',difficulty:1|2|3|4=1,collectLaterStars=
    const align=!jumped&&s.grounded&&Math.abs(distance)>Math.max(.16,stopping),shouldJump=!jumped&&s.grounded&&Math.abs(s.vx)<.1&&Math.abs(distance)<.4;
    if(shouldJump)jumped=true;simulation.setInput({left:align&&distance<0,right:align&&distance>0,jump:shouldJump});if(jumped&&s.grounded&&simulation.collectedStars.has(optional)){optional=null;jumped=false;}
   }else{
-   let jump=false;if(s.grounded&&current){const index=path.indexOf(current.id),next=simulation.platforms.find(platform=>platform.id===path[index+1]);if(next){const gap=next.x-current.x-current.width,rise=platformSurfaceY(next,next.x)-platformSurfaceY(current,current.x+current.width),walkDown=route==='upper'&&rise<-.5;jump=!walkDown&&(rise>.05||gap>.25)&&s.x>current.x+current.width-.7;}if(simulation.enemies.some(enemy=>enemy.x>s.x-.1&&enemy.x-s.x<2.7))jump=true;}
+   let jump=false;if(s.grounded&&current){const index=path.indexOf(current.id),next=simulation.platforms.find(platform=>platform.id===path[index+1]);if(next){const gap=next.x-current.x-current.width,rise=platformSurfaceY(next,next.x)-platformSurfaceY(current,current.x+current.width),walkDown=route==='upper'&&rise<-.5&&gap<.25;jump=!walkDown&&(rise>.05||gap>.25)&&s.x>current.x+current.width-.7;}if(simulation.enemies.some(enemy=>enemy.x>s.x-.1&&enemy.x-s.x<2.7))jump=true;}
    // Release horizontal input to settle onto the reward terrace and its
    // descending rocks rather than blindly running off their narrow edges.
    const settle=route==='upper'&&!s.grounded&&((lastStanding==='jp-upper-02'&&simulation.collectedStars.has('jp-star-01'))||lastStanding==='jp-star-terrace'||lastStanding==='jp-descent');
@@ -33,7 +33,7 @@ function driveJapan(route:'main'|'upper',difficulty:1|2|3|4=1,collectLaterStars=
 }
 
 describe('Japan authored level pipeline and deterministic physics',()=>{
- it('reaches all 30 coins across input-driven lower and bonus runs, and awards every collected item once',()=>{
+ it('reaches every coin across input-driven lower and bonus runs, and awards every collected item once',()=>{
   // Two complete runs deliberately cover the mutually exclusive opening
   // branches. No state, collectible or position is changed by the driver.
   for(const difficulty of [1,2,3,4] as const){
@@ -49,7 +49,7 @@ describe('Japan authored level pipeline and deterministic physics',()=>{
   }
  });
  it('loads a validated Japan prototype with real playable requirements and honest availability',()=>{
-  const level=levelDefinitionFor('JP');expect(level.id).toBe('jp-level-01');expect(level.countryId).toBe('JP');expect(level.platforms.length).toBeGreaterThanOrEqual(6);expect(level.coins).toHaveLength(30);expect(level.stars).toHaveLength(3);expect(level.checkpoints.length).toBeGreaterThan(0);expect(level.platforms.some(p=>p.type==='wooden-bridge'&&p.width>15)).toBe(true);expect(level.platforms.some(p=>p.motion!==null)).toBe(true);expect(level.platforms.at(-1)!.x+level.platforms.at(-1)!.width).toBeGreaterThan(100);expect(level.spawn.offset).toBeGreaterThan(0);expect(level.spawn.offset).toBeLessThan(level.platforms[0].width-1);
+  const level=levelDefinitionFor('JP');expect(level.id).toBe('jp-level-01');expect(level.countryId).toBe('JP');expect(level.platforms.length).toBeGreaterThanOrEqual(6);expect(level.coins.filter(c=>!c.id.startsWith('expedition-'))).toHaveLength(30);expect(level.stars).toHaveLength(3);expect(level.checkpoints.length).toBeGreaterThan(0);expect(level.platforms.some(p=>p.type==='wooden-bridge'&&p.width>15)).toBe(true);expect(level.platforms.some(p=>p.motion!==null)).toBe(true);expect(level.platforms.at(-1)!.x+level.platforms.at(-1)!.width).toBeGreaterThan(100);expect(level.spawn.offset).toBeGreaterThan(0);expect(level.spawn.offset).toBeLessThan(level.platforms[0].width-1);
   expect(levelAvailability('JPN')).toMatchObject({countryId:'JP',levelId:'jp-level-01',stage:'prototype',releaseReady:false,visualReviewed:false});expect(levelAvailability('EG')).toMatchObject({countryId:'EG',levelId:'eg-level-01',stage:'prototype',releaseReady:false});expect(levelAvailability('ANTARCTICA')).toMatchObject({levelId:'antarctica-expedition',countryId:'ANTARCTICA'});expect(levelAvailability('ZZ')).toBeUndefined();
  });
  it('rejects missing platform references, duplicate IDs, invalid country identity and unsafe geometry before mounting',()=>{
@@ -82,8 +82,8 @@ describe('Japan authored level pipeline and deterministic physics',()=>{
  it('finishes the independent lower route without taking any upper rock or collecting the optional upper star',()=>{
   for(const difficulty of [1,4] as const){
    const {simulation,visited,discoveries,events,clearedEnemies}=driveJapan('main',difficulty);
-   expect(simulation.state.status,`difficulty ${difficulty}`).toBe('completed');expect(simulation.state.hearts).toBeGreaterThan(0);expect(simulation.state.coins).toBeGreaterThan(10);expect(simulation.collectedStars.has('jp-star-01')).toBe(false);expect(discoveries).toBe(1);expect(simulation.state.checkpointId).toBe('jp-checkpoint-02');expect(visited.has('jp-lower-bridge')).toBe(true);expect([...visited].some(id=>simulation.level.platforms.find(p=>p.id===id)?.route==='upper')).toBe(false);expect([...visited].some(id=>simulation.platforms.find(p=>p.id===id)?.motion!==null)).toBe(true);expect(simulation.progress()).toBe(100);expect(simulation.state.z).toBe(0);
-   expect(events.filter(e=>e.type==='checkpoint').map(e=>e.id)).toEqual(['jp-checkpoint-01','jp-checkpoint-02']);expect(events.some(e=>e.type==='damage')).toBe(false);
+   expect(simulation.state.status,`difficulty ${difficulty}`).toBe('completed');expect(simulation.state.hearts).toBeGreaterThan(0);expect(simulation.state.coins).toBeGreaterThan(10);expect(simulation.collectedStars.has('jp-star-01')).toBe(false);expect(discoveries).toBe(1);expect(simulation.state.checkpointId).toBe(simulation.level.checkpoints.at(-1)!.id);expect(visited.has('jp-lower-bridge')).toBe(true);expect([...visited].some(id=>simulation.level.platforms.find(p=>p.id===id)?.route==='upper')).toBe(false);expect([...visited].some(id=>simulation.platforms.find(p=>p.id===id)?.motion!==null)).toBe(true);expect(simulation.progress()).toBe(100);expect(simulation.state.z).toBe(0);
+   expect(events.filter(e=>e.type==='checkpoint').map(e=>e.id)).toEqual(simulation.level.checkpoints.map(c=>c.id));expect(events.some(e=>e.type==='damage')).toBe(false);
    expect([...clearedEnemies]).toContain('jp-red-wayfinder');
   }
  });
@@ -120,7 +120,7 @@ describe('Japan authored level pipeline and deterministic physics',()=>{
   expect(recovered).toBe(true);expect(simulation.state.x).toBeCloseTo(11);expect(simulation.state.hearts).toBe(2);expect(simulation.collectedStars.has('star-3')).toBe(true);
  });
  it('recovers safely at both authored Japan checkpoints after an enemy hit or missed landing',()=>{
-  const run=driveJapan('main'),snapshots=run.checkpointSnapshots;expect(snapshots).toHaveLength(2);
+  const run=driveJapan('main'),snapshots=run.checkpointSnapshots;expect(snapshots).toHaveLength(run.simulation.level.checkpoints.length);
   for(const simulation of snapshots){
    const checkpoint=simulation.level.checkpoints.find(c=>c.id===simulation.state.checkpointId)!,savedCoins=simulation.state.coins;let damage=0,recovered=false;
    for(let frame=0;frame<1500;frame++){

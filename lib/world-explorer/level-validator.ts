@@ -67,8 +67,15 @@ export function validateLevelDesign(source:LevelDefinition,options:{physics?:boo
  const difficulty=analyzeDifficulty(level),extreme=difficulty.jumps.filter(j=>j.gapPercent>85||j.stepPercent>70);
  check('Every mandatory jump fits the measured jump envelope',!extreme.length,`Dmax ${difficulty.envelope.dmax.toFixed(2)}, Hmax ${difficulty.envelope.hmax.toFixed(2)}; hardest gap ${Math.max(0,...difficulty.jumps.map(j=>j.gapPercent)).toFixed(0)}%, step ${Math.max(0,...difficulty.jumps.map(j=>j.stepPercent)).toFixed(0)}%.`);
  check('Measured tier matches the declared tier',!level.difficultyTier||difficulty.measuredTier===level.difficultyTier,`Declared ${level.difficultyTier??'none'}, measured ${difficulty.measuredTier} (score ${difficulty.score.toFixed(2)}).`);
- const unpaired=(level.gates||[]).filter(gate=>!(level.switches||[]).some(s=>s.gateIds.includes(gate.id)&&level.platforms.find(p=>p.id===s.platformId)!.x<gate.x)).map(g=>g.id);
- check('Every gate is opened by a plate placed before it',!unpaired.length,unpaired.length?`No earlier plate for: ${unpaired.join(', ')}.`:`${(level.gates||[]).length} gate(s) paired.`);
+ const gateControls=[
+  ...(level.switches||[]).map(plate=>({...plate,gates:plate.gateIds})),
+  ...(level.lightPuzzles||[]).map(mirror=>({...mirror,gates:[mirror.gateId]})),
+ ];
+ const unpaired=(level.gates||[]).filter(gate=>!gateControls.some(control=>{
+  const platform=level.platforms.find(p=>p.id===control.platformId);
+  return platform&&control.gates.includes(gate.id)&&platform.x+control.offset<gate.x;
+ })).map(g=>g.id);
+ check('Every gate has a preceding plate or light puzzle',!unpaired.length,unpaired.length?`No earlier control for: ${unpaired.join(', ')}.`:`${(level.gates||[]).length} gate(s) paired.`);
  if(options.physics===false)return{levelId:level.id,ok:checks.every(c=>c.ok),checks};
  const mandatory=graph.edges.filter(e=>e.mandatory),failed=mandatory.map(edge=>({edge,result:verifyEdge(level,graph,edge)})).filter(item=>!item.result.ok);
  check('Physics: every mandatory edge succeeds at every timing',!failed.length,failed.length?failed.map(f=>`${f.edge.from}→${f.edge.to} fails at t=${f.result.failures.join('/')}`).join('; '):`${mandatory.length} edges verified at up to 4 timings each.`);
