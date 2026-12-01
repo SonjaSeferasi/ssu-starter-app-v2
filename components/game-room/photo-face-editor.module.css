@@ -20,3 +20,11 @@
 .error { padding: 12px; color: #8f243a; background: #fff0f2; border-radius: 12px; }
 .confirm { padding: 20px; border-radius: 16px; background: #f5edff; }
 @media(max-width: 600px) { .grid { grid-template-columns: 1fr; } .dialog { padding: 16px; } .preview svg { height: 230px; } }
+
+:global(html[data-appearance='dark']) .dialog { color:#f8f4ff; background:#2a2339; border-color:#746489; }
+:global(html[data-appearance='dark']) .intro { color:#ddd2eb; }
+:global(html[data-appearance='dark']) .dialog button { color:#f8f4ff; background:#433457; border-color:#927ca8; }
+:global(html[data-appearance='dark']) .dialog .save { color:#fff; background:#7042a8; }
+:global(html[data-appearance='dark']) .dialog :is(button, input):focus-visible { outline-color:#e2c5ff; }
+:global(html[data-appearance='dark']) .confirm { background:#40314f; }
+:global(html[data-appearance='dark']) .error { color:#ffdde7; background:#532d42; }
