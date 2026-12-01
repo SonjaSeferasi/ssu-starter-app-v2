@@ -11,7 +11,7 @@ import { useNavigationSession } from '../navigation/social-shell';
 import { SessionNotice } from '../navigation/section-page';
 import { layeredKeys } from '../../lib/avatar-layers';
 import { avatarEditorPreview } from '../../lib/avatar-editor';
-import { completeAvatar, avatarGroups, avatarParts, avatarVariant, collectionHair, collectionFaces, type AvatarGroup } from '../../lib/avatar-collection';
+import { completeAvatar, avatarParts, avatarVariant, collectionHair, collectionFaces, type AvatarGroup } from '../../lib/avatar-collection';
 import { bodyShapes, skinColors } from '../../lib/avatar-figure';
 import { CompleteAvatar } from './complete-avatar';
 import { DormSpaceCard, WorldExplorerCard } from './game-card';
@@ -51,10 +51,12 @@ export function GameRoomContent({ preview = false }: { preview?: boolean }) {
   const [attempt, setAttempt] = useState(0);
   const [previewFallback, setPreviewFallback] = useState(false);
   const temporaryPreview = preview || previewFallback;
-  const [collectionGroup, setCollectionGroup] = useState<AvatarGroup | null>(null);
+  const [collectionGroup, setCollectionGroup] = useState<'male' | 'female' | null>(null);
   const shown = room ? avatarEditorPreview(room, appearance) : null;
   const selectedAvatar = completeAvatar(shown?.avatarId);
   const visibleGroup = collectionGroup || selectedAvatar?.group || 'male';
+  const visibleCollection = visibleGroup === 'male' ? 'male' : 'female';
+  const hairGroups: AvatarGroup[] = visibleCollection === 'male' ? ['male'] : ['female', 'hijab'];
   const parts = selectedAvatar ? avatarParts(selectedAvatar) : { outfit: 1, hair: 0, detail: 'natural' as const };
   const look = { bodyShape: shown?.bodyShape, skinColor: shown?.skinColor };
   const skinName = skinColors.find(color => color.id === look.skinColor)?.name;
@@ -144,19 +146,19 @@ export function GameRoomContent({ preview = false }: { preview?: boolean }) {
           </div>
           <div className={styles.controls}>
             <h3 className={styles.controlsTitle}>Make it yours</h3>
-            <p className={styles.collectionIntro}>Choose your hair, face, skin, body and outfit. Each combination is a complete figure.</p>
+            <p className={styles.collectionIntro}>Choose your hair, face, skin, body, and outfit.</p>
             <div className={styles.collectionTabs} role="group" aria-label="Complete avatar collection">
-              {avatarGroups.map(group => <button key={group} aria-pressed={visibleGroup === group} disabled={saving} onClick={() => setCollectionGroup(group)}>{group === 'male' ? 'Male' : group === 'female' ? 'Female' : 'Hijab'}</button>)}
+              {(['male', 'female'] as const).map(group => <button key={group} aria-pressed={visibleCollection === group} disabled={saving} onClick={() => { if (visibleCollection !== group) setCollectionGroup(selectedAvatar?.group === 'hijab' && group === 'female' ? null : group); }}>{group === 'male' ? 'Male' : 'Female'}</button>)}
             </div>
             <div className={styles.tabs} role="group" aria-label="Customize">
               {(['hair', 'face', 'skin', 'body', 'outfit'] as const).map(tab => { const Icon = editorIcons[tab]; return <button key={tab} aria-pressed={editor === tab} disabled={saving} onClick={() => setEditor(tab)}><Icon size={18} aria-hidden="true" />{tab[0].toUpperCase() + tab.slice(1)}</button>; })}
             </div>
-            <section aria-label={editor === 'hair' ? (visibleGroup === 'hijab' ? 'Choose a hijab' : 'Choose a hairstyle') : editor === 'face' ? 'Choose face details' : editor === 'skin' ? 'Choose a skin color' : editor === 'body' ? 'Choose a body shape' : 'Choose an outfit'}
+            <section aria-label={editor === 'hair' ? 'Choose a hairstyle or hijab' : editor === 'face' ? 'Choose face details' : editor === 'skin' ? 'Choose a skin color' : editor === 'body' ? 'Choose a body shape' : 'Choose an outfit'}
               className={editor === 'skin' ? styles.skinOptions : editor === 'body' ? `${styles.completeOptions} ${styles.bodyOptions}` : styles.completeOptions}>
-              {editor === 'hair' && collectionHair[visibleGroup].map((name, hair) => {
-                const choice = avatarVariant(visibleGroup, parts.outfit, hair, parts.detail);
-                return <button key={name} aria-label={name} aria-pressed={selectedAvatar?.group === visibleGroup && parts.hair === hair} disabled={saving} className={styles.completeOption} onClick={() => chooseCompleteAvatar(choice.id)}><CompleteAvatar avatar={choice} look={look} small portrait /><span>{name}</span></button>;
-              })}
+              {editor === 'hair' && hairGroups.flatMap(group => collectionHair[group].map((name, hair) => {
+                const choice = avatarVariant(group, parts.outfit, hair, parts.detail);
+                return <button key={choice.id} aria-label={name} aria-pressed={selectedAvatar?.group === group && parts.hair === hair} disabled={saving} className={styles.completeOption} onClick={() => { setCollectionGroup(null); chooseCompleteAvatar(choice.id); }}><CompleteAvatar avatar={choice} look={look} small portrait /><span>{name}</span></button>;
+              }))}
               {editor === 'face' && collectionFaces.map(face => {
                 const choice = avatarVariant(visibleGroup, parts.outfit, parts.hair, face.id);
                 return <button key={face.id} aria-label={face.name} aria-pressed={selectedAvatar?.group === visibleGroup && parts.detail === face.id} disabled={saving} className={styles.completeOption} onClick={() => chooseCompleteAvatar(choice.id, {}, true)}><CompleteAvatar avatar={choice} look={look} small portrait /><span>{face.name}</span></button>;
