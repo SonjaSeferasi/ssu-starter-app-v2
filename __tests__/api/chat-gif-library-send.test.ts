@@ -158,12 +158,28 @@ describe('SRS-201.11 the conversation shows it', () => {
   });
 
   it('posts the reference to the library route', () => {
-    expect(page).toContain('/gif-library`');
+    // The path used to be written into sendLibraryGif as a template string. Since #1435 it comes from
+    // sendRequest, so that one send path serves a first attempt and a retry; the route it picks for a
+    // library GIF is pinned in __tests__/chat-send-status.test.ts. What the page still owns is turning
+    // the chosen GIF into a reference, and putting the path it is given into the URL.
     expect(page).toContain('libraryGifReference(gif.id)');
+    expect(page).toContain('${path}`');
   });
 
   it('wires the picker up to send one', () => {
     expect(page).toContain('onPickGif={(gif) => void sendLibraryGif(gif)}');
+  });
+
+  it('sends it through the same path as a text message, so a refusal can be retried', () => {
+    // SRS-201.17 / SRS-201.18 (#1435): sendLibraryGif used to fetch on its own and only setError on
+    // failure, which left nothing in the conversation to mark "Not sent" and nothing to retry. It goes
+    // through deliver now, like a text or an emoji.
+    expect(page).toContain("void deliver({ kind: 'gif_library', gifReference: libraryGifReference(gif.id) })");
+    // One send path: the route is chosen from the retained content rather than written at the call site.
+    expect(page).toContain('sendRequest(content)');
+    const start = page.indexOf('function sendLibraryGif');
+    const body = page.slice(start, page.indexOf(String.fromCharCode(10) + '  }', start));
+    expect(body, 'sendLibraryGif should not fetch on its own any more').not.toContain('fetch(');
   });
 
   it('names a GIF in a reply preview', () => {

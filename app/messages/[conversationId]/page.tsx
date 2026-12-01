@@ -25,7 +25,7 @@ import { PHOTO_DELETED, PHOTO_DELETE_CONFIRM, PHOTO_UNAVAILABLE, canDeletePhoto,
 import { DELETE_CONVERSATION_CONFIRM, DELETE_CONVERSATION_FAILED, DELETE_CONVERSATION_LABEL, FORMER_MEMBER_NOTICE, canDeleteConversation, isReadOnly } from '../../../lib/chat-former-member';
 import { messageDateTimeAttribute, messageTime, messageTimeFull } from '../../../lib/chat-time';
 import { latestOwnMessageId, messageStatus, type MessageStatusState } from '../../../lib/chat-message-status';
-import { RETRY_LABEL, canActOnMessage, dropLocalMessage, hasFailedToSend, isLocalMessage, localMessageId, markSendFailed, markSending, retainedContent, retryDescription, sendBody, startSending, type SendBody } from '../../../lib/chat-send-status';
+import { RETRY_LABEL, canActOnMessage, dropLocalMessage, hasFailedToSend, isLibraryGifContent, isLocalMessage, localMessageId, markSendFailed, markSending, retainedContent, retryDescription, sendRequest, startSending, type RetainedMessage } from '../../../lib/chat-send-status';
 import { mergeMessages } from '../../../lib/chat-messages';
 import styles from '../messages.module.css';
 
@@ -393,28 +393,32 @@ function Conversation() {
   // SRS-201.17 (#1370): onQueued runs the moment the message is in the conversation, which is when the
   // message box is cleared. Clearing on success instead would leave a failed message's text in two places
   // at once; clearing before the send starts would empty the box even when the double-send guard refused.
-  async function deliver(
-    body: { text: string; replyTo?: string } | { kind: 'emoji'; emoji: string },
-    onQueued?: () => void,
-  ) {
+  // SRS-201.17 / SRS-201.18 (#1435): deliver takes the retained shape rather than a request body, so the
+  // three kinds the requirements name -- text, emoji and GIF-library -- all reach the server down one
+  // path. A first attempt and a retry then differ only in where the content came from.
+  async function deliver(content: RetainedMessage, onQueued?: () => void) {
     if (sendingRef.current) return false;
     sendingRef.current = true;
     setSending(true);
     setError('');
+    const library = isLibraryGifContent(content);
     // SRS-201.16 (#1368): the message goes into the conversation before the server has been asked, so there
     // is something for a failed status to be attached to. It is dropped when the saved message arrives.
     const pending = startSending({
       localId: localMessageId(localCount.current += 1),
       conversationId,
       senderId: myStudentId,
-      text: 'emoji' in body ? body.emoji : body.text,
-      ...('emoji' in body ? { kind: 'emoji' as const } : {}),
-      ...('replyTo' in body && body.replyTo ? { replyToId: body.replyTo } : {}),
+      // A library GIF carries no text; the schema forbids it. The bubble draws it from the reference.
+      text: library ? '' : content.text,
+      ...(library
+        ? { kind: 'gif_library' as const, gifReference: content.gifReference }
+        : content.kind === 'emoji' ? { kind: 'emoji' as const } : {}),
+      ...(!library && content.replyToId ? { replyToId: content.replyToId } : {}),
     });
     setMessages((current) => mergeMessages(current, [pending]));
     onQueued?.();
     try {
-      return await sendLocalMessage(pending.id, body);
+      return await sendLocalMessage(pending.id, content);
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -425,10 +429,14 @@ function Conversation() {
   // answer for it either way. A first send and a retry are the same call on the same local id, which is what
   // makes "without recreating the message" true: the retry keeps the message's place in the conversation
   // rather than adding a second one below it.
-  async function sendLocalMessage(localId: string, body: SendBody) {
+  async function sendLocalMessage(localId: string, content: RetainedMessage) {
+    // Which route, and what to send: a library GIF goes to the one that writes a reference, everything
+    // else to the messages route. Both answer with the saved message, so the rest of this is the same.
+    const { path, body } = sendRequest(content);
+    const failureMessage = path === 'gif-library' ? GIF_LIBRARY_SEND_FAILED : 'Your message could not be sent. Please try again.';
     try {
       // No sender ID is sent: the server reads the sender from the token.
-      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/messages`, {
+      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${storedAccessToken() ?? ''}` },
         body: JSON.stringify(body),
@@ -436,7 +444,7 @@ function Conversation() {
       const data = await response.json().catch(() => ({}));
       // The conversation is gone from under them; the whole screen is replaced, so the pending copy goes too.
       if (response.status === 404) { setMessages((current) => dropLocalMessage(current, localId)); setHistory('denied'); return false; }
-      if (!response.ok) throw new Error(data.error || 'Your message could not be sent. Please try again.');
+      if (!response.ok) throw new Error(data.error || failureMessage);
       setMessages((current) => dropLocalMessage(current, localId));
       addMessage(data.message);
       setMyStudentId((current) => current ?? data.message.sender_id);
@@ -445,7 +453,7 @@ function Conversation() {
       // SRS-201.16 / SRS-211.5: it stays, marked. The line under the message box says what went wrong;
       // the message itself says which message it was.
       setMessages((current) => markSendFailed(current, localId));
-      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : 'Your message could not be sent. Please try again.');
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : failureMessage);
       return false;
     }
   }
@@ -467,7 +475,7 @@ function Conversation() {
     setError('');
     setMessages((current) => markSending(current, message.id));
     try {
-      await sendLocalMessage(message.id, sendBody(content));
+      await sendLocalMessage(message.id, content);
     } finally {
       retryingRef.current.delete(message.id);
     }
@@ -489,7 +497,7 @@ function Conversation() {
     // conversation, not when the server answers. What was typed is on the message now -- retainedContent
     // reads it back -- so holding a second copy in the box would only invite the student to lose one of
     // them by typing over it.
-    await deliver(replyingTo ? { text, replyTo: replyingTo } : { text }, () => {
+    await deliver(replyingTo ? { text, replyToId: replyingTo } : { text }, () => {
       setText('');
       setReplyingTo(null);
     });
@@ -504,7 +512,7 @@ function Conversation() {
   }
   function sendEmoji(emoji: string) {
     closePicker();
-    void deliver({ kind: 'emoji', emoji });
+    void deliver({ text: emoji, kind: 'emoji' });
   }
 
   // SRS-210.1 (#802): each message's React button opens the reaction set under it, one message at a time.
@@ -652,29 +660,12 @@ function Conversation() {
   // SRS-201.11: send a GIF chosen from the library. It needs no upload and no staging in the composer --
   // a tap in the panel is the whole decision -- so this goes straight out and closes the panel, the way
   // sendEmoji does. The reference is the only thing that travels; the file is already in the app.
-  async function sendLibraryGif(gif: LibraryGif) {
-    if (sendingRef.current) return;
+  // SRS-201.11: a tap in the GIF tab sends it. It goes through deliver like a text or an emoji, so a
+  // refused library GIF stays in the conversation marked "Not sent" with Retry beside it (SRS-201.17,
+  // SRS-201.18) instead of vanishing behind a line of red text, which is what it used to do (#1435).
+  function sendLibraryGif(gif: LibraryGif) {
     closePicker();
-    sendingRef.current = true;
-    setSending(true);
-    setError('');
-    try {
-      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/gif-library`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${storedAccessToken() ?? ''}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reference: libraryGifReference(gif.id) }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (response.status === 404) { setHistory('denied'); return; }
-      if (!response.ok) throw new Error(data.error || GIF_LIBRARY_SEND_FAILED);
-      addMessage(data.message);
-      setMyStudentId((current) => current ?? data.message.sender_id);
-    } catch (err) {
-      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : GIF_LIBRARY_SEND_FAILED);
-    } finally {
-      sendingRef.current = false;
-      setSending(false);
-    }
+    void deliver({ kind: 'gif_library', gifReference: libraryGifReference(gif.id) });
   }
 
   // SRS-201.21: send the GIF behind a link the student pasted. The route opens the address, copies the

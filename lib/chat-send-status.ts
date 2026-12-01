@@ -10,6 +10,7 @@
 // the server refuses it stays, marked. Nothing here is ever written to the database and no other participant
 // ever sees it — it is one student's own view of their own unsent message.
 
+import { libraryGifFromReference } from './chat-gif-library';
 import type { ChatMessageEvent } from './realtime-client';
 
 export const SENDING_LABEL = 'Sending…';
@@ -38,8 +39,11 @@ export function startSending(fields: {
   conversationId: string;
   senderId: string | null;
   text: string;
-  kind?: 'emoji';
+  kind?: 'emoji' | 'gif_library';
   replyToId?: string | null;
+  // SRS-201.11 (#1421): which library GIF, for a 'gif_library' message. It carries no text -- the schema
+  // forbids text on one -- so this is the only thing there is to keep, and the only thing a retry needs.
+  gifReference?: string;
   now?: Date;
 }): LocalMessage {
   return {
@@ -52,6 +56,9 @@ export function startSending(fields: {
     sent_at: (fields.now ?? new Date()).toISOString(),
     ...(fields.kind ? { kind: fields.kind } : {}),
     ...(fields.replyToId ? { reply_to_id: fields.replyToId } : {}),
+    // Set before the send, so the bubble can draw the GIF while it is on its way and still draw it when
+    // the send is refused. The page renders a gif_library message straight from this.
+    ...(fields.gifReference ? { gif_reference: fields.gifReference } : {}),
     status: 'sending',
   };
 }
@@ -102,14 +109,30 @@ export function hasFailedToSend(message: { id?: string; status?: unknown } | nul
 //
 // Only ever read off a local message. A saved message needs no retry and its text is the server's, not a
 // draft; returning content for one would invite a "retry" that sent a copy of something already sent.
-export type RetainedMessage = { text: string; kind?: 'emoji'; replyToId?: string };
+export type TextContent = { text: string; kind?: 'emoji'; replyToId?: string };
+// SRS-201.17 names three kinds: "text, emoji, or GIF-library". A library GIF is the odd one out, because
+// what has to be kept is a reference and not words. It gets its own arm rather than an optional field, so
+// nothing can read a text off it that was never there.
+export type LibraryGifContent = { kind: 'gif_library'; gifReference: string };
+export type RetainedMessage = TextContent | LibraryGifContent;
+
+export function isLibraryGifContent(content: RetainedMessage): content is LibraryGifContent {
+  return content.kind === 'gif_library';
+}
 
 export function retainedContent(
   // status is accepted and ignored, the same way sendStatusLabel accepts it: a message that carries one
   // is not thereby entitled to anything.
-  message: { id?: string; text?: string; kind?: string; reply_to_id?: string | null; status?: unknown } | null | undefined,
+  message: {
+    id?: string; text?: string; kind?: string; reply_to_id?: string | null; gif_reference?: string; status?: unknown;
+  } | null | undefined,
 ): RetainedMessage | null {
-  if (!isLocalMessage(message) || !message?.text) return null;
+  if (!isLocalMessage(message)) return null;
+  // A library GIF before the text check, because it has no text to pass one.
+  if (message?.kind === 'gif_library') {
+    return message.gif_reference ? { kind: 'gif_library', gifReference: message.gif_reference } : null;
+  }
+  if (!message?.text) return null;
   return {
     text: message.text,
     // SRS-201.9: an emoji message is a kind of its own and has to go back as one.
@@ -147,20 +170,44 @@ export const RETRY_LABEL = 'Retry';
 // anywhere else the student may have moved on to since.
 export type SendBody = { text: string; replyTo?: string } | { kind: 'emoji'; emoji: string };
 
-export function sendBody(content: RetainedMessage): SendBody {
+export function sendBody(content: RetainedMessage): SendBody | null {
+  // A library GIF does not go to the messages route at all -- see sendRequest.
+  if (isLibraryGifContent(content)) return null;
   // SRS-201.9: an emoji goes back as an emoji. Sent as text it would arrive as a text message that
   // happens to contain an emoji, which renders differently and is not what was written.
   if (content.kind === 'emoji') return { kind: 'emoji', emoji: content.text };
   return content.replyToId ? { text: content.text, replyTo: content.replyToId } : { text: content.text };
 }
 
+// Where a retained message has to be sent, and what to send. The two kinds go to different routes -- a
+// library GIF to the one that writes a reference, everything else to the messages route -- and keeping
+// that decision here means the page has one send path for a first attempt and a retry alike.
+export type SendRequest =
+  | { path: 'messages'; body: SendBody }
+  | { path: 'gif-library'; body: { reference: string } };
+
+export function sendRequest(content: RetainedMessage): SendRequest {
+  if (isLibraryGifContent(content)) {
+    return { path: 'gif-library', body: { reference: content.gifReference } };
+  }
+  return { path: 'messages', body: sendBody(content) as SendBody };
+}
+
 // Several messages can be sitting failed at once, and every Retry button reads "Retry". The accessible
 // name says which message, so a screen reader is not offered a row of identical buttons.
 const RETRY_PREVIEW = 40;
 
-export function retryDescription(message: { id?: string; text?: string; kind?: string } | null | undefined): string {
+export function retryDescription(
+  message: { id?: string; text?: string; kind?: string; gif_reference?: string } | null | undefined,
+): string {
   const content = retainedContent(message);
   if (!content) return RETRY_LABEL;
+  // A library GIF has no words to quote, so it is named instead. The catalogue is the only place that
+  // knows the name, and it is a plain list with no imports of its own, so reading it here is free.
+  if (isLibraryGifContent(content)) {
+    const gif = libraryGifFromReference(content.gifReference);
+    return gif ? `Send the ${gif.name} GIF again` : 'Send that GIF again';
+  }
   const shown = content.text.length > RETRY_PREVIEW ? `${content.text.slice(0, RETRY_PREVIEW).trimEnd()}…` : content.text;
   return `Send “${shown}” again`;
 }
