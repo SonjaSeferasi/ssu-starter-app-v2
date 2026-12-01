@@ -30,6 +30,17 @@ export const environment=africaEnvironment({
  finishArch:{style:'timber',stone:'#8a6a48',trim:'#5a4028'},
  landmarks(api){
   const {finish,low}=api,r=random(1359);
+  const start=api.platform(api.level.spawn.platformId),entryX=start.x+api.level.spawn.offset;
+  const shore=api.group('lac-rose-opening-harvest');
+  built(shore,'salt-heaps-and-painted-pirogue',b=>{
+   for(const [offset,height] of [[-5,1.35],[-2,1.75],[1,1.1]] as const){
+    b.add(new T.ConeGeometry(height*.82,height,10),'#fff7ea',[entryX+offset,-1.55+height/2,-4.6]);
+   }
+   const bankX=entryX+3.5,bankY=start.y+.65;
+   b.add(new T.SphereGeometry(1,10,6),'#ebd3a6',[bankX,bankY-.55,-6.2],[0,0,0],[3.6,.8,1.7]);
+   boat(b,[bankX,bankY,-6.2],5.2,{hull:'#a62938',trim:'#ffd98a'},-.1);
+   for(const offset of [-1,.2,1.4])b.add(new T.ConeGeometry(.42,.49,8),'#f4f2ee',[bankX+offset,bankY+.7,-6.2]);
+  },41);
   // Conical white salt mounds along the shore, some with collectors' tools.
   const mounds=api.group('salt-mounds');
   built(mounds,'shore-salt-cones',b=>{for(let i=0;i<(low?10:22);i++){const x=-8+r()*(finish+16),z=-6-r()*8,h=1+r()*1.6;b.add(new T.ConeGeometry(h*.9,h,10),r()<.8?'#f4f2ee':'#e8e2da',[x,-1.6+h/2,z],[0,0,0],[1,1,1],.04);}for(let i=0;i<6;i++)b.add(new T.CylinderGeometry(.35,.3,.5,10),'#c8a070',[10+i*14,-1.3,-5.2]);},3,.9);

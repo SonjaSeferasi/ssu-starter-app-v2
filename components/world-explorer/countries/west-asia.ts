@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { mountArrival } from './asia-arrival';
+import { westArrivals } from './asia-arrival-west';
 import {westAsiaPlaces,type WestAsiaCode} from '../../../lib/world-explorer/west-asia';
 import {random,vertexMaterial,v3,type Placement} from '../kit/common';
 import {createHeightfield,ridgedRange,mountainColor} from '../kit/landform';
@@ -31,6 +33,7 @@ export function westAsiaEnvironment(code:WestAsiaCode):CountryEnvironment{
  mount(context){
   const {finish,low}=context,r=random(12000+code.charCodeAt(0)*31+code.charCodeAt(1)),shell=mountShell(context,{id:'west-asia-'+place.iso2.toLowerCase(),name:place.theme+'-environment',background:green?'#c2d5dc':coastal?'#b9dbe1':'#d9cebb',fog:[green?'#d2dcd5':'#e2d5bd',85,285],sky:{zenith:'#6ca6cd',horizon:'#e5e7d8',glow:'#fff0cf',sun:[-.6,.6,-.8],glowPower:30},clouds:{groups:arid?6:10,high:[26,48],lowBand:[-17,-14],opacity:.5},layers:[place.theme,'country-landmark','regional-landforms','foreground','sky']});
   const {staticRoot,features}=shell;
+  mountArrival(features,context,code,westArrivals[code]);
   const water=(name:string,y:number,z:number,w:number,d:number,a='#80b8b6',b='#4a8599')=>{const surface=createWaterSurface(features,{name,x:finish/2,y,z,width:w,depth:d,segments:low?16:32,shallow:a,deep:b,flow:[.014,.002]});shell.animate({update:t=>surface.update(t)});};
   const flat=coastal||wet||['AZE','SYR'].includes(code);
   const land=createHeightfield(features,{name:place.theme+'-ground',x:finish/2,y:code==='YEM'?2:code==='AZE'?-2:-8,z:code==='YEM'?-42:-49,width:finish+130,depth:code==='YEM'?45:90,segments:[low?36:70,low?14:28],height:(u,v)=>flat?0:.5+Math.sin(u*11)*.4+Math.pow(Math.abs(v-.5)*2,2)*2,color:()=>new T.Color(green?'#7e9468':wet?'#8f9570':p.face)});land.updateMatrixWorld(true);

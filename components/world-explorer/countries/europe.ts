@@ -34,13 +34,16 @@ export function europeEnvironment(code:EuropeCode,options:{landmark?:boolean;bac
  const masonry:LandmassPalette={...land,top:p.stone,topAlt:new T.Color(p.stone).multiplyScalar(.92).getStyle(),edge:p.stone,face:p.stone,faceDark:new T.Color(p.stone).multiplyScalar(.7).getStyle(),band:new T.Color(p.stone).multiplyScalar(.85).getStyle(),strata:.3,maps:{set:'ashlar',tint:'#f2ece0',repeat:.6}};
  const roofs:LandmassPalette={...masonry,top:p.roof,topAlt:new T.Color(p.roof).multiplyScalar(.9).getStyle(),edge:p.roof,maps:undefined};
  const deck:DeckPalette={wood:'#8c6d4c',woodAlt:'#a8865e',rope:'#cbb98e',stone:p.stone,stoneAlt:new T.Color(p.stone).multiplyScalar(.88).getStyle(),metal:'#5f6f74',accent:p.accent};
- const background=cave?'#1f2326':new T.Color(skyFor[place.biome].horizon).getStyle();
+ const sky=skyFor[place.biome];
+ const horizon=new T.Color(sky.horizon).lerp(new T.Color(p.sky),.22).getStyle();
+ const zenith=new T.Color(sky.zenith).lerp(new T.Color(p.sky),.48).getStyle();
+ const background=cave?'#1f2326':horizon;
  return{id,info:{title:place.title,license:'Original procedural geometry; CC0 surface maps listed in materials/LICENSES.md.',landmarkSource:place.source,representation:`Stylized, compressed study of ${place.landmark}. The interactive route and its mechanisms are fictional; the real site is scenery only.`,assets:[...place.features,s.landmark]},
-  lighting:{background,exposure:cave?1.25:1.08,sun:cave?'#cfd8de':'#fff1d6',sunIntensity:cave?1.4:2.7,sky:cave?'#7c8890':'#e7eef2',ground:land.faceDark,hemisphere:cave?1.6:1.25,rim:'#f2e3c8',rimIntensity:.45,pixelRatio:1.25,reflections:{zenith:skyFor[place.biome].zenith,horizon:skyFor[place.biome].horizon,ground:land.faceDark,intensity:.3}},
+  lighting:{background,exposure:cave?1.25:1.08,sun:cave?'#cfd8de':'#fff1d6',sunIntensity:cave?1.4:2.7,sky:cave?'#7c8890':horizon,ground:land.faceDark,hemisphere:cave?1.6:1.25,rim:'#f2e3c8',rimIntensity:.45,pixelRatio:1.25,reflections:{zenith,horizon,ground:land.faceDark,intensity:.3}},
   mechanisms:{stone:p.stone,stoneDark:land.faceDark,trim:p.accent,glow:'#f4cf78',metal:'#5f6f74'},hazardPalette:{column:'#d8e6ec',base:p.rock,warning:'#ffcd76'},ropeColor:'#cbb98e',
   mount(context){
    const {finish,low}=context,r=random(9100+code.charCodeAt(0)*37+code.charCodeAt(1)*11+code.charCodeAt(2));
-   const shell=mountShell(context,{id,name:s.landmark+'-environment',background,fog:[cave?'#2a2f33':skyFor[place.biome].horizon,cave?40:80,cave?140:300],sky:{zenith:cave?'#2b3236':skyFor[place.biome].zenith,horizon:cave?'#3d4549':skyFor[place.biome].horizon,glow:'#fff1d6',sun:[-.6,.6,-.8],glowPower:30},clouds:cave?false:{groups:8,high:[26,48],lowBand:[-17,-14],opacity:.5},layers:[s.landmark,'country-landmark','regional-landforms','foreground','sky']});
+   const shell=mountShell(context,{id,name:s.landmark+'-environment',background,fog:[cave?'#2a2f33':horizon,cave?40:80,cave?140:300],sky:{zenith:cave?'#2b3236':zenith,horizon:cave?'#3d4549':horizon,glow:'#fff1d6',sun:[-.6,.6,-.8],glowPower:30},clouds:cave?false:{groups:8,high:[26,48],lowBand:[-17,-14],opacity:.5},layers:[s.landmark,'country-landmark','regional-landforms','foreground','sky']});
    const {staticRoot,features}=shell;
    // Water first: it sets how low the scenery ground sits.
    const wet=s.water,groundY=wet?-3.2:-5;

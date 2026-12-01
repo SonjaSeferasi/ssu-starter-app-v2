@@ -98,6 +98,18 @@ export const environment:CountryEnvironment={...base,
  info:{...base.info,assets:[...base.info.assets,'granite-ramparts-and-bastions','kings-gate-and-water-steps','church-dome-lighthouse','pink-jetty-barracks','red-wooden-houses','submarine-on-the-shore','island-ferry-and-flag','helsinki-cathedral-horizon','cannon-shot-and-lilacs']},
  mount(context){
   const mounted=base.mount(context),{finish,low}=context,r=random(35806),detail=new T.Group();detail.name='suomenlinna-detailed-scenery';detail.userData={decorative:true,collidable:false};mounted.root.add(detail);const flag=flagMaterial(finnishFlag());
+  const start=context.level.platforms.find(platform=>platform.id===context.level.spawn.platformId)!;
+  const x=start.x+context.level.spawn.offset,y=start.y-1.7,z=-9;
+  const opening=new T.Group();opening.name='suomenlinna-opening-bastion';detail.add(opening);
+  const stone=new Builder(.5),details=new Builder();
+  stone.add(new T.CylinderGeometry(3.5,4.1,2.7,5,1),C.granite,[x+4,y+1.35,z],[0,Math.PI/5,0]);
+  details.add(new T.CylinderGeometry(3.55,3.7,.32,5,1),C.grass,[x+4,y+2.82,z],[0,Math.PI/5,0]);
+  for(const offset of [-1.4,0,1.4]){
+   box(details,.54,.46,.1,C.iron,x+4+offset,y+1.45,z+2.85);
+   details.strut(new T.Vector3(x+4+offset,y+1.7,z+2.7),new T.Vector3(x+4+offset,y+1.77,z+3.62),.12,C.iron,7);
+  }
+  stone.mesh(opening,granite(),'opening-granite-bastion');
+  details.mesh(opening,vertexMaterial(.87),'opening-turf-and-embrasures');
   island(detail,finish,r,low);ramparts(detail,flag,low);kingsGate(detail);const lamp=church(detail,low);buildings(detail,r,low);submarine(detail);helsinki(detail,low);
   const birches:Placement[]=[],pines:Placement[]=[];for(let k=0;k<(low?12:26);k++)birches.push({x:-50+r()*(finish+150),y:suomenlinna.shoreTop,z:-30-r()*8,scale:.7+r()*.4,rotation:r()*6});for(let k=0;k<(low?14:30);k++)pines.push({x:-50+r()*(finish+150),y:suomenlinna.shoreTop,z:-48-r()*20,scale:1+r()*.7,rotation:r()*6});
   plantGrove(detail,'birch',birches.filter(t=>Math.abs(t.x-suomenlinna.churchX)>12&&Math.abs(t.x-suomenlinna.barracksX)>13),{low,name:'island-birches'});plantGrove(detail,'conifer',pines.filter(t=>Math.abs(t.x-suomenlinna.churchX)>12),{low,name:'island-pines'});
