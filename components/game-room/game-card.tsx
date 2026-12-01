@@ -45,15 +45,15 @@ function DormArt() {
 
 export function DormSpaceCard() {
   return (
-    <section className={styles.dormCard} aria-labelledby="dormspace-title">
-      <div className={styles.dormArt}><DormArt /></div>
-      <div className={styles.dormContent}>
+    <section className={`${styles.explorerCard} ${styles.dormCard}`} aria-labelledby="dormspace-title">
+      <div className={`${styles.explorerImage} ${styles.dormArt}`}><DormArt /></div>
+      <div className={styles.explorerContent}>
         <h2 id="dormspace-title">DormSpace 3D</h2>
-        <p>Create your own campus corner. Decorate your room and explore DormSpace.</p>
+        <p>Decorate your own room and explore the residence halls.</p>
+        <Link href="/game-room/dormspace" className={styles.gameAction}>
+          Enter DormSpace<ArrowRight size={18} aria-hidden="true" />
+        </Link>
       </div>
-      <Link href="/game-room/dormspace" className={styles.dormAction}>
-        Enter DormSpace<ArrowRight size={18} aria-hidden="true" />
-      </Link>
     </section>
   );
 }

@@ -102,9 +102,9 @@
 
 /* Game cards: consistent artwork, radius, padding and action. Artwork sits beside
    the copy and wraps above it by itself when the card gets narrow. */
-.explorerCard { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; min-height: 280px; margin-bottom: 18px; border: 1px solid #3d6962; border-radius: 24px; overflow: hidden; background: #123a38; color: #f5fbf5; box-shadow: 0 12px 28px #123a382e; }
+.explorerCard { --card-surface: #123a38; --card-fade: #123a38d9; position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; min-height: 280px; margin-bottom: 18px; border: 1px solid #3d6962; border-radius: 24px; overflow: hidden; background: var(--card-surface); color: #f5fbf5; box-shadow: 0 12px 28px #123a382e; }
 .explorerImage { position: absolute; inset: 0 0 0 auto; display: block; width: 56%; height: 100%; object-fit: cover; object-position: 55% 50%; z-index: -2; }
-.explorerCard::before { position: absolute; inset: 0; z-index: -1; content: ''; background: linear-gradient(90deg, #123a38 38%, #123a38d9 47%, transparent 70%); }
+.explorerCard::before { position: absolute; inset: 0; z-index: -1; content: ''; background: linear-gradient(90deg, var(--card-surface) 38%, var(--card-fade) 47%, transparent 70%); }
 .explorerContent { grid-column: 1; padding: clamp(22px, 4vw, 48px); }
 .explorerContent h2 { margin: 0; font-size: clamp(32px, 4vw, 54px); font-weight: 900; line-height: 1.04; letter-spacing: -.035em; }
 .explorerContent p { max-width: 30ch; margin: 12px 0 20px; font-size: 16px; line-height: 1.55; color: #dcf2e9; }
@@ -114,15 +114,10 @@
 .gameAction:hover { background: #fff0b7; transform: translateY(-1px); }
 .gameAction:focus-visible { outline: 3px solid #f5fbf5; outline-offset: 4px; }
 .gameAction:active { transform: translateY(1px); }
-.dormCard { grid-column: 1 / -1; display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 12px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); }
-.dormArt { overflow: hidden; border-radius: 12px; }
-.dormArt svg { display: block; width: 100%; }
-.dormContent h2 { margin: 0 0 4px; font-size: 20px; color: var(--plum); }
-.dormContent p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--grey); }
-.dormAction { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--plum); font-weight: 800; text-decoration: none; }
-.dormAction:hover { text-decoration: underline; }
-.dormAction:focus-visible { outline: 3px solid var(--purple); outline-offset: 3px; }
-.dormAction svg { flex-shrink: 0; }
+.dormCard { grid-column: 1 / -1; --card-surface: #302342; --card-fade: #302342e6; border-color: #736084; box-shadow: 0 12px 28px #3023422e; }
+.dormCard .explorerContent p { color: #f2e6fb; }
+.dormArt { overflow: hidden; }
+.dormArt svg { display: block; width: 100%; height: 100%; }
 
 /* Streak and rankings. */
 .participation { display: grid; gap: 14px; padding: 18px; background: linear-gradient(180deg, #fff6e6 0%, var(--panel) 70%); border-color: #ffe0b3; }
@@ -164,8 +159,6 @@
   .explorerCard::before { display: none; }
   .explorerImage { position: static; width: 100%; height: auto; aspect-ratio: 16 / 8; z-index: auto; }
   .explorerContent { padding: 22px 18px; }
-  .dormCard { grid-template-columns: 68px minmax(0, 1fr); gap: 12px; }
-  .dormAction { grid-column: 1 / -1; }
   .sideColumn { grid-template-columns: 1fr; }
   .avatarLayout { grid-template-columns: 1fr; }
   .avatarPanel { padding: 14px; }
