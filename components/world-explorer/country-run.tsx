@@ -17,6 +17,8 @@ import {CountryFlag} from './country-flag';
 import {recordExplorerParticipation,type ParticipationStatus} from '../../lib/game-participation-client';
 import {StreakCelebration} from '../game-room/streak-celebration';
 import {AvatarPreview} from '../game-room/avatar-preview';
+import {readRiggedAvatar} from './rigged-avatar';
+import {readExplorerModel} from './explorer-model';
 import {loadExplorerAvatar} from '../../lib/world-explorer/avatar';
 import type {GameRoomData} from '../../lib/game-room';
 import {LandmarkPhoto} from './landmark-photo';
@@ -64,10 +66,14 @@ export function CountryRun({country,difficulty,preferences,saveStatus,onPreferen
   attempt.current=runId();setReview(reviewing);
   const timeout=setTimeout(()=>{if(disposed)return;expired=true;avatarRequest.abort();setError('The level took too long to load. Check the connection and try again.');setStatus('failed');},20000);
   // Country scenery is a separate chunk, fetched only for the chosen level.
-  Promise.all([import('./country-scene'),authored?import('./countries/registry').then(registry=>registry.loadCountryEnvironment(level.environmentId)):Promise.resolve(null),loadExplorerAvatar(avatarRequest.signal)]).then(([{mountCountryStage},environment,savedAvatar])=>{
+  Promise.all([import('./country-scene'),authored?import('./countries/registry').then(registry=>registry.loadCountryEnvironment(level.environmentId)):Promise.resolve(null),loadExplorerAvatar(avatarRequest.signal).catch(() => null)]).then(async ([{mountCountryStage},environment,savedAvatar])=>{
    if(disposed||expired||!stage.current)return;
-   setAvatar(savedAvatar);
-   game=mountCountryStage(stage.current,{...country,difficulty,...preferences,avatar:savedAvatar},{
+   const [riggedAvatar, model] = await Promise.all([readRiggedAvatar(savedAvatar), readExplorerModel(savedAvatar)]);
+   if(disposed||expired||!stage.current)return;
+   const playableAvatar = riggedAvatar || model ? savedAvatar : null;
+   setAvatar(playableAvatar);
+   game=mountCountryStage(stage.current,{...country,difficulty,...preferences,
+    avatar:playableAvatar,riggedAvatar,avatarPhoto:model?.photo,avatarGeometry:model?.geometry},{
     onReady:()=>{
      clearTimeout(timeout);
      if(disposed||expired)return;

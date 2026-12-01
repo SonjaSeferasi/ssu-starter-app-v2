@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {batchStatic,mesh,matte,random} from './scenic-kit';
-import {createDormAvatar,disposeDormAvatar} from '../dormspace-3d/avatar-model';
+import {createDormAvatar,disposeDormAvatar,type ExplorerAvatarGeometry} from '../dormspace-3d/avatar-model';
 import type {DormAvatarInput} from '../dormspace-3d/avatar-style';
 
 const vector=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
@@ -35,13 +35,18 @@ function batchCharacterPart(root:T.Object3D,retired:Set<T.Material>){
  * shoes rest at y=0 and the curly crown ends at approximately y=1.6. Legs and
  * arms retain their own hip/shoulder pivots for the shared gameplay animator.
  * Clothing, hair and equipment are real geometry, not layered avatar images. */
-export function createExplorerCharacter(scene:T.Scene,appearance?:DormAvatarInput){
+export function createExplorerCharacter(scene:T.Scene,appearance?:DormAvatarInput, photo?:HTMLImageElement, geometry?:ExplorerAvatarGeometry){
  if(appearance){
-  const model=createDormAvatar(appearance);
+  const model=createDormAvatar(appearance, {silhouette:'explorer',geometry});
   model.root.name='saved-game-room-explorer';
+  const notices = [...model.notices];
+  if (photo) {
+   if (photo.naturalWidth && photo.naturalHeight) addPhotoFace(model.joints.head, photo);
+   else notices.push('Your saved photo did not load. The modeled face is being shown.');
+  }
   scene.add(model.root);
   return {hero:model.root,body:model.joints.body,legs:model.joints.legs,arms:model.joints.arms,
-   height:model.height,notices:model.notices,dispose:()=>disposeDormAvatar(model)};
+   elbows:model.joints.elbows,knees:model.joints.knees,height:model.height,notices,dispose:()=>disposeDormAvatar(model)};
  }
  const hero=new T.Group(),body=new T.Group(),details=new T.Group();
  const retiredMaterials=new Set<T.Material>();
@@ -61,7 +66,7 @@ export function createExplorerCharacter(scene:T.Scene,appearance?:DormAvatarInpu
  // Hood behind the neck, contrasting lining and a short collar opening.
  ellipsoid(details,navy,0,1.157,-.078,.157,.13,.104,16);
  ellipsoid(details,rib,0,1.188,.001,.087,.043,.07);
- mesh(details,new T.CylinderGeometry(.055,.059,.085,12),skin,0,1.205,.013);
+ mesh(details,new T.CylinderGeometry(.048,.059,.139,12),skin,0,1.232,.013);
  stitch(details,navyLight,[vector(-.17,1.104,.079),vector(-.1,1.158,.13),vector(-.051,1.174,.136)],.008);
  stitch(details,navyLight,[vector(.17,1.104,.079),vector(.1,1.158,.13),vector(.051,1.174,.136)],.008);
  for(const side of [-1,1]){
@@ -73,38 +78,40 @@ export function createExplorerCharacter(scene:T.Scene,appearance?:DormAvatarInpu
  stitch(details,navyLight,[vector(-.103,.84,.139),vector(0,.828,.144),vector(.103,.84,.139)],.003);
  // Softly sculpted jaw and cheeks; the small features read as a student even
  // when the camera uses the reference's small character/environment scale.
+ const face=new T.Group();
+ face.scale.set(.82,.82,.82);face.position.y=1.59*(1-.82);details.add(face);
  const headGeometry=new T.SphereGeometry(1,22,15),positions=headGeometry.getAttribute('position');
  for(let i=0;i<positions.count;i++){
   const px=positions.getX(i),py=positions.getY(i),pz=positions.getZ(i),jaw=py<-.15?1+(py+.15)*.2:1;
   positions.setXYZ(i,px*.132*jaw,py*.173,pz*.118+(pz>0&&py<.1&&py>-.5?.005:0));
  }
- headGeometry.computeVertexNormals();mesh(details,headGeometry,skinLight,0,1.363,.016);
+ headGeometry.computeVertexNormals();mesh(face,headGeometry,skinLight,0,1.363,.016);
  for(const side of [-1,1]){
-  ellipsoid(details,skin,side*.132,1.352,.005,.024,.038,.018);
-  ellipsoid(details,shadowSkin,side*.146,1.353,.011,.007,.019,.009,8);
-  ellipsoid(details,white,side*.049,1.393,.127,.024,.012,.009,12);
-  ellipsoid(details,dark,side*.049,1.392,.135,.01,.011,.005,10);
-  ellipsoid(details,white,side*.047,1.396,.14,.003,.003,.002,6);
-  stitch(details,curls,[vector(side*.074,1.423,.119),vector(side*.05,1.432,.132),vector(side*.028,1.425,.128)],.006);
+  ellipsoid(face,skin,side*.132,1.352,.005,.024,.038,.018);
+  ellipsoid(face,shadowSkin,side*.146,1.353,.011,.007,.019,.009,8);
+  ellipsoid(face,white,side*.049,1.393,.127,.024,.012,.009,12);
+  ellipsoid(face,dark,side*.049,1.392,.135,.01,.011,.005,10);
+  ellipsoid(face,white,side*.047,1.396,.14,.003,.003,.002,6);
+  stitch(face,curls,[vector(side*.074,1.423,.119),vector(side*.05,1.432,.132),vector(side*.028,1.425,.128)],.006);
  }
- ellipsoid(details,skinLight,0,1.369,.131,.016,.031,.022,12);
- ellipsoid(details,skin,0,1.35,.146,.021,.011,.013,10);
- stitch(details,shadowSkin,[vector(-.023,1.308,.124),vector(0,1.304,.132),vector(.024,1.308,.124)],.0034);
+ ellipsoid(face,skinLight,0,1.369,.131,.016,.031,.022,12);
+ ellipsoid(face,skin,0,1.35,.146,.021,.011,.013,10);
+ stitch(face,shadowSkin,[vector(-.023,1.308,.124),vector(0,1.304,.132),vector(.024,1.308,.124)],.0034);
  // Fine round glasses, bridge and arms avoid oversized cartoon eyeballs.
  for(const side of [-1,1]){
-  const rim=mesh(details,new T.TorusGeometry(.037,.003,5,22),dark,side*.048,1.391,.142);rim.scale.y=.91;
-  stitch(details,dark,[vector(side*.085,1.402,.139),vector(side*.127,1.412,.074),vector(side*.133,1.395,.007)],.003);
+  const rim=mesh(face,new T.TorusGeometry(.037,.003,5,22),dark,side*.048,1.391,.142);rim.scale.y=.91;
+  stitch(face,dark,[vector(side*.085,1.402,.139),vector(side*.127,1.412,.074),vector(side*.133,1.395,.007)],.003);
  }
- stitch(details,dark,[vector(-.012,1.395,.143),vector(0,1.403,.15),vector(.012,1.395,.143)],.003);
+ stitch(face,dark,[vector(-.012,1.395,.143),vector(0,1.403,.15),vector(.012,1.395,.143)],.003);
  // An irregular cap of individual curls with a few loose forehead locks.
- ellipsoid(details,hairline,0,1.469,-.007,.137,.091,.117,16);
+ ellipsoid(face,hairline,0,1.469,-.007,.137,.091,.117,16);
  const r=random(713);
  for(let i=0;i<42;i++){
   const a=i*2.399963,up=.04+r()*.91,radial=Math.sqrt(1-up*up),rx=.13*radial,rz=.114*radial;
-  const curl=ellipsoid(details,i%4?curls:litCurls,Math.cos(a)*rx,1.474+up*.091,Math.sin(a)*rz-.012,.025+r()*.014,.022+r()*.013,.025+r()*.012,8);
+  const curl=ellipsoid(face,i%4?curls:litCurls,Math.cos(a)*rx,1.474+up*.091,Math.sin(a)*rz-.012,.025+r()*.014,.022+r()*.013,.025+r()*.012,8);
   curl.rotation.set(r()*.8,r()*2,r()*.8);
  }
- for(let i=0;i<8;i++)ellipsoid(details,i%3?curls:litCurls,-.103+i*.028,1.473+(i%3)*.009,.096+(i%2)*.012,.028,.027+(i%3)*.007,.025,8);
+ for(let i=0;i<8;i++)ellipsoid(face,i%3?curls:litCurls,-.103+i*.028,1.473+(i%3)*.009,.096+(i%2)*.012,.028,.027+(i%3)*.007,.025,8);
  // Compact canvas backpack, with separated front pocket, zip and shoulder
  // straps passing around the jacket instead of one dark blob on the back.
  ellipsoid(details,dark,0,.992,-.173,.146,.203,.084,16);
@@ -150,4 +157,28 @@ export function createExplorerCharacter(scene:T.Scene,appearance?:DormAvatarInpu
  body.userData.forwardAxis='+Z';body.userData.limbPivotContract='hip-and-shoulder';
  retiredMaterials.forEach(material=>material.dispose());
  return{hero,body,legs,arms,height:1.59,notices:[] as readonly string[],dispose:undefined};
+}
+
+
+function addPhotoFace(head: T.Object3D, photo: HTMLImageElement) {
+ const texture = new T.Texture(photo);
+ texture.colorSpace = T.SRGBColorSpace;
+ texture.needsUpdate = true;
+ const geometry = new T.CircleGeometry(1, 32);
+ const positions = geometry.getAttribute('position');
+ const uv = geometry.getAttribute('uv');
+ const photoRatio = photo.naturalWidth / photo.naturalHeight;
+ const faceRatio = .098 / .127;
+ for (let i = 0; i < positions.count; i++) {
+  const radius = Math.hypot(positions.getX(i), positions.getY(i));
+  positions.setXYZ(i, positions.getX(i) * .049, positions.getY(i) * .0635, .192 - radius * radius * .028);
+  uv.setXY(i, .5 + (uv.getX(i) - .5) * Math.min(1, faceRatio / photoRatio),
+   .5 + (uv.getY(i) - .5) * Math.min(1, photoRatio / faceRatio));
+ }
+ geometry.computeVertexNormals();
+ const material = new T.MeshBasicMaterial({map: texture, toneMapped: false});
+ const face = new T.Mesh(geometry, material);
+ face.name = 'saved-game-room-photo-face';
+ face.position.y = -.008;
+ head.add(face);
 }
