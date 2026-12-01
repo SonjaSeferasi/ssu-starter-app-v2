@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {levelDefinitionFor,validateLevel} from '../lib/world-explorer/level-manifest';
 import {LevelSimulation,FIXED_STEP} from '../lib/world-explorer/simulation';
+import {validateLevelDesign} from '../lib/world-explorer/level-validator';
 import {traceLight} from '../lib/world-explorer/light-puzzle';
 import {playSoutheastAsiaRoute} from '../lib/world-explorer/southeast-asia-playtest';
 import {criticalPlatforms,optionalPath} from '../lib/world-explorer/route-graph';
@@ -11,6 +12,17 @@ const idle={left:false,right:false,jump:false};
 function atMirror(){const l=levelDefinitionFor('SAU');l.spawn={platformId:'sa-light-court',offset:8};return new LevelSimulation(l);}
 function tick(sim:LevelSimulation,n:number,input:SimulationInput=idle){sim.setInput(input);for(let i=0;i<n;i++)sim.advance(FIXED_STEP);}
 describe('Specified Oman water transition and Saudi light receiver',()=>{
+ it('requires the Saudi gate control to be accessible before the gate',()=>{
+  const level=levelDefinitionFor('SAU'),mirror=level.lightPuzzles![0];
+  const platform=level.platforms.find(p=>p.id===mirror.platformId)!;
+  const gate=level.gates!.find(g=>g.id===mirror.gateId)!;
+  const controlCheck=()=>validateLevelDesign(level,{physics:false}).checks.find(c=>c.name==='Every gate has a preceding plate or light puzzle')!.ok;
+  expect(controlCheck()).toBe(true);
+  gate.x=platform.x+mirror.offset-.25;
+  expect(controlCheck()).toBe(false);
+  level.lightPuzzles=[];
+  expect(validateLevelDesign(level,{physics:false}).ok).toBe(false);
+ });
  it('requires a reflected ray to reach the receiver, with finite range and occlusion',()=>{
   const l=levelDefinitionFor('SAU'),p=l.lightPuzzles![0],sim=new LevelSimulation(l),point=sim.position(p);
   expect(traceLight(p,point,0).lit).toBe(false);expect(traceLight(p,point,1).lit).toBe(true);expect(traceLight(p,point,2).lit).toBe(false);

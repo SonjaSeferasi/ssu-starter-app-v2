@@ -14,6 +14,7 @@ function americanLevel(code:AmericanCode,load:()=>Promise<{environment:CountryEn
 /** Each country environment is a separate chunk, loaded only when its level is
  * selected; opening World Explorer never downloads every country's scenery. */
 const loaders:Record<string,()=>Promise<{environment:CountryEnvironment}>>={
+ 'antarctic-research-coast':()=>import('./antarctica'),
  'north-america-mx':americanLevel('MEX',()=>import('./mexico')),
  'north-america-gt':americanLevel('GTM',()=>import('./guatemala')),
  'north-america-cr':americanLevel('CRI',()=>import('./costa-rica')),

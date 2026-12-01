@@ -123,6 +123,7 @@ export function designRecord(code:string){return designManifest().find(record=>r
  * not the country, and is shown so a player can pick their own challenge. */
 export type CardStatus='completed'|'playable'|'under-development';
 export function cardStatus(code:string,completed:ReadonlySet<string>):CardStatus{
+ if(code.toUpperCase()==='ANTARCTICA')return completed.has('ANTARCTICA')?'completed':'playable';
  const record=designRecord(code);if(!record)return'under-development';
  if(completed.has(record.code))return'completed';
  return record.status==='planned'?'under-development':'playable';

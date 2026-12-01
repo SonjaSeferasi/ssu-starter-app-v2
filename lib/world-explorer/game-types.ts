@@ -90,11 +90,12 @@ export type SimulationState={
 };
 export type SimulationInput={left:boolean;right:boolean;jump:boolean;interact?:boolean};
 export type SimulationEvent={type:'coin'|'star'|'checkpoint'|'discovery'|'block'|'damage'|'respawn'|'finish'|'failed'|'wind-warning'|'wind'|'switch'|'gate-open'|'gate-closing'|'collapse'|'bounce'|'hazard-warning'|'hazard'|'raise'|'lower'|'climb'|'mirror-turn'|'light-aligned';id?:string};
-export type CountryStats={hearts:number;coins:number;totalCoins:number;stars:number;totalStars:number;checkpointActive:boolean;checkpointId?:string|null;timeSeconds:number;discoveryFound:boolean;collectedStarIds?:string[]};
+export type CountryStats={hearts:number;coins:number;totalCoins:number;stars:number;totalStars:number;checkpointActive:boolean;checkpointId?:string|null;timeSeconds:number;discoveryFound:boolean;collectedStarIds?:string[];sightNames?:string[];nearbySight?:string;sketches?:string[]};
 export type CountryRunResult={stars:number;elapsedMs:number;discoveryFound:boolean};
 export type CountryCallbacks={
  onProgress:(percent:number)=>void;onFinish:(coins?:number,result?:CountryRunResult)=>void;onReady:()=>void;
  onFail?:()=>void;onError?:(message:string)=>void;onStats?:(stats:CountryStats)=>void;onDiscovery?:()=>void;
+ onSketch?:(name:string,image:string)=>void;
  onPerformance?:(stats:{fps:number;drawCalls:number;triangles:number})=>void;
 };
 export type ExplorerRunPreferences={explorerAssist?:boolean;reducedMotion?:boolean;graphicsQuality?:'standard'|'low';musicVolume?:number;effectsVolume?:number};
