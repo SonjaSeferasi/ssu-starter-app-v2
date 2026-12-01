@@ -53,8 +53,10 @@ describe('Country guide destination for authored South American levels',()=>{
   expect(new URL(fetch.mock.calls[0][0]).searchParams.get('gsrsearch')).toContain(guideDestination('CHL')!.mediaSearch);
   expect(image?.title).toBe('El Tatio geyser field - panoramio.jpg');
  });
- it('keeps non-South-American countries on their general profile',()=>{
-  const japan=guideDestination('JPN'),profile=countryProfile('JPN')!;expect(japan?.fromLevel).toBe(false);expect(japan?.place).toBe(profile.landmarkName);
+ it('uses the spring mountain setting for Japan and its Mount Fuji photograph',()=>{
+  const japan=guideDestination('JPN'),profile=countryProfile('JPN')!;
+  expect(japan?.fromLevel).toBe(true);expect(japan?.place).toBe(profile.landmarkName);
+  expect(japan?.landscape).toContain('Flowering cherry trees');expect(japan?.mediaSearch).toBe(profile.mediaSearch);
  });
  it('renders the guide\'s Place and Landscape from the destination',()=>{
   // The guide component is internal to the run screen; its source must read

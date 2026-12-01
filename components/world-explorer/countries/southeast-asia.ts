@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { mountArrival } from './asia-arrival';
+import { southeastArrivals } from './asia-arrival-south';
 import {irregularBasin,contourBench,organicCave,sculptRegionalBody,lotusTower,baganMonument} from './asia-enhancement-kit';
 import {createRockMass} from '../kit/landmass';
 import {southeastAsiaPlaces,type SoutheastAsiaCode} from '../../../lib/world-explorer/southeast-asia';
@@ -69,6 +71,7 @@ export function southeastEnvironment(code:SoutheastAsiaCode):CountryEnvironment{
  mount(context){
   const {finish,low}=context,r=random(8100+code.charCodeAt(0)),shell=mountShell(context,{id:'southeast-'+place.iso2.toLowerCase(),name:code.toLowerCase()+'-'+place.theme+'-environment',background:warm?'#d8bea1':'#b4d7e3',fog:[warm?'#d5c0a9':'#bfd9dc',65,230],sky:{zenith:warm?'#6b9eba':'#579fc7',horizon:warm?'#e6d3b8':'#d5e9e9',glow:'#fff0d0',sun:[-.5,.6,-.8],glowPower:35},clouds:{groups:12,high:[23,40],lowBand:[-9,-7],opacity:.65},layers:['playable-'+place.theme,place.landmark,'regional-landscape','foreground','sky']});
   const {features,staticRoot}=shell;
+  mountArrival(features,context,code,southeastArrivals[code]);
   const water=(name:string,x:number,y:number,z:number,width:number,depth:number,shallow:string,deep:string)=>{const surface=createWaterSurface(features,{name,x,y,z,width,depth,shallow,deep,segments:low?16:32,flow:[.012,.004]});shell.animate({update:t=>surface.update(t)});return surface;};
   const waterfall=(x:number,top:number,z:number,width:number,height:number,seed:number)=>{const f=createWaterfall(features,{x,top,z,width,height,seed,low});shell.animate({update:t=>f.update(t)});};
   if(coastal)water(place.theme+'-sea',finish/2,code==='SGP'?-6.3:-5.8,-49,finish+190,105,code==='TLS'?'#52b6bd':'#5faaa1','#2e7183');
@@ -95,7 +98,19 @@ export function southeastEnvironment(code:SoutheastAsiaCode):CountryEnvironment{
   }else if(code==='LAO'){
    for(let i=0;i<6;i++){const y=-6+i*1.65,z=-11-i*7.5,x=finish/2+Math.sin(i*.8)*9;const basin=irregularBasin(features,{name:'kuang-si-basin-'+i,x,y,z,width:finish*.72+18-i*2,depth:9.5,seed:531+i,low,height:1.8,shallow:'#a6d9c2',deep:'#69b5aa'});shell.animate({update:basin.update});waterfall(x-18+i*2,y-.06,z+3.8,5+i%2,1.7,70+i);}
    waterfall(52,20,-63,8,25,222);createRockMass(staticRoot,{name:'kuang-si-eroded-headwall',x:52,y:20,z:-68,width:27,depth:10,height:26,palette:{...p,maps:{set:'limestone',tint:'#d8dfc9',repeat:.4}},profile:'mass',low,seed:510});
-   built(staticRoot,'cascade-forest-floor',b=>b.add(new T.BoxGeometry(finish+50,2,20),'#5d774b',[finish/2,2,-54]));const trees=Array.from({length:low?20:38},()=>({x:-15+r()*(finish+35),y:3,z:-47-r()*12,scale:1.2+r(),rotation:r()*6}));plantGrove(staticRoot,'understory',trees,{low,name:'luang-prabang-forest'});
+   // Extend the wooded bank down to the cascade basin. The previous shallow
+   // slab left sky visible beneath the trees from the starting camera.
+   const bank=createHeightfield(features,{name:'cascade-forest-floor',x:finish/2,y:-9,z:-55,width:finish+165,depth:58,segments:[56,25],
+    height:(u,v)=>1.3+(1-T.MathUtils.smoothstep(v,.48,1))*(10.5+Math.sin(u*25)*1.4)+Math.sin(v*15+u*25)*.5,
+    color:(h,slope)=>new T.Color(slope>.25?'#889172':h<4?'#90a480':'#637e55')});
+   bank.updateMatrixWorld(true);
+   const trees:Placement[]=[];
+   for(let i=0;i<(low?22:42);i++){
+    const x=-18+r()*(finish+38),z=-42-r()*22;
+    const ground=new T.Raycaster(v3(x,22,z),v3(0,-1,0)).intersectObject(bank)[0];
+    if(ground)trees.push({x,y:ground.point.y,z,scale:1+r()*1.45,rotation:r()*6});
+   }
+   plantGrove(staticRoot,'kapok',trees,{low,name:'luang-prabang-forest'});
    built(staticRoot,'fictional-water-wheel',b=>{b.add(new T.TorusGeometry(3,.18,6,24),'#7c603f',[47,2,-5]);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;b.strut(v3(47,2,-5),v3(47+Math.cos(a)*3,2+Math.sin(a)*3,-5),.07,'#9b7c51');b.add(new T.BoxGeometry(.8,.35,1.1),'#8b6c45',[47+Math.cos(a)*3,2+Math.sin(a)*3,-5],[0,0,a]);}});
   }else if(code==='MYS'){
    createHeightfield(features,{name:'kinabalu-granite-massif',x:52,y:-7,z:-60,width:72,depth:38,segments:[low?42:84,low?22:42],height:ridgedRange(1012,{peaks:5,height:43,sharpness:3.2}),color:mountainColor({snowLine:100,treeLine:14,rock:'#969b9e',forest:'#4f7965',snow:'#eeeeea'})});
@@ -104,10 +119,10 @@ export function southeastEnvironment(code:SoutheastAsiaCode):CountryEnvironment{
    built(staticRoot,'bagan-temple-and-stupa-plain',b=>{b.add(new T.BoxGeometry(finish+120,2,90),'#b6a26c',[finish/2,-8,-55]);for(let i=0;i<(low?12:20);i++)baganMonument(b,-12+r()*(finish+35),-7,-20-r()*50,.5+r()*.8,i);baganMonument(b,47,-7,-30,1.45,1);});water('ayeyarwady-river',finish/2,-7.05,-83,finish+160,20,'#b2ad81','#778c85');
    const trees=Array.from({length:low?15:28},()=>({x:-12+r()*(finish+25),y:-7,z:-12-r()*45,scale:.7+r()*.5,rotation:r()*6}));plantGrove(staticRoot,'acacia',trees,{low,name:'river-plain-trees'});built(staticRoot,'fictional-market-pavilions',b=>{for(let x=6;x<31;x+=6)pavilion(b,x,-1,-5,.65,'hut');});
   }else if(code==='PHL'){
-   for(let k=0;k<8;k++)contourBench(features,{name:'ifugao-paddy-'+k,x:finish/2,y:-6+k*1.8,z:-10-k*7,width:finish+65,depth:6.5,seed:32+k,low,water:k%3===0});
+   for(let k=0;k<8;k++)contourBench(features,{name:'ifugao-paddy-'+k,x:finish/2,y:-6+k*1.8,z:-10-k*7,width:finish+65,depth:10,seed:32+k,low,water:k%3===0});
    built(staticRoot,'ifugao-village-study',b=>{for(const x of [7,47,77])pavilion(b,x,6.6,-58,.85,'hut');});
   }else if(code==='SGP'){
-   built(staticRoot,'marina-waterfront-and-skyline',b=>{b.add(new T.BoxGeometry(finish+90,2,48),'#b8c8b4',[finish/2,-7,-28]);for(let i=0;i<25;i++){const x=-25+i*6,h=6+r()*20;b.add(new T.BoxGeometry(3+r()*2,h,4),'#819fa9',[x,-6+h/2,-60-r()*14]);for(let y=-4;y<h-6;y+=2)b.add(new T.BoxGeometry(2.7,.08,.08),'#c3e2df',[x,y,-57.9]);}for(let i=0;i<3;i++)b.add(new T.BoxGeometry(4,21,5),'#c4cbc5',[40+i*7,4.5,-42]);b.add(new T.BoxGeometry(23,1.4,7),'#6a8c84',[47,15.7,-42]);});
+   built(staticRoot,'marina-waterfront-and-skyline',b=>{b.add(new T.BoxGeometry(finish+90,2,48),'#b8c8b4',[finish/2,-7,-28]);for(let i=0;i<25;i++){const x=-25+i*6,h=6+r()*20,w=3+r()*2,z=-60-r()*14;b.add(new T.BoxGeometry(w,h,4),'#819fa9',[x,-6+h/2,z]);for(let y=-4;y<h-6;y+=2)b.add(new T.BoxGeometry(w*.77,.08,.08),'#c3e2df',[x,y,z+2.02]);}for(let i=0;i<3;i++)b.add(new T.BoxGeometry(4,21,5),'#c4cbc5',[40+i*7,4.5,-42]);b.add(new T.BoxGeometry(23,1.4,7),'#6a8c84',[47,15.7,-42]);});
    built(staticRoot,'supertree-inspired-garden',b=>{for(let i=0;i<7;i++){const x=-3+i*15,h=10+(i%3)*3,z=-10-(i%2)*7;b.add(new T.CylinderGeometry(.5,.95,h,12),'#6e4e68',[x,-6+h/2,z]);b.add(new T.CylinderGeometry(4,1.2,2.5,16,1,true),'#83637e',[x,-6+h,z]);for(let k=0;k<12;k++){const a=k/12*Math.PI*2;b.strut(v3(x,-5.5,z),v3(x+Math.cos(a)*4,-4+h,z+Math.sin(a)*4),.045,'#a88ca3');}b.add(new T.TorusGeometry(3.9,.13,6,24),'#b29aaa',[x,-4.7+h,z],[Math.PI/2,0,0]);}});
    const plants=Array.from({length:low?22:44},()=>({x:-20+r()*(finish+40),y:-6,z:-8-r()*24,scale:.8+r()*.6,rotation:r()*6}));plantGrove(staticRoot,'understory',plants,{low,name:'garden-city-planting'});water('marina-bay-waterfront',finish/2,-5.8,-42,finish+130,14,'#76b7bd','#447f94');
   }else if(code==='THA'||code==='VNM'){

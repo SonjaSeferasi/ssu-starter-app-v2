@@ -82,6 +82,18 @@ export const environment:CountryEnvironment={...base,
  mount(context){
   const mounted=base.mount(context),{finish,low}=context,r=random(37200),detail=new T.Group();detail.name='tallinn-detailed-scenery';detail.userData={decorative:true,collidable:false};mounted.root.add(detail);
   shoreAndWall(detail,finish,low);oldTown(detail,r,low);spires(detail,low);toompea(detail,flagMaterial(bandedFlagTexture([['#0072ce',1],['#111111',1],['#ffffff',1]])),r,low);
+  // Frame the opening lane with a close stretch of the limestone wall. Keep
+  // the outer conical roofs in view even on the narrower phone camera.
+  const start=context.level.platforms.find(platform=>platform.id===context.level.spawn.platformId)!;
+  const lanes=new Builder(),roofs=new Builder(),entry=new T.Group();
+  entry.name='tallinn-limestone-entry';detail.add(entry);
+  const x=start.x+context.level.spawn.offset,y=start.y-1.4,z=-8.5;
+  wallTower(lanes,roofs,x-5.2,y,z,1.2,5.2,low);
+  wallTower(lanes,roofs,x+6.4,y,z-1,1.15,4.7,low);
+  box(lanes,9.4,2.9,1,C.stone,x+.6,y,z-1);
+  roof(roofs,9.7,.85,1.6,C.red,x+.6,y+2.9,z-1);
+  lanes.mesh(entry,limestone(),'route-side-limestone');
+  roofs.mesh(entry,vertexMaterial(.72),'route-side-red-conical-roofs');
   const pines:Placement[]=[],limes:Placement[]=[];for(let k=0;k<(low?14:30);k++)pines.push({x:-50+r()*(finish+150),y:tallinn.shoreTop,z:-58-r()*14,scale:1+r()*.7,rotation:r()*6});for(let k=0;k<(low?6:12);k++)limes.push({x:-46+r()*(tallinn.fatMargaretX+36),y:tallinn.shoreTop,z:-22-r()*8,scale:.7+r()*.3,rotation:r()*6});
   plantGrove(detail,'conifer',pines,{low,name:'baltic-pines'});plantGrove(detail,'plane',limes.filter(t=>Math.abs(t.x-tallinn.fatMargaretX)>6),{low,name:'shore-limes'});
   const ship=cog(detail),gulls=createFlock(detail,{name:'tallinn-gulls',count:low?5:10,centre:[finish*.5,7,-10],radius:[32,3,6],speed:.2,size:.8,color:'#f2f2ee',wing:'#c9ccd0',seed:113,glide:true});

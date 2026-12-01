@@ -35,6 +35,16 @@ export const environment=africaEnvironment({
  mechanisms:{stone:'#6a9bd2',stoneDark:'#3f6aa6',trim:'#c9a24a',glow:'#ffd27a',metal:'#8a6a3a'},
  landmarks(api){
   const {finish,r,features,staticRoot,level,low}=api;
+  const start=api.platform(level.spawn.platformId),entryX=start.x+level.spawn.offset;
+  const entry=api.group('chefchaouen-blue-lane');
+  built(entry,'blue-whitewashed-entry-houses',b=>{
+   for(const [offset,height,shade] of [[-6,4.5,0],[-2,5.9,2],[3,4.6,4],[7,6.1,1]] as const){
+    const x=entryX+offset,y=start.y-2.2,z=-5.8-(offset>0?1.4:0);
+    cubeHouse(b,[x,y,z],[3.25,height,2.15],{wall:blues[shade],door:'#263e73',trim:'#e4eef7'},offset===3);
+    b.add(new T.BoxGeometry(2.6,.13,.77),'#dbe9f4',[x,y+.48,z+1.16]);
+    for(const side of [-1,1])b.add(new T.CylinderGeometry(.22,.16,.42,8),'#a25f3b',[x+side*1.22,y+.67,z+1.27]);
+   }
+  },173,.9);
   // Stacked blue houses climbing the slope behind the run, in rows that rise
   // with distance, each a different shade of blue or white.
   const town=api.group('blue-medina-houses');

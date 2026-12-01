@@ -19,10 +19,10 @@ export function irregularBasin(parent:T.Object3D,o:{name:string;x:number;y:numbe
 }
 
 export function contourBench(parent:T.Object3D,o:{name:string;x:number;y:number;z:number;width:number;depth:number;seed:number;low:boolean;water?:boolean;color?:string}){
- const n=o.low?32:60,front=(u:number)=>Math.sin(u*5.5+o.seed*.3)*2.2+Math.sin(u*12+o.seed)*.5,shape=new T.Shape();
+ const n=o.low?32:60,front=(u:number)=>Math.sin(u*14+o.seed*.18)*3.4+Math.sin(u*27+o.seed*.23)*.72,shape=new T.Shape();
  for(let i=0;i<=n;i++){const u=i/n,x=(u-.5)*o.width,z=front(u);if(!i)shape.moveTo(x,z);else shape.lineTo(x,z);}
  for(let i=n;i>=0;i--){const u=i/n;shape.lineTo((u-.5)*o.width,front(u)-o.depth);}shape.closePath();
- const g=new T.ExtrudeGeometry(shape,{depth:1.85,bevelEnabled:false});g.rotateX(-Math.PI/2);g.translate(o.x,o.y-1.85,o.z);boxUV(g,.45);const mat=new T.MeshStandardMaterial({color:o.color||'#8b8665',roughness:.94});markSurface(mat,'mossy-rock','#ded3af',.4);const wall=new T.Mesh(g,mat);wall.name=o.name+'-contour-wall';wall.castShadow=wall.receiveShadow=true;parent.add(wall);
+ const g=new T.ExtrudeGeometry(shape,{depth:3.6,bevelEnabled:false});g.rotateX(-Math.PI/2);g.translate(o.x,o.y-3.6,o.z);boxUV(g,.45);const mat=new T.MeshStandardMaterial({color:o.color||'#8b8665',roughness:.94});markSurface(mat,'mossy-rock','#ded3af',.4);const wall=new T.Mesh(g,mat);wall.name=o.name+'-contour-wall';wall.castShadow=wall.receiveShadow=true;parent.add(wall);
  const b=new Builder(),r=random(o.seed);for(let i=0;i<n;i++){const u=(i+.5)/n,x=o.x+(u-.5)*o.width,z=o.z-front(u);for(let row=0;row<3;row++)b.add(new T.BoxGeometry(o.width/n*.96,.45,.4),row%2?'#807c5a':'#9b9670',[x,o.y-.3-row*.5,z-.02],[0,.04*Math.cos(u*13),r()*.03]);}
  // Flat fields at each contour's level; irrigation stays inside its walls.
  const field=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshStandardMaterial({color:o.water?'#8fb6a0':'#719447',roughness:o.water?.23:.9,metalness:o.water?.08:0}));field.rotation.x=-Math.PI/2;field.position.set(o.x,o.y+.012,o.z);field.name=o.name+'-level-paddy';field.receiveShadow=true;parent.add(field);

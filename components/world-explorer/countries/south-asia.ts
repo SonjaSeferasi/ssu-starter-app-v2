@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { mountArrival } from './asia-arrival';
+import { southArrivals } from './asia-arrival-south';
 import {southAsiaPlaces,type SouthAsiaCode} from '../../../lib/world-explorer/south-asia';
 import {Builder,random,v3,vertexMaterial,fbm,type Placement} from '../kit/common';
 import {irregularBasin,sculptRegionalBody} from './asia-enhancement-kit';
@@ -57,6 +59,7 @@ export function southAsiaEnvironment(code:SouthAsiaCode):CountryEnvironment{
  mount(context){
   const {finish,low}=context,r=random(9200+code.charCodeAt(0)),shell=mountShell(context,{id:'south-asia-'+place.iso2.toLowerCase(),name:place.theme+'-environment',background:code==='IRN'?'#e0c5a6':'#b9d8e2',fog:[code==='IRN'?'#dfc9ac':'#cfdee0',80,270],sky:{zenith:code==='IRN'?'#6b9bb1':'#539dcb',horizon:code==='IRN'?'#ecd8bc':'#d6e7ed',glow:'#fff1d6',sun:[-.5,.6,-.8],glowPower:30},clouds:{groups:code==='MDV'?8:12,high:[23,42],lowBand:[-13,-10],opacity:.65},layers:['playable-'+place.theme,place.landmark,'regional-landscape','foreground','sky']});
   const {features,staticRoot}=shell;
+  mountArrival(features,context,code,southArrivals[code]);
   const water=(name:string,x:number,y:number,z:number,width:number,depth:number,shallow:string,deep:string)=>{const w=createWaterSurface(features,{name,x,y,z,width,depth,shallow,deep,segments:low?18:36,flow:[.008,.003]});shell.animate({update:t=>w.update(t)});};
   if(mountain){mountainRange(features,place.theme+'-far-range',finish/2,-120,finish+210,code==='NPL'?63:code==='PAK'?58:code==='BTN'?43:35,code==='PAK'?963:921,low,code==='NPL'||code==='PAK',code==='BTN');mountainRange(features,place.theme+'-near-valley',finish/2,-67,finish+100,code==='BTN'?29:22,942,low,false,code==='BTN');}
   if(code==='AFG'){
