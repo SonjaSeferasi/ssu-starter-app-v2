@@ -4,7 +4,11 @@ import {describe,expect,it} from 'vitest';
 // Issue #1177 (SRS-622.1): a World Explorer level had no "Back to Game Room"
 // control. The pause, result and failure dialogs only led back to the map.
 const run=readFileSync('components/world-explorer/country-run.tsx','utf8');
-const dialogFor=(marker:string)=>{const start=run.indexOf(marker);return run.slice(start,run.indexOf('</>',start));};
+const dialogFor=(marker:string)=>{
+ const start=run.indexOf(marker);
+ const end=run.slice(start).search(/\n\s{3}<\/>/);
+ return run.slice(start,end<0?undefined:start+end);
+};
 
 describe('Issue #1177: Back to Game Room is available from a World Explorer level',()=>{
  it('offers Back to Game Room in the pause dialog, next to the existing controls',()=>{
