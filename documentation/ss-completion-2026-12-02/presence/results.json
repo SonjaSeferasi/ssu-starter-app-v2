@@ -1,0 +1,113 @@
+{
+  "evidence": "Real local Next UI, headless Edge, intercepted synthetic account responses. Database privacy tested separately in PGlite. Not hosted two-account acceptance.",
+  "checks": [
+    "630.1/630.3: renders names and games from API, visibility off initially",
+    "630.3: enabling saves through account endpoint and survives page reload",
+    "630.3: failed hide retains confirmed setting and Retry; polling cannot erase the save error; retry persists off",
+    "630.3: account switch resets old friends and loads the new account visibility",
+    "630.4: rendered friends expire on server-relative deadline without a new network response",
+    "630.1/630.4: read failure clears stale friends and Retry restores current results",
+    "630.1: panel fits 390px and remains readable in dark appearance",
+    "630.4: leaving Game Room sends cleanup for the correct presence session",
+    "630.1: standalone World Explorer publishes despite navigation being hidden"
+  ],
+  "errors": [],
+  "writes": [
+    {
+      "method": "POST",
+      "owner": "alice",
+      "sessionId": "0e6acd44-c68e-41be-b1f6-2d87e621792b",
+      "location": "game-room"
+    },
+    {
+      "method": "PUT",
+      "owner": "alice",
+      "visible": true
+    },
+    {
+      "method": "POST",
+      "owner": "alice",
+      "sessionId": "0e6acd44-c68e-41be-b1f6-2d87e621792b",
+      "location": "game-room"
+    },
+    {
+      "method": "POST",
+      "owner": "alice",
+      "sessionId": "dcaeddd0-f592-4220-93f5-b45c5a7f520f",
+      "location": "game-room"
+    },
+    {
+      "method": "PUT",
+      "owner": "alice",
+      "visible": false
+    },
+    {
+      "method": "POST",
+      "owner": "alice",
+      "sessionId": "dcaeddd0-f592-4220-93f5-b45c5a7f520f",
+      "location": "game-room"
+    },
+    {
+      "method": "PUT",
+      "owner": "alice",
+      "visible": false
+    },
+    {
+      "method": "POST",
+      "owner": "alice",
+      "sessionId": "dcaeddd0-f592-4220-93f5-b45c5a7f520f",
+      "location": "game-room"
+    },
+    {
+      "method": "DELETE",
+      "owner": "alice",
+      "sessionId": "dcaeddd0-f592-4220-93f5-b45c5a7f520f"
+    },
+    {
+      "method": "POST",
+      "owner": "bob",
+      "sessionId": "2e6da244-71d7-4f93-955b-c4d7181ffe24",
+      "location": "game-room"
+    },
+    {
+      "method": "DELETE",
+      "owner": "bob",
+      "sessionId": "2e6da244-71d7-4f93-955b-c4d7181ffe24"
+    },
+    {
+      "method": "POST",
+      "owner": "alice",
+      "sessionId": "125fba59-1cd9-4eb1-a25f-258597c05aee",
+      "location": "game-room"
+    },
+    {
+      "method": "POST",
+      "owner": "alice",
+      "sessionId": "125fba59-1cd9-4eb1-a25f-258597c05aee",
+      "location": "game-room"
+    },
+    {
+      "method": "POST",
+      "owner": "alice",
+      "sessionId": "125fba59-1cd9-4eb1-a25f-258597c05aee",
+      "location": "game-room"
+    },
+    {
+      "method": "POST",
+      "owner": "alice",
+      "sessionId": "125fba59-1cd9-4eb1-a25f-258597c05aee",
+      "location": "game-room"
+    },
+    {
+      "method": "DELETE",
+      "owner": "alice",
+      "sessionId": "125fba59-1cd9-4eb1-a25f-258597c05aee"
+    },
+    {
+      "method": "POST",
+      "owner": "alice",
+      "sessionId": "11f3ab0a-36e4-46f4-a8a6-2d1f266c7b8a",
+      "location": "world-explorer"
+    }
+  ]
+}

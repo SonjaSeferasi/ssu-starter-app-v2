@@ -70,3 +70,16 @@
   .body { padding: 4px 12px 16px; }
   .compose, .card, .queue { padding: 12px; }
 }
+
+/* Snipe is part of Messages and uses the same appearance palette. */
+:global(html[data-appearance='dark']) :is(.panel,.compose,.camera,.card,.balance,.rules,.report,.queue,.textarea,.placeholder) { background:#202b3b; color:#edf2f7; border-color:#53657b; }
+:global(html[data-appearance='dark']) :is(.toggle,.label,.option,.heading,.tagList) { color:#edf2f7; }
+:global(html[data-appearance='dark']) :is(.chevron,.muted,.reason) { color:#bcc9d8; }
+:global(html[data-appearance='dark']) :is(.success,.balance strong) { color:#9ee2bd; }
+:global(html[data-appearance='dark']) :is(.note,.badge,.approved,.reward,.receipt) { background:#294739; color:#c6f6dc; border-color:#62977d; }
+:global(html[data-appearance='dark']) :is(.rejected,.removed,.confirm) { background:#482631; color:#fecaca; border-color:#915260; }
+:global(html[data-appearance='dark']) :is(.expired,.canceled,.closed) { background:#2d3b50; color:#bcc9d8; }
+:global(html[data-appearance='dark']) .secondary { background:#2d3b50; color:#edf2f7; border-color:#53657b; }
+:global(html[data-appearance='dark']) :is(.toggle:hover,.secondary:hover:not(:disabled)) { background:#354961; }
+:global(html[data-appearance='dark']) .answers { border-color:#53657b; }
+:global(html[data-appearance='dark']) .panel :is(button,input,textarea):focus-visible { outline:3px solid #9ee2bd; outline-offset:3px; }

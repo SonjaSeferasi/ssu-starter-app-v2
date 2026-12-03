@@ -46,7 +46,15 @@ describe('All country routes and the Antarctica expedition',()=>{
   for(const code of codes){
    const easy=buildCountryCourse({code,difficulty:1}),expert=buildCountryCourse({code,difficulty:4});
    const mean=(rows:typeof easy.platforms)=>rows.slice(1).reduce((n,p)=>n+p.width,0)/(rows.length-1);
-   // A route-graph level is validated as built: Expert keeps every jump and only quickens patrols.
+   // Asia and Antarctica add separate, longer Expert crossings; its
+   // baseline geometry and input reachability have dedicated enhancement tests.
+   if(levelDefinitionFor(code).routeGraph&&(code==='ANTARCTICA'||countries.some(c=>c.code===code&&c.continent==='asia'))){
+    expect(expert.platforms.length,code).toBeGreaterThan(easy.platforms.length);
+    expect(expert.finish-easy.finish,code).toBeGreaterThan(40);
+    expect(levelDefinitionFor(code,4).spawn).toEqual(levelDefinitionFor(code,1).spawn);
+    continue;
+   }
+   // Other route-graph levels retain their calibrated jumps and quicken patrols.
    if(levelDefinitionFor(code).routeGraph){expect(expert.platforms).toEqual(easy.platforms);const fast=levelDefinitionFor(code,4).enemies||[],slow=levelDefinitionFor(code,1).enemies||[];fast.forEach((enemy,i)=>expect(enemy.speed).toBeGreaterThan(slow[i].speed));continue;}
    // Authored prototypes teach a gentle moving landing even on Discovery
    // difficulty; seeded previews introduce motion at higher settings.

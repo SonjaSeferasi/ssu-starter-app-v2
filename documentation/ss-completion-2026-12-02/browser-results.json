@@ -1,0 +1,16 @@
+{
+  "evidence": "Production React UI; simulated scene/HTTP responses; headless Edge. No hosted writes or physical-device verification.",
+  "checks": [
+    "615.1: complete instructions available before starting",
+    "615.2/621: opening instructions pauses; closing keeps paused until explicit resume",
+    "619.7/619.8: ambiguous failure retains result and blocks another attempt",
+    "619.9/622.7: same run and coins retried without replay or navigation",
+    "622.9: confirmed completion returns directly",
+    "622.6/622.8: explicit warning and leave-without-confirmation choice",
+    "619.7: malformed successful HTTP response does not confirm completion",
+    "622.10/NFR-65: repeated return does not reset the nine-second deadline",
+    "NFR-58/61: 390px instructions fit and keyboard focus stays in dialog",
+    "622.6: both recovery actions reachable on narrow viewport"
+  ],
+  "errors": []
+}

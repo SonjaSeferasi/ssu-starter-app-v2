@@ -1,3 +1,4 @@
+import {addNorthAmericaScenery} from './north-america-scenery';
 import {islandArt,dressIslandGround,type IslandArtCode} from './north-america-island-art';
 import * as T from 'three';
 import {remainingNorthAmericaPlaces,type RemainingNorthAmericaCode} from '../../../lib/world-explorer/north-america-remaining';
@@ -56,7 +57,7 @@ export function remainingNorthAmericaEnvironment(code:RemainingNorthAmericaCode)
    const lake=createWaterSurface(features,{name:'boiling-lake-visible-water',x:center,y:-5.55,z:-18,width:19,depth:10,shallow:'#a6c4bb',deep:'#648b80',segments:low?14:24,flow:[.002,.001]});shell.animate({update:t=>lake.update(t)});
   }
   if(sand){const palms=new Builder(),r=random(781);for(let i=0;i<(low?10:18);i++){const x=r()*finish,z=-12-r()*38,h=4+r()*3;palms.add(new T.CylinderGeometry(.14,.25,h,8),'#9d9070',[x,-6+h/2,z]);for(let j=0;j<5;j++)palms.add(new T.SphereGeometry(1,10,6),'#759b68',[x+Math.cos(j*1.256),-6+h,z+Math.sin(j*1.256)],[0,-j*1.256,.2],[2.4,.12,.65]);}palms.mesh(features,vertexMaterial(.95),'cay-palms');}
-  return shell.finish();
+  addNorthAmericaScenery(features,code,finish,low);return shell.finish();
  },
  dressPlatform(root,p,context){
   if(p.type==='wooden-bridge'){clearPlatformRoot(root);woodenDeck(root,p);return;}

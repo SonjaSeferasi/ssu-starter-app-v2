@@ -394,3 +394,13 @@
 :global(html[data-appearance='dark']) .secondary { background:#2d3b50; color:#edf2f7; border-color:#53657b; }
 :global(html[data-appearance='dark']) :is(.profileDock,.tileTextBg) { background:#202b3b; }
 :global(html[data-appearance='dark']) .avatar { color:#28533c; }
+
+/* Notification, settings and loading states share the same account appearance. */
+:global(html[data-appearance='dark']) .page { color-scheme:dark; }
+:global(html[data-appearance='dark']) .profilePage { background:#202b3b; }
+:global(html[data-appearance='dark']) .notificationUnread { background:#294739; }
+:global(html[data-appearance='dark']) .notificationError { color:#fecaca; }
+:global(html[data-appearance='dark']) .settingsRow:hover { background:#2d3b50; }
+:global(html[data-appearance='dark']) .notice:not(.error) { background:#294739; color:#c6f6dc; border-color:#62977d; }
+:global(html[data-appearance='dark']) .skeleton { background-image:linear-gradient(90deg,#2d3b50,#354961,#2d3b50); }
+:global(html[data-appearance='dark']) .page :is(button,a,input,select,textarea):focus-visible { outline:3px solid #9ee2bd; outline-offset:3px; }

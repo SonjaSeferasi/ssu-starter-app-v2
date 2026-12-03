@@ -9,3 +9,10 @@
 .actions button { color: white; background: #6a388f; }
 .actions a { color: #512575; background: #fff; }
 .actions :focus-visible { outline: 3px solid #17688b; outline-offset: 4px; }
+:global(html[data-appearance='dark']) .page { background:#17152b; color:#f6edff; }
+:global(html[data-appearance='dark']) .card { background:#28203e; border-color:#8f74ad; }
+:global(html[data-appearance='dark']) .icon { background:#443058; color:#e2baff; }
+:global(html[data-appearance='dark']) .note { color:#d4c7e3; }
+:global(html[data-appearance='dark']) .actions a { background:#352947; color:#f6edff; border-color:#b491d4; }
+:global(html[data-appearance='dark']) .actions button { background:#773cb0; color:#fff; border-color:#b491d4; }
+:global(html[data-appearance='dark']) .actions :is(a,button):focus-visible { outline-color:#ecc4ff; }

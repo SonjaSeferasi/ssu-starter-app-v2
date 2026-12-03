@@ -8,10 +8,9 @@ import {WelcomeBanner} from '../components/game-room/welcome-banner';
 // SRS-629.1: the Game Room opens with a welcome banner whose words are real text.
 describe('SRS-629.1: Game Room welcome banner',()=>{
  const html=renderToStaticMarkup(createElement(WelcomeBanner));
- it('shows the heading and both lines of copy as text',()=>{
+ it('shows the heading and welcome copy as text',()=>{
   expect(html).toMatch(/<h1[^>]*>Game Room<\/h1>/);
-  expect(html).toContain('Your next little adventure starts here.');
-  expect(html).toContain('Play, explore, make your space your own, and grow your daily streak.');
+  expect(html).toContain('Play, explore, and make your campus adventure your own.');
  });
  it('hides every decorative drawing from screen readers',()=>{
   const drawings=html.match(/<svg[^>]*>/g)!;

@@ -1,3 +1,4 @@
+import {addNorthAmericaScenery} from './north-america-scenery';
 import * as T from 'three';
 import {type LandmassPalette} from '../kit/landmass';
 import {Builder,vertexMaterial} from '../kit/common';
@@ -14,7 +15,7 @@ export function northAmericaTerrain(base:CountryEnvironment,alpine:boolean):Coun
  return{...base,info:{...base.info,assets:[...base.info.assets,alpine?'whorled-alpine-pines':'new-york-waterfront-buildings','country-patrol-creature']},
  createEnemy:parent=>createNorthAmericanCreature(parent,alpine?'CAN':'USA'),
  mount(context){
-  const mounted=base.mount(context);if(!alpine)addNewYorkBuildings(mounted,context);
+  const mounted=base.mount(context);addNorthAmericaScenery(mounted.root,alpine?'CAN':'USA',context.finish,context.low);if(!alpine)addNewYorkBuildings(mounted,context);
   return{...mounted,setView(view){mounted.setView?.(view);if(!alpine){const foreground=mounted.root.getObjectByName('usa-low-foreground');if(foreground)foreground.visible=false;}}};
  },dressPlatform(root,definition,context){
   if(definition.motion||definition.type==='bridge'||definition.type==='wooden-bridge'){base.dressPlatform(root,definition,context);return;}

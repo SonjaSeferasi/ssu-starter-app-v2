@@ -257,8 +257,8 @@ export function CommentItem({
           </div>
         ) : isDeleted ? (
           <div id={`comment-${comment.commentId}`} className="rounded-2xl bg-stone-50 px-3 py-2">
-            <p className="text-xs font-semibold text-stone-400">{comment.authorName}</p>
-            <p className="text-sm italic text-stone-400">This comment was deleted.</p>
+            <p className="text-xs font-semibold text-stone-600">{comment.authorName}</p>
+            <p className="text-sm italic text-stone-600">This comment was deleted.</p>
           </div>
         ) : (
           <div
@@ -274,7 +274,7 @@ export function CommentItem({
                     aria-label="Comment options"
                     aria-haspopup="menu"
                     aria-expanded={menuOpen}
-                    className="flex h-5 w-5 items-center justify-center rounded-full text-stone-400 hover:bg-stone-200"
+                    className="flex h-5 w-5 items-center justify-center rounded-full text-stone-600 hover:bg-stone-200"
                   >
                     ⋮
                   </button>

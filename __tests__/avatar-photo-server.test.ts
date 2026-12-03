@@ -7,3 +7,5 @@ it('reads the photo for the authenticated owner',async()=>{rpc.mockResolvedValue
 it('reports a missing migration instead of claiming a photo saved',async()=>{rpc.mockResolvedValue({error:{code:'PGRST202'}});await expect(avatarPhotoRpc('owner')).rejects.toMatchObject({code:'AVATAR_PHOTO_SETUP_REQUIRED',status:503});});
 it('creates short-lived signed URLs without making the bucket public',async()=>{sign.mockResolvedValue({data:{signedUrl:'signed'},error:null});expect(await signedAvatarPhoto('own-key')).toBe('signed');expect(sign).toHaveBeenCalledWith('own-key',3600);});
 it('fails clearly when storage cannot issue a URL',async()=>{sign.mockResolvedValue({error:{message:'unavailable'}});await expect(signedAvatarPhoto('own-key')).rejects.toThrow('could not be loaded');});
+
+it('retains transparent candidates with an actionable missing-database-update error',async()=>{rpc.mockResolvedValue({error:{code:'22023'}});await expect(avatarPhotoRpc('owner',{p_key:'avatar-face/owner/test.png'})).rejects.toMatchObject({status:503,code:'AVATAR_PHOTO_TRANSPARENCY_SETUP_REQUIRED'});});
