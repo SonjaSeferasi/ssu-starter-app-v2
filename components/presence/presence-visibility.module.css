@@ -1,0 +1,7 @@
+/* SRS-214.4: the presence switch inside Chat. Compact: it sits above the conversation list. */
+.row { padding: 0 0 0.6rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.toggle { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.toggle input { cursor: pointer; }
+.toggle input:disabled { cursor: default; }
+.hint { margin: 0; font-size: 0.72rem; opacity: 0.75; }
+.note { margin: 0.1rem 0 0; font-size: 0.72rem; }
