@@ -34,7 +34,7 @@ export async function gameRoomOperation(request: Request, action: string, args: 
     throw new AccountError('Game Room storage is unavailable. Please try again.', 503);
   }
   if (data?.appearance?.faceId === null) {
-    const photo = await avatarPhotoRpc(user.id);
+    const photo = await avatarPhotoRpc(request);
     if (photo) data = { ...data, appearance: { ...data.appearance, photoFaceId: photo.id, photoFaceUrl: await signedAvatarPhoto(photo.key) } };
   }
   return data;
