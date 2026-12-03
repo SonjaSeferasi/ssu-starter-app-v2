@@ -11,6 +11,15 @@ Teammate functionality is unchanged. Shared-screen edits are CSS/colors; feed TS
 - [Publication scope audit](scope-audit.json)
 - [Publication application type check: passed](typecheck.txt)
 
-A fresh scoped regression on this exact publication branch is running; its result will be recorded in a follow-up evidence commit. Historical results above are not relabeled as this new run. The initial unrestricted worker run was stopped for desktop resource pressure and restarted with two workers.
+Fresh publication verification: **90 tests passed across 13 files**, with zero failures or skips; see [focused-tests.json](focused-tests.json). This covers photo API/database and mask behavior, dashboard/cards/banner, completion save and return recovery, North American scenery, account progress and level completion. Application type checking also passed. Historical results above retain their original scope. The initial unrestricted worker run was stopped for desktop resource pressure; the broad two-worker run was also stopped after excessive runtime. Neither interrupted run is counted as passed. No fresh production build is claimed for this publication snapshot.
 
 Original test reports and screenshots are retained, including historical failed attempts that are superseded by the explicitly named passing reruns. Generated frame dumps, temporary archives, credentials and unrelated coursework are excluded. No app deployment or merge to main is performed. Acceptance remains open for physical camera, two real accounts, boundary observation, physical devices/screen reader, exact proposed NFR profile and all-country human review.
+
+## GitHub publication
+
+- Draft review: [PR #1478](https://github.com/SonjaSeferasi/ssu-starter-app-v2/pull/1478).
+- [Acceptance tracker #1475](https://github.com/SonjaSeferasi/ssu-starter-app-v2/issues/1475).
+- [Photo backgrounds #1476](https://github.com/SonjaSeferasi/ssu-starter-app-v2/issues/1476).
+- [Instructions #1477](https://github.com/SonjaSeferasi/ssu-starter-app-v2/issues/1477).
+
+All three new cards are assigned to Sonja and added to the SocialU project as In review. Existing related SS cards receive linked evidence without modifying their prior acceptance history.
