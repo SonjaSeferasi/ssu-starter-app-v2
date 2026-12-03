@@ -8,7 +8,8 @@ const output = process.env.SOCIALU_EVIDENCE_DIR || 'tmp/appearance-evidence';
   fs.mkdirSync(output, { recursive: true });
   const browser = await chromium.launch({ headless: true, executablePath: process.env.SOCIALU_BROWSER_EXECUTABLE });
   const writes = [], presenceWrites = [];
-  const themes = { alice: 'dark', bob: 'light' };
+  const testTheme=process.env.SOCIALU_TEST_THEME||'dark';
+  const themes = { alice: testTheme, bob: 'light' };
   let failSave = false, failLoad = false;
   const room = { appearance: { outfitId: '1', faceId: '1', avatarId: 'campus-v4-female-1-1-natural' }, outfits: [{ id: '1', name: 'Campus', assetKey: 'sample-campus' }], faces: [{ id: '1', assetKey: 'sample-smile', initial: true }], activities: [] };
   async function setup(context) {
@@ -50,9 +51,9 @@ const output = process.env.SOCIALU_EVIDENCE_DIR || 'tmp/appearance-evidence';
 
 const context=await browser.newContext({viewport:{width:1440,height:1000}}); await setup(context); const page=await context.newPage();page.setDefaultTimeout(60000);
 const report=[];
-for(const path of ['/', '/events', '/messages', '/profile', '/friends','/game-room','/profile/settings/customize','/profile/edit','/events/new']) {
+for(const path of (process.env.SOCIALU_TEST_ROUTES?.split(',')||['/', '/events', '/messages', '/profile', '/friends','/game-room','/profile/settings/customize','/profile/edit','/events/create'])) {
  const pageErrors=[]; const onError=e=>pageErrors.push(e.message);page.on('pageerror',onError);
- await page.goto(base+path,{timeout:90000});await page.waitForFunction(()=>document.documentElement.dataset.appearance==='dark');
+ await page.goto(base+path,{timeout:90000});await page.waitForFunction(theme=>document.documentElement.dataset.appearance===theme,testTheme);
  if(path==='/profile')await page.waitForTimeout(5000);
  await page.waitForTimeout(1500);
  const contrast=await page.evaluate(()=>{

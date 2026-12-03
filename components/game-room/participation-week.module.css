@@ -14,3 +14,7 @@
 .legend { padding-left:16px; font-size:12px; line-height:1.8; }
 .srOnly { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 :global(html[data-appearance='dark']) .days li { color:#f2eafa; background:#3c304c; border-color:#79628e; }
+:global(html[data-appearance='dark']) :global([data-room-background='twilight-arcade']) .days li { color:#f3eaff; background:#44315e; border-color:#9774bb; font-size:.8125rem; padding:10px 0; }
+:global(html[data-appearance='dark']) :global([data-room-background='twilight-arcade']) .days li[aria-current='date'] { outline-color:#e1a3ff; box-shadow:0 0 12px #bf6afa66; }
+:global(html[data-appearance='dark']) :global([data-room-background='twilight-arcade']) .week .zone { font-size:.8125rem; }
+:global(html[data-appearance='dark']) :global([data-room-background='twilight-arcade']) .week summary { font-size:.875rem; }

@@ -1,0 +1,145 @@
+{
+  "phase": "after",
+  "method": "Hold all surface-map JPG responses until gameplay starts, release during play, then pause and resume. Optional KHR extension masking tests the serial shader fallback. Frame samples are diagnostics, not a confirmed-refresh-rate performance certification.",
+  "records": [
+    {
+      "code": "JPN",
+      "disableParallel": false,
+      "heldResponses": 3,
+      "during": {
+        "surface": "fallback",
+        "upgrades": "queued",
+        "status": "playing"
+      },
+      "after": {
+        "status": "playing",
+        "upgrades": "idle"
+      },
+      "errors": [],
+      "frameDiagnostic": {
+        "count": 150,
+        "maxMs": 34,
+        "p95Ms": 33.79999999999927
+      },
+      "confirmedPerformance": false,
+      "physicalPhone": false,
+      "released": false
+    },
+    {
+      "code": "JPN",
+      "disableParallel": true,
+      "heldResponses": 3,
+      "during": {
+        "surface": "fallback",
+        "upgrades": "queued",
+        "status": "playing"
+      },
+      "after": {
+        "status": "playing",
+        "upgrades": "idle"
+      },
+      "errors": [],
+      "frameDiagnostic": {
+        "count": 150,
+        "maxMs": 33.899999999999636,
+        "p95Ms": 33.70000000000073
+      },
+      "confirmedPerformance": false,
+      "physicalPhone": false,
+      "released": false
+    },
+    {
+      "code": "CHN",
+      "disableParallel": false,
+      "heldResponses": 2,
+      "during": {
+        "surface": "fallback",
+        "upgrades": "queued",
+        "status": "playing"
+      },
+      "after": {
+        "status": "playing",
+        "upgrades": "idle"
+      },
+      "errors": [],
+      "frameDiagnostic": {
+        "count": 151,
+        "maxMs": 33.900000000001455,
+        "p95Ms": 33.79999999999927
+      },
+      "confirmedPerformance": false,
+      "physicalPhone": false,
+      "released": false
+    },
+    {
+      "code": "CHN",
+      "disableParallel": true,
+      "heldResponses": 2,
+      "during": {
+        "surface": "fallback",
+        "upgrades": "queued",
+        "status": "playing"
+      },
+      "after": {
+        "status": "playing",
+        "upgrades": "idle"
+      },
+      "errors": [],
+      "frameDiagnostic": {
+        "count": 143,
+        "maxMs": 283.39999999999964,
+        "p95Ms": 33.80000000000109
+      },
+      "confirmedPerformance": false,
+      "physicalPhone": false,
+      "released": false
+    },
+    {
+      "code": "OMN",
+      "disableParallel": false,
+      "heldResponses": 4,
+      "during": {
+        "surface": "fallback",
+        "upgrades": "queued",
+        "status": "playing"
+      },
+      "after": {
+        "status": "playing",
+        "upgrades": "idle"
+      },
+      "errors": [],
+      "frameDiagnostic": {
+        "count": 151,
+        "maxMs": 34,
+        "p95Ms": 33.5
+      },
+      "confirmedPerformance": false,
+      "physicalPhone": false,
+      "released": false
+    },
+    {
+      "code": "OMN",
+      "disableParallel": true,
+      "heldResponses": 4,
+      "during": {
+        "surface": "fallback",
+        "upgrades": "queued",
+        "status": "playing"
+      },
+      "after": {
+        "status": "playing",
+        "upgrades": "idle"
+      },
+      "errors": [],
+      "frameDiagnostic": {
+        "count": 151,
+        "maxMs": 33.79999999999927,
+        "p95Ms": 33.5
+      },
+      "confirmedPerformance": false,
+      "physicalPhone": false,
+      "released": false
+    }
+  ],
+  "passed": true
+}

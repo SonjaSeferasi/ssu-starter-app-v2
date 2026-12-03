@@ -80,9 +80,9 @@ const output = process.env.SOCIALU_EVIDENCE_DIR || 'tmp/participation-calendar-e
     remaining=0;count=0;await refresh();assert.equal(await reminder().count(),0);
     count=4;await refresh();await reminder().waitFor();
     checks.push('614.1: no reminder with remaining allowance or zero streak');
-    await page.goto(base+'/game-1');await button('How to play').waitFor();assert.equal(await reminder().count(),0);
+    await page.goto(base+'/world-explorer');await button('Instructions').waitFor();assert.equal(await reminder().count(),0);
     await page.goto(base+'/game-room/dormspace');await page.getByRole('heading',{name:'DormSpace',exact:true}).waitFor();assert.equal(await reminder().count(),0);
-    checks.push('614.2: no reminder on Jumpyland or DormSpace routes (DormSpace fixture stops before play)');
+    checks.push('614.2: no reminder on World Explorer or DormSpace routes (DormSpace fixture stops before play)');
     await page.goto(base+'/game-room');await reminder().waitFor();await button('Dismiss for today').click();await refresh();
     today='2025-01-10';await refresh();await reminder().waitFor();assert.match(await reminder().innerText(),/2025-01-10/);
     checks.push('614.5: a new server-reported participation day can show its own reminder');

@@ -13,6 +13,7 @@ import {guideDestination} from '../../lib/world-explorer/guide-destination';
 import {isAuthoredLevel,levelAvailability,levelDefinitionFor} from '../../lib/world-explorer/level-manifest';
 import type {CountryRunResult,CountryStats,Difficulty,ExplorerRunPreferences} from '../../lib/world-explorer/game-types';
 import type {ExplorerPreferences} from '../../lib/world-explorer/preferences';
+import {ExplorerInstructions} from './instructions';
 import {CountryFlag} from './country-flag';
 import {recordExplorerParticipation,type ParticipationStatus} from '../../lib/game-participation-client';
 import {StreakCelebration} from '../game-room/streak-celebration';
@@ -33,11 +34,13 @@ const labels=['Discovery','Adventure','Hard','Expert'];
 function formatTime(seconds:number){const whole=Math.max(0,Math.floor(seconds));return `${Math.floor(whole/60)}:${String(whole%60).padStart(2,'0')}`;}
 function runId(){return globalThis.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,char=>{const value=Math.floor(Math.random()*16);return(char==='x'?value:(value&3)|8).toString(16);});}
 
-export function CountryRun({country,difficulty,preferences,saveStatus,onPreferences,onExit,onResult,onRetry,onNext}:{country:Country;difficulty:Difficulty;preferences:ExplorerPreferences;saveStatus:string;onPreferences:(value:ExplorerPreferences)=>void;onExit:()=>void;onResult:(completed:boolean,coins:number,result:RunOutcome,runId:string)=>void;onRetry:()=>void;onNext:()=>void}){
+export function CountryRun({country,difficulty,preferences,saveStatus,completionSave,onRetrySave,onPreferences,onExit,onResult,onRetry,onNext}:{country:Country;difficulty:Difficulty;preferences:ExplorerPreferences;saveStatus:string;completionSave:'idle'|'saving'|'saved'|'unconfirmed';onRetrySave:()=>void;onPreferences:(value:ExplorerPreferences)=>void;onExit:()=>void;onResult:(completed:boolean,coins:number,result:RunOutcome,runId:string)=>void;onRetry:()=>void;onNext:()=>void}){
  const router=useRouter(),toGameRoom=()=>router.push('/game-room');
  const stage=useRef<HTMLDivElement>(null),controller=useRef<Controller|null>(null),finished=useRef(false),statsRef=useRef(initialStats),dialog=useRef<HTMLDivElement>(null),attempt=useRef('');
  const [status,setStatus]=useState<RunStatus>('starting'),[error,setError]=useState(''),[distance,setDistance]=useState(0),[stats,setStats]=useState(initialStats),[showSettings,setShowSettings]=useState(false),[leaving,setLeaving]=useState<ExitTarget|null>(null);
  const [review,setReview]=useState(false),[overview,setOverview]=useState(false),[performance,setPerformance]=useState<{fps:number;drawCalls:number;triangles:number}|null>(null);
+ const [showInstructions,setShowInstructions]=useState(false);
+ const unresolved=status==='complete'&&completionSave!=='saved';
  const [avatar,setAvatar]=useState<GameRoomData|null>(null);
  // The finish plays a short "Level Complete!" moment before the results (skipped for reduced motion).
  const [celebrating,setCelebrating]=useState(false),completedAt=useRef(new Date()),calm=useRef(false),celebration=useRef<ReturnType<typeof setTimeout>>();calm.current=preferences.reducedMotion;
@@ -100,12 +103,13 @@ export function CountryRun({country,difficulty,preferences,saveStatus,onPreferen
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[]);
  useEffect(()=>{controller.current?.setPreferences?.(preferences);},[preferences]);
- function resume(){controller.current?.resume();setShowSettings(false);setStatus('running');}
+ function resume(){setShowInstructions(false);controller.current?.resume();setShowSettings(false);setStatus('running');}
  // Escape or P on the leave confirmation means Stay; it never resumes the run behind the dialog.
- function pause(){if(leaving){setLeaving(null);return;}if(status==='running'){controller.current?.pause();setStatus('paused');}else if(status==='paused'||status==='discovery')resume();}
+ function pause(){if(showInstructions){setShowInstructions(false);return;}if(leaving){setLeaving(null);return;}if(status==='running'){controller.current?.pause();setStatus('paused');}else if(status==='paused'||status==='discovery')resume();}
  function leave(target:ExitTarget){setLeaving(null);if(target==='game-room')toGameRoom();else onExit();}
  /** An attempt still in progress pauses and asks before it is discarded. */
  function requestExit(target:ExitTarget){
+  if(unresolved){setLeaving(target);setCelebrating(false);return;}
   if(!needsLeaveConfirmation(status,finished.current)){leave(target);return;}
   if(status==='running')controller.current?.pause();
   setShowSettings(false);setStatus(statusWhileConfirming(status));setLeaving(target);
@@ -115,7 +119,7 @@ export function CountryRun({country,difficulty,preferences,saveStatus,onPreferen
   const visibility=()=>{if(document.hidden&&status==='running'){controller.current?.pause();setStatus('paused');}};
   window.addEventListener('keydown',keyboard);document.addEventListener('visibilitychange',visibility);return()=>{window.removeEventListener('keydown',keyboard);document.removeEventListener('visibilitychange',visibility);};
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[status,leaving]);
+ },[status,leaving,showInstructions]);
  useEffect(()=>{
   if(status==='running'||status==='starting')return;
   const first=dialog.current?.querySelector<HTMLElement>('button,a,input,select');first?.focus({preventScroll:true});
@@ -124,7 +128,10 @@ export function CountryRun({country,difficulty,preferences,saveStatus,onPreferen
    const first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
   };
   window.addEventListener('keydown',trap);return()=>window.removeEventListener('keydown',trap);
- },[status,showSettings,leaving,celebrating]);
+ },[status,showSettings,showInstructions,leaving,celebrating,completionSave]);
+ useEffect(()=>{if(leaving&&status==='complete'&&completionSave==='saved')leave(leaving);},[leaving,status,completionSave]);
+ useEffect(()=>{const protect=(event:BeforeUnloadEvent)=>{if(unresolved||needsLeaveConfirmation(status,finished.current)){event.preventDefault();event.returnValue='';}};window.addEventListener('beforeunload',protect);return()=>window.removeEventListener('beforeunload',protect);},[unresolved,status]);
+ function openInstructions(){controller.current?.pause();setShowSettings(false);setShowInstructions(true);setStatus('paused');}
  useEffect(()=>{
   if(!preferences.debugMode&&!review&&overview){controller.current?.setReviewView?.('gameplay');setOverview(false);}
  },[preferences.debugMode,review,overview]);
@@ -143,6 +150,7 @@ export function CountryRun({country,difficulty,preferences,saveStatus,onPreferen
    <div className={styles.playCounters}><span aria-label={`${stats.coins} of ${stats.totalCoins} coins`}><i className={styles.coin}/>{stats.coins}<small>/{stats.totalCoins}</small></span><span aria-label={`${stats.stars} of ${stats.totalStars} stars`}><Star size={23} fill="#efcf65"/>{stats.stars}<small>/{stats.totalStars}</small></span><button onClick={pause} disabled={!['running','paused','discovery'].includes(status)} aria-label={status==='running'?'Pause level':'Resume level'}>{status==='running'?<Pause/>:<Play/>}</button></div>
   </header>
   <div className={styles.playSecondary}><div className={styles.playLives} aria-label={stats.hearts+' hearts remaining'}>{[0,1,2].map(index=><Heart key={index} size={17} fill={index<stats.hearts?'#ff9b91':'none'} color={index<stats.hearts?'#ff9b91':'#afc0bd'}/>)}<span>{formatTime(stats.timeSeconds)}</span></div><button onClick={openGuide} disabled={status!=='running'}><BookOpen size={15}/>{stats.discoveryFound?'Discovery unlocked':'Country guide'}</button></div>
+  <button className={styles.instructionsButton} onClick={openInstructions} disabled={!['running','paused','discovery'].includes(status)}>Instructions</button>
   <p className={styles.controlsHint}>← → / A D to move · Space / ↑ / W to jump · P / Esc to pause</p>
   {(review||preferences.debugMode)&&status==='running'&&<div className={styles.reviewTools}><button onClick={()=>{controller.current?.setReviewView?.(overview?'gameplay':'overview');setOverview(value=>!value);}}>{overview?'Player camera':'Full-level overview'}</button><span>{overview?'Scenery review · gameplay paused':'Gameplay review'}{performance?` · ${performance.fps} FPS · ${performance.drawCalls} draws · ${performance.triangles.toLocaleString()} triangles`:''}</span></div>}
   {status==='running'&&stats.nearbySight&&<div className={styles.sketchPrompt} aria-live="polite">
@@ -153,26 +161,31 @@ export function CountryRun({country,difficulty,preferences,saveStatus,onPreferen
   <div className={styles.touchControls} aria-label="Touch game controls">{(level.lightPuzzles?.length?['left','right','interact','jump'] as const:['left','right','jump'] as const).map(action=><button key={action} aria-label={action==='jump'?'Jump':action==='interact'?'Turn mirror':'Move '+action} onPointerDown={event=>{event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);signal(action,true);}} onPointerUp={()=>signal(action,false)} onPointerCancel={()=>signal(action,false)} onLostPointerCapture={()=>signal(action,false)}>{action==='left'?<ArrowLeft/>:action==='right'?<ArrowRight/>:action==='interact'?<span aria-hidden="true">&#x21bb;</span>:<ArrowUp/>}</button>)}</div>
   {status==='complete'&&celebrating&&!leaving&&<LevelCompleteBanner/>}
   {status!=='running'&&!(status==='complete'&&celebrating&&!leaving)&&<div className={styles.runOverlay}><div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="run-dialog-title" className={styles.gameDialog}>
-   {leaving?<>
+   {leaving&&unresolved?<>
+    <h2 id="run-dialog-title">{completionSave==='saving'?'Saving your discovery…':'Leave without confirmed saving?'}</h2>
+    <p>{completionSave==='saving'?'Waiting for confirmation. You can stay on this result or leave; recovery is available within nine seconds.':'Completion saving is not confirmed. Your retained result may be saved only on this device. Leaving does not confirm account saving.'}</p>
+    <button className={styles.playButton} onClick={()=>{setLeaving(null);if(completionSave==='unconfirmed')onRetrySave();}}>{completionSave==='saving'?'Stay':'Stay and Retry'}</button>
+    <button className={styles.quietButton} onClick={()=>leave(leaving)}>Leave Without Saving</button>
+   </>:leaving?<>
     <h2 id="run-dialog-title">{leaveConfirmation.title}</h2><p>{leaveConfirmation.body}</p>
     <button className={styles.playButton} onClick={()=>setLeaving(null)}>{leaveConfirmation.stay}</button><button className={styles.quietButton} onClick={()=>leave(leaving)}>{leaveConfirmation.leave}</button>
-   </>:status==='starting'?<><Compass className={styles.loadingCompass}/><h2 id="run-dialog-title">Preparing {country.name}</h2><p>Loading your avatar, the landscape, and your route.</p></>:status==='paused'?<>
+   </>:showInstructions?<><h2 id="run-dialog-title">How to play World Explorer</h2><ExplorerInstructions/><button className={styles.playButton} onClick={()=>setShowInstructions(false)}>Close instructions</button></>:status==='starting'?<><Compass className={styles.loadingCompass}/><h2 id="run-dialog-title">Preparing {country.name}</h2><p>Loading your avatar, the landscape, and your route.</p></>:status==='paused'?<>
     <Pause size={30}/><h2 id="run-dialog-title">Adventure paused</h2>{avatarNotices.map(notice=><p key={notice}>{notice}</p>)}<button className={styles.playButton} onClick={resume}><Play size={17}/>Continue adventure</button>
-    <div className={styles.dialogActions}><button onClick={()=>setShowSettings(value=>!value)}><Settings size={16}/>Settings</button><button onClick={onRetry}><RotateCcw size={16}/>Restart level</button></div>
+    <div className={styles.dialogActions}><button onClick={openInstructions}>Instructions</button><button onClick={()=>setShowSettings(value=>!value)}><Settings size={16}/>Settings</button><button onClick={onRetry}><RotateCcw size={16}/>Restart level</button></div>
     {showSettings&&<PreferencesControls value={preferences} onChange={onPreferences} inGame/>}<button className={styles.quietButton} onClick={()=>requestExit('world-map')}>Return to world map</button><button className={styles.quietButton} onClick={()=>requestExit('game-room')}>Back to Game Room</button>
    </>:status==='discovery'?<>
     <BookOpen size={30}/><p className={styles.eyebrow}>{stats.discoveryFound?'DISCOVERY UNLOCKED':'COUNTRY FIELD GUIDE'}</p><h2 id="run-dialog-title">Discover {country.name}</h2><Discovery country={country}/>{stats.sightNames?.length===2&&<div className={styles.sketchList}><strong>Sketchbook</strong><p>Look for the open books along the trail. Stop beside one to sketch the view.</p>{stats.sightNames.map(name=><span key={name}>{illustrations[name]&&<img src={illustrations[name]} alt="" width={80} height={49}/>} {stats.sketches?.includes(name)?<Check size={14}/>:<BookOpen size={14}/>} {name}</span>)}</div>}
     <button className={styles.playButton} onClick={resume}>Continue adventure<ArrowRight size={17}/></button>
    </>:status==='complete'?<>
     <PassportStamp countryName={country.name} date={completedAt.current}/><p className={styles.eyebrow}>PASSPORT STAMP EARNED</p><h2 id="run-dialog-title">{country.name} explored!</h2><div className={styles.resultStars} aria-label={`${stats.stars} of 3 stars earned`}>{[0,1,2].map(index=><Star key={index} size={34} fill={index<stats.stars?'#f2d174':'none'} color={index<stats.stars?'#f2d174':'#819b91'}/>)}</div>
-    <div className={styles.resultDetails}><span><i className={styles.coin}/>{stats.coins} / {stats.totalCoins} coins</span><span>{formatTime(stats.timeSeconds)}</span><span><BookOpen size={14}/>{stats.discoveryFound?'Discovery learned':'Discovery still to find'}</span></div><p role="status" className={styles.muted}>{saveStatus}</p>
+    <div className={styles.resultDetails}><span><i className={styles.coin}/>{stats.coins} / {stats.totalCoins} coins</span><span>{formatTime(stats.timeSeconds)}</span><span><BookOpen size={14}/>{stats.discoveryFound?'Discovery learned':'Discovery still to find'}</span></div><p role="status" className={styles.muted}>{saveStatus}</p>{completionSave==='unconfirmed'&&<button className={styles.playButton} onClick={onRetrySave}>Retry Saving</button>}
     {participation&&<div role="status">
      {participation.state==='saving'?<p>Saving daily participation…</p>
       :participation.state==='failed'?<><p>{participation.message}</p><button className={styles.quietButton} onClick={()=>void saveParticipation()}>Retry daily reward</button></>
       :participation.reward&&<StreakCelebration status={participation.reward}/>}
     </div>}
     {!!stats.sketches?.length&&<div className={styles.sketchList}><strong>Sketched on this run</strong>{stats.sketches.map(name=><span key={name}>{illustrations[name]&&<img src={illustrations[name]} alt="" width={80} height={49}/>}<Check size={14}/> {name}</span>)}</div>}
-    {stats.discoveryFound&&<Discovery country={country} compact/>}<button className={styles.playButton} onClick={onRetry}><RotateCcw size={17}/>Replay level</button><button className={styles.quietButton} onClick={onNext}>Choose another destination <ArrowRight size={13}/></button><button className={styles.quietButton} onClick={onExit}>World map and passport</button><button className={styles.quietButton} onClick={toGameRoom}>Back to Game Room</button>
+    {stats.discoveryFound&&<Discovery country={country} compact/>}<button className={styles.playButton} onClick={onRetry} disabled={unresolved}><RotateCcw size={17}/>Replay level</button><button className={styles.quietButton} onClick={onNext} disabled={unresolved}>Choose another destination <ArrowRight size={13}/></button><button className={styles.quietButton} onClick={()=>requestExit('world-map')}>World map and passport</button><button className={styles.quietButton} onClick={()=>requestExit('game-room')}>Back to Game Room</button>
    </>:<>
     <Heart size={32}/><h2 id="run-dialog-title">{error?'The world could not open':'Another adventure awaits'}</h2><p>{error||'Try again with three fresh hearts. Your best result stays in your passport.'}</p><button className={styles.playButton} onClick={onRetry}><RotateCcw size={17}/>Try again</button><button className={styles.quietButton} onClick={onExit}>Return to world map</button><button className={styles.quietButton} onClick={toGameRoom}>Back to Game Room</button>
    </>}

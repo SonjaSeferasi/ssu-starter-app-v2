@@ -261,3 +261,26 @@
 @media(pointer:coarse) and (orientation:landscape) {
   .run .sketchPrompt { bottom: 60px; }
 }
+
+/* Instructions and recovery remain keyboard and touch accessible over the scene. */
+.instructionsButton {position:absolute;z-index:4;right:20px;top:156px;min-height:44px;padding:8px 14px;border:1px solid #d4c799;border-radius:12px;background:#173b42;color:#fff5d7;font:600 14px inherit;cursor:pointer;}
+.instructionsButton:disabled {display:none;}
+.instructionsButton:focus-visible {outline:3px solid #ffdc74;outline-offset:3px;}
+.gameDialog h3 {margin:18px 0 6px;font-size:18px;}
+.gameDialog {max-height:calc(100dvh - 32px);overflow-y:auto;}
+.gameDialog button:disabled {opacity:.55;cursor:not-allowed;}
+.explorer .header[hidden] {display:none;}
+@media(max-width:700px){.instructionsButton{top:190px;right:12px;}}
+@media(max-height:500px) and (orientation:landscape){.instructionsButton{top:96px;right:12px;}}
+
+/* SRS-627.6: theme the game menus, leaving the landscape/canvas unchanged. */
+:global(html[data-appearance='light']) .gameDialog {background:#fff9eb;color:#243f3c;border-color:#829887;}
+:global(html[data-appearance='light']) .gameDialog :is(p,.muted) {color:#405953;}
+:global(html[data-appearance='light']) .gameDialog .eyebrow {color:#705009;}
+:global(html[data-appearance='light']) .gameDialog :is(.quietButton,.dialogActions button) {background:#e9efe4;color:#243f3c;border-color:#829887;}
+:global(html[data-appearance='light']) .gameDialog .playButton {background:#f4d44e;color:#263b29;border-color:#8b7017;}
+:global(html[data-appearance='light']) .instructionsButton {background:#fff9eb;color:#243f3c;border-color:#829887;}
+:global(html[data-appearance='light']) .gameDialog :focus-visible {outline:3px solid #6752a3;outline-offset:3px;}
+
+.run .gameDialog {box-sizing:border-box;max-width:calc(100vw - 24px);}
+.run .gameDialog p {font-size:14px;line-height:1.55;}

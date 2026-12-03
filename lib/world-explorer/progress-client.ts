@@ -2,14 +2,14 @@
 import {accessToken,storedAccessToken} from '../account/session';
 import {clearGuestProgress,emptyExplorerProgress,loadAccountDeviceProgress,loadExplorerProgress,mergeExplorerProgress,sanitizeExplorerProgress,saveExplorerProgress,type ExplorerProgress,type ExplorerRunResult} from '../world-explorer-progress';
 
-export type ProgressStorageResult={storage:'account'|'device';message?:string};
+export type ProgressStorageResult={storage:'account'|'device';message?:string;requiresRetry?:boolean};
 export type ProgressLoadResult=ProgressStorageResult&{progress:ExplorerProgress};
 const localMessage='Progress stays on this device. Sign in to sync your passport.';
 const offlineMessage='Account sync is unavailable. Progress stays on this device and can sync on your next visit.';
 
 class ProgressRequestError extends Error {constructor(message:string,public code?:string){super(message);}}
-async function passportRequest(token:string,body?:Record<string,unknown>){
- const response=await fetch('/api/world-explorer/progress',{method:body?'POST':'GET',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},cache:'no-store',...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(6000)});
+async function passportRequest(token:string,body?:Record<string,unknown>,signal?:AbortSignal){
+ const response=await fetch('/api/world-explorer/progress',{method:body?'POST':'GET',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},cache:'no-store',...(body?{body:JSON.stringify(body)}:{}),signal:signal||AbortSignal.timeout(6000)});
  const data=await response.json().catch(()=>null);
  if(!response.ok)throw new ProgressRequestError(data?.error||offlineMessage,data?.code);
  const safe=sanitizeExplorerProgress(data?.progress);
@@ -77,10 +77,31 @@ export async function loadAccountProgress(local:ExplorerProgress):Promise<Progre
 
 /** The same runId is reused for retries of a network request, so the database
  * records that run once. Caller saves its device result before invoking this. */
-export async function saveAccountResult(code:string,result:ExplorerRunResult,runId:string):Promise<ProgressStorageResult>{
- try{
-  const token=await accessToken();if(!token)return{storage:'device',message:localMessage};
-  await passportRequest(token,{action:'result',code:code.toUpperCase(),runId,completed:result.completed,coins:result.coins,stars:result.stars??0,elapsedMs:result.elapsedMs??0,discoveryFound:result.discoveryFound??false});
-  return{storage:'account'};
- }catch(error){return{storage:'device',message:failure(error)};}
+export const COMPLETION_SAVE_LIMIT_MS=9000;
+export async function saveAccountResult(code:string,result:ExplorerRunResult,runId:string,expectedOwner?:string,externalSignal?:AbortSignal):Promise<ProgressStorageResult>{
+ const controller=new AbortController();
+ let timer:ReturnType<typeof setTimeout>|undefined;
+ const stopped:ProgressStorageResult={storage:'device',requiresRetry:true,message:'Account sync is unavailable. Completion saving is not confirmed. Your result is retained; retry saving without replaying.'};
+ let stop!:()=>void;
+ const deadline=new Promise<ProgressStorageResult>(resolve=>{
+  stop=()=>{controller.abort();resolve(stopped);};
+  timer=setTimeout(stop,COMPLETION_SAVE_LIMIT_MS);
+ });
+ externalSignal?.addEventListener('abort',stop,{once:true});
+ if(externalSignal?.aborted)stop();
+ const request=(async():Promise<ProgressStorageResult>=>{
+  try{
+   const token=await accessToken();controller.signal.throwIfAborted();
+   if(!token){if(expectedOwner)return stopped;return{storage:'device',message:localMessage};}
+   if(expectedOwner&&tokenOwner(token)!==expectedOwner)return stopped;
+   const progress=await passportRequest(token,{action:'result',code:code.toUpperCase(),runId,completed:result.completed,coins:result.coins,stars:result.stars??0,elapsedMs:result.elapsedMs??0,discoveryFound:result.discoveryFound??false},controller.signal);
+   controller.signal.throwIfAborted();
+   if(expectedOwner&&progress.accountId!==expectedOwner)return stopped;
+   const saved=progress.countries[code.toUpperCase()];
+   if(result.completed&&(!saved?.completed||saved.bestCoins<result.coins||saved.starsEarned<(result.stars??0)))return stopped;
+   return{storage:'account'};
+  }catch(error){return{...stopped,message:failure(error)+' Completion saving is not confirmed. Retry Saving keeps this result.'};}
+ })();
+ try{return await Promise.race([request,deadline]);}
+ finally{clearTimeout(timer);externalSignal?.removeEventListener('abort',stop);}
 }

@@ -1,3 +1,4 @@
+import {addNorthAmericaScenery} from './north-america-scenery';
 import * as T from 'three';
 import {northAmericaPlaces,type NorthAmericaCode} from '../../../lib/world-explorer/north-america';
 import {Builder,vertexMaterial,random,v3} from '../kit/common';
@@ -67,7 +68,7 @@ export function northAmericaEnvironment(code:Code):CountryEnvironment{
    }
   }
   createNorthAmericanForest(features,code,finish,low);
-  return shell.finish();
+  addNorthAmericaScenery(features,code,finish,low);return shell.finish();
  },
  dressPlatform(root,definition,context){
   if(definition.type==='wooden-bridge'){

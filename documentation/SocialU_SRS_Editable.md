@@ -6120,6 +6120,22 @@ The system evaluates repeated letters using these rules:
 
 User requirement: As a student, I want the navigation bar to identify my current section and provide access to Home, Messages, Game Room, Profile, and Events and Trending, so that I can recognize where I am and move to the section I need.
 
+### SS implementation scope — December 2, 2026
+
+This scope note records Sonja's current directions: World Explorer is the active platform adventure; remove Jumpyland from the Game Room; remove the backdrop chooser; exclude Wordle from this completion pass. Original wording below is retained for traceability where it describes the former game. It is not evidence that a retired requirement passed.
+
+| Requirement | Current disposition |
+|---|---|
+| SRS-600–614, 627, 630 | Keep navigation, avatar/account restoration, participation, appearance and friend-presence behavior. Starting World Explorer is the active platform-game participation trigger. |
+| SRS-615, 619.7–619.9, 621, 622 | Carry instructions, pause, unresolved completion protection and bounded save/exit recovery into World Explorer. |
+| SRS-616.1; 618.1–618.5 | The old 2D, three-sequential-level game is historical. World Explorer uses selectable country routes and a separate Antarctica expedition. Preserve current country access; do not reintroduce Jumpyland or three-level locking. Movement/jump/touch and saved progress requirements still apply. |
+| SRS-620.1 | The original one-hit failure is historical. Current adventure uses three hearts and attempt-local checkpoints; losing all hearts ends an attempt. Unlimited retry remains. |
+| SRS-629.3 | Revised below: the removed backdrop chooser stays absent. Account Light/Dark preference remains available. |
+| SRS-609.14–609.16 | Implemented as the opt-in Remove photo background control. Processing runs locally, invalidates stale crops, and exposes all three failure-recovery choices. Transparent account storage was applied to the authorized hosted project on December 3 and passed a real save/reload test. Existing owner helpers and privileged execution restrictions were preserved; see the SS live acceptance record. |
+| SRS-623–626; SRS-NFR-60 | Wordle excluded at Sonja's direction. |
+
+Implementation and evidence status: [SS completion record](ss-completion-2026-12-02/README.md) and [December 3 live acceptance](ss-live-acceptance-2026-12-03/README.md). Local automated checks do not establish hosted multi-account, physical-device, human visual or release acceptance.
+
 ##### SRS-600.1, SS — Navigation destinations.
 
 When a signed-in student opens a page outside Game 1 or Wordle, the system shall display the five destinations in the navigation destination table.
@@ -7590,11 +7606,13 @@ Acceptance criterion: Given a signed-in student with access to DormSpace, when t
 
 Traces to: UR-629.
 
-##### SRS-629.3, SS — Choose a Game Room background.
+##### SRS-629.3, SS — Keep the removed backdrop chooser absent.
 
-When the student selects a Game Room background, the system shall apply that background to the Game Room on that device and keep it for later visits on that device, without changing points, streaks, avatar or game progress.
+Revised December 2, 2026 to record Sonja's explicit request to remove the Game Room backdrop selector.
 
-Acceptance criterion: Given Campus Day is shown, when the student selects Adventure Sky and reopens the Game Room on the same device, then Adventure Sky is shown and the student's points, streak and saved avatar are unchanged.
+The Game Room shall use its current dashboard artwork without presenting Twilight Arcade, Campus Day or Adventure Sky backdrop choices. Account Light/Dark appearance remains available through Preferences. Removing the chooser shall not alter saved avatars, points, streaks or game progress.
+
+Acceptance criterion: Given the student opens or reloads the Game Room in either theme, then the backdrop selector is absent, the current artwork appears, and account and game data remain unchanged.
 
 Traces to: UR-629.
 

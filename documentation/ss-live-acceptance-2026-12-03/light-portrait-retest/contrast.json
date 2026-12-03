@@ -1,0 +1,74 @@
+[
+  {
+    "path": "/profile/decorate",
+    "pageErrors": [],
+    "contrast": [
+      {
+        "text": "Checking that profile text stays readable in both appearances.",
+        "class": "profile-about_bio__Eik9s",
+        "ratio": 3.9,
+        "color": "rgb(122, 132, 107)",
+        "background": [
+          255,
+          254,
+          250
+        ]
+      },
+      {
+        "text": "A small place for hellos from your classmates.",
+        "class": "profile-space_emptyNotes__o_kgw",
+        "ratio": 3.9,
+        "color": "rgb(122, 132, 107)",
+        "background": [
+          255,
+          254,
+          250
+        ]
+      },
+      {
+        "text": "My Board",
+        "class": "",
+        "ratio": 4.29,
+        "color": "rgb(119, 122, 115)",
+        "background": [
+          255,
+          253,
+          247
+        ]
+      },
+      {
+        "text": "Tagged",
+        "class": "",
+        "ratio": 4.29,
+        "color": "rgb(119, 122, 115)",
+        "background": [
+          255,
+          253,
+          247
+        ]
+      },
+      {
+        "text": "Saved",
+        "class": "",
+        "ratio": 4.29,
+        "color": "rgb(119, 122, 115)",
+        "background": [
+          255,
+          253,
+          247
+        ]
+      },
+      {
+        "text": "Your photos and campus moments will appear here.",
+        "class": "",
+        "ratio": 2.83,
+        "color": "rgb(147, 155, 138)",
+        "background": [
+          255,
+          253,
+          247
+        ]
+      }
+    ]
+  }
+]

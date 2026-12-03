@@ -57,9 +57,10 @@ describe.each([...melanesiaCodes])('%s Melanesia adventure',code=>{
  it('teaches the actual level destination in the guide and discovery',()=>{
   expect(guideDestination(code)?.fromLevel).toBe(true);expect(discoveryFor(code)?.landmark).toBe(northAmericaPlaces[code].landmark);
  });
- it('has a distinct animated patrol model with room to land at each checkpoint',async()=>{
+ it('has a distinct animated patrol model and safe placement where the authored route enables enemies',async()=>{
   const level=levelDefinitionFor(code),env=(await loadCountryEnvironment(level.environmentId))!,parent=new T.Group(),enemy=env.createEnemy(parent);
-  expect(enemy.root.name).toBe(northAmericanCreatureNames[code]);expect(level.enemies?.length).toBeGreaterThan(0);
+  expect(enemy.root.name).toBe(northAmericanCreatureNames[code]);// Fiji and Vanuatu use environmental obstacles; PNG and SLB enable patrols (OCEANIA.md).
+  expect(level.enemies?.length??0).toBe(code==='PNG'||code==='SLB'?1:0);expect(level.design?.enemyProfile).toBe(code==='PNG'||code==='SLB'?'light':'none');
   for(const state of ['IDLE','PATROL_LEFT','PATROL_RIGHT','TURN','ALERT','STUNNED'] as const)expect(()=>enemy.update(1.2,-1,state)).not.toThrow();
   enemy.update(0,1,'IDLE');parent.updateMatrixWorld(true);const size=new T.Box3().setFromObject(enemy.root).getSize(new T.Vector3());expect(size.y).toBeGreaterThan(.45);expect(size.y).toBeLessThan(1.1);
   enemy.update(1,1,'DISABLED');expect(enemy.root.visible).toBe(false);

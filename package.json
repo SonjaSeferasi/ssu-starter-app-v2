@@ -8,7 +8,8 @@
     "start": "next start",
     "test": "vitest run",
     "test:security": "vitest run --config vitest.security.config.ts",
-    "test:security:ln": "vitest run --config vitest.rls-ln.config.ts"
+    "test:security:ln": "vitest run --config vitest.rls-ln.config.ts",
+    "build:avatar-background": "node scripts/build-avatar-background.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.109.0",
@@ -21,7 +22,8 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "sharp": "0.35.5",
-    "three": "^0.186.1"
+    "three": "^0.186.1",
+    "@mediapipe/tasks-vision": "1.2.3"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.10",

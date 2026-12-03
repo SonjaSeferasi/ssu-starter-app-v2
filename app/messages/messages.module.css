@@ -295,7 +295,7 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 :global([data-navigation='bottom']) .footer { bottom: 85px; }
 .composer:focus-within { border-color: #39775e; box-shadow: 0 0 0 2px #c0ddcb; }
 .input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: #102c30; font: inherit; font-size: 16px; outline: none; }
-.input::placeholder { color: #7d918a; }
+.input::placeholder { color: #536963; }
 /* SRS-201.8 (#797): the emoji button in the message box and the emoji picker that opens above it. */
 .emojiToggle { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; margin-left: -10px; border: 0; border-radius: 50%; background: transparent; color: #536963; cursor: pointer; }
 .emojiToggle:hover, .emojiToggle[aria-expanded='true'] { background: #e6efe9; color: #28634e; }
@@ -424,3 +424,17 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .pickerLinkSend:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
 .pickerError { margin: 0 2px; color: #a32d2d; font-size: 13px; }
 :global(html[data-appearance='dark']) .pickerError { color: #ffb4a8; }
+/* Keep auxiliary message surfaces and sent-message identity consistent with Dark. */
+:global(html[data-appearance='dark']) :is(.quoted,.quotedGone,.replyBar,.chosenPhoto,.readOnlyNotice) { background:#2d3b50; color:#edf2f7; border-color:#62977d; }
+:global(html[data-appearance='dark']) .quotedGone .quotedText { color:#bcc9d8; }
+:global(html[data-appearance='dark']) :is(.input,.pickerSearch)::placeholder { color:#bcc9d8; opacity:1; }
+:global(html[data-appearance='dark']) .bubbleOwn { background:#315b48; color:#fff; }
+:global(html[data-appearance='dark']) .bubble.emojiBubble { background:transparent; }
+:global(html[data-appearance='dark']) .bubbleOwn .photoDeleted { color:#e9f2ec; }
+:global(html[data-appearance='dark']) .conversationConfirmText { color:#edf2f7; }
+:global(html[data-appearance='dark']) :is(.leaveGroup,.conversationDelete) { background:#482631; color:#fecaca; border-color:#915260; }
+:global(html[data-appearance='dark']) :is(.leaveGroup,.conversationDelete):hover:not(:disabled) { background:#60313f; }
+:global(html[data-appearance='dark']) :is(.replyCancel,.chosenPhotoRemove,.photoConfirmCancel):hover { background:#354961; }
+:global(html[data-appearance='dark']) :is(.unreadDot,.tabDot,.dotLive) { background:#9ee2bd; }
+:global(html[data-appearance='dark']) .page :is(button,a,input):focus-visible { outline:3px solid #9ee2bd; outline-offset:3px; }
+

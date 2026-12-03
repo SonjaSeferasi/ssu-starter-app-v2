@@ -1,0 +1,100 @@
+{
+  "scope": "Sonja SS only; Wordle excluded. Desktop local work only, per explicit user direction. No hosted schema changes or release declaration.",
+  "unit_api_database": {
+    "distinct_tests": 2142,
+    "passed": 2142,
+    "failed": 0,
+    "files": 102,
+    "method": "Latest executed outcome per test across listed reports; renamed legacy assertions mapped explicitly. Filtered-out tests do not overwrite executed results. Not a whole-repository suite.",
+    "reports": [
+      "unit-regression.json",
+      "integration-regression.json",
+      "final-save-regression.json",
+      "world-explorer-full.json",
+      "current-requirement-assertions.json",
+      "course-regression.json",
+      "final-photo-audit.json"
+    ],
+    "failures": [],
+    "excluded_historical_audit": [
+      {
+        "file": "world-explorer-oceania-audit.test.ts",
+        "test": "protects gameplay during an explicitly selected Melanesia-only batch",
+        "reason": "Historical November four-country before/after audit requires explicit OCEANIA_VERIFY_BASELINE=1; original snapshot is preserved. Current catalogue check passed."
+      }
+    ]
+  },
+  "browser_scenarios_passed": 74,
+  "solid_surface_contrast_page_checks": 6,
+  "typechecks": [
+    "World Explorer passed",
+    "Game Room passed"
+  ],
+  "live_observations": [
+    "Signed-in passport retained 40 completed countries",
+    "France started with saved avatar",
+    "Instructions paused the real scene; closing remained paused; exit returned to globe"
+  ],
+  "remaining": [],
+  "world_explorer_expanded_run": {
+    "files": 78,
+    "tests": 1860,
+    "initial_failures": 5,
+    "current_failures": [],
+    "note": "Current assertions for close camera, authored tiers, active Antarctica and longer Expert routes supersede old assumptions; historical batch snapshot is opt-in and not reported as passed."
+  },
+  "production_build": "PASS: npm run build, application type checking enabled with tsconfig.build.json; production-build.log",
+  "new_desktop_checks": {
+    "real_background_removal": 5,
+    "late_texture_arrival": 6,
+    "historical_country_retest": {
+      "countries": [
+        "JPN",
+        "BRA",
+        "SLE",
+        "COD",
+        "MOZ"
+      ],
+      "checks": 20,
+      "passed": 20
+    }
+  },
+  "outside_requested_scope": [
+    "Hosted transparent-photo migration and real-account persistence acceptance",
+    "Physical phones and human assistive-technology acceptance",
+    "Country release/visual sign-off; TESTING status retained",
+    "Formal acceptance of proposed performance targets under the exact agreed Chrome/network/device profile"
+  ],
+  "desktop_performance": {
+    "base": "http://127.0.0.1:3040",
+    "browser": "158.0.4370.45",
+    "load_trials": 20,
+    "loads_within_three_seconds": 20,
+    "empty_page_fps": 111.75082963456114,
+    "rendering": [
+      {
+        "code": "JPN",
+        "intervals_at_least_30": 60,
+        "all_playing": true
+      },
+      {
+        "code": "BRA",
+        "intervals_at_least_30": 60,
+        "all_playing": true
+      },
+      {
+        "code": "USA",
+        "intervals_at_least_30": 60,
+        "all_playing": true
+      }
+    ],
+    "failure": null,
+    "formal_acceptance": false,
+    "report": "performance/results.json"
+  },
+  "local_app": {
+    "status": "Development server restarted after configuration change; GET /game-room verified HTTP 200.",
+    "url": "http://127.0.0.1:3000/game-room",
+    "production_preview": "http://127.0.0.1:3040/game-room"
+  }
+}

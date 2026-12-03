@@ -166,3 +166,8 @@ html[data-appearance='dark'] .border-white\/40,
 html[data-appearance='dark'] .border-white\/50 { border-color: var(--appearance-border); }
 
 html[data-appearance='dark'] { --color-background:20 27 42; --color-foreground:237 242 247; --color-card:32 43 59; --color-muted:188 201 216; --color-border:83 101 123; }
+
+/* Match the exposed document behind short pages and native controls in Light. */
+html[data-appearance='light'], html[data-appearance='light'] body { background:#edf5ef; }
+
+html[data-appearance='dark'] .placeholder\:text-stone-600::placeholder { color:var(--appearance-muted); }

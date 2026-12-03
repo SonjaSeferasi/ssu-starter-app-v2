@@ -10,7 +10,7 @@ import {compareLevels,fingerprint,similarityMatrix} from '../lib/world-explorer/
 import {authoredLevels} from '../lib/world-explorer/authored-levels';
 import {gameplayCameraFrame} from '../lib/world-explorer/game-camera';
 import {discoveryIdFor} from '../lib/world-explorer-progress';
-import {cardStatus,designManifest,designRecord,mechanics,productionSummary,tierQuota} from '../lib/world-explorer/design-manifest';
+import {cardStatus,designManifest,designRecord,mechanics,productionSummary} from '../lib/world-explorer/design-manifest';
 import type {LevelDefinition} from '../lib/world-explorer/game-types';
 
 /** The three proof levels: same engine, different play. */
@@ -119,20 +119,20 @@ describe('Shared mechanics library',()=>{
   run(walker,90,{left:false,right:true,jump:false});expect(walker.state.y).toBeGreaterThan(stairs.y+stairs.slope!*.5);expect(walker.state.grounded).toBe(true);
   expect(platformSurfaceY(stairs,stairs.x+.1)).toBe(stairs.y);expect(platformSurfaceY(stairs,stairs.x+stairs.width-.1)).toBeCloseTo(stairs.y+stairs.slope!,5);
  });
- it('frames the player at 9-12% of the view height on the left third',()=>{
+ it('frames the player at the SRS-631.7 close range of 14-19% of the view height on the left third',()=>{
   for(const [code] of redesigned){
    const level=levelDefinitionFor(code),frame=gameplayCameraFrame(level,level.camera!,40,1,16/9),visible=2*Math.tan(22*Math.PI/180)*(frame.z-.2);
-   const share=level.physics.playerHeight/visible;expect(share).toBeGreaterThanOrEqual(.09);expect(share).toBeLessThanOrEqual(.12);
+   const share=level.physics.playerHeight/visible;expect(share).toBeGreaterThanOrEqual(.14);expect(share).toBeLessThanOrEqual(.19);
    const width=visible*16/9,screenX=(40-(frame.x-width/2))/width;expect(screenX).toBeGreaterThan(.25);expect(screenX).toBeLessThan(.36);
   }
  });
 });
 
 describe('Design manifest and production tracker',()=>{
- it('covers the 193 member states at exactly the 39/39/39/38/38 tier split, all unreviewed',()=>{
-  const summary=productionSummary();expect(summary.total).toBe(193);expect(summary.tiers).toEqual(Object.fromEntries(Object.entries(tierQuota).map(([k,v])=>[k,v])));
+ it('reports the authored difficulty of all 193 member states, all unreviewed',()=>{
+  const summary=productionSummary();expect(summary.total).toBe(193);const expected:Record<string,number>={};for(const level of Object.values(authoredLevels)){const tier=String(level.difficultyTier??analyzeDifficulty(level).measuredTier);expect(Number(tier)).toBeGreaterThanOrEqual(1);expect(Number(tier)).toBeLessThanOrEqual(5);expected[tier]=(expected[tier]??0)+1;}expect(summary.tiers).toEqual(expected);
   const built=Object.values(authoredLevels),designed=built.filter(level=>level.design&&level.difficultyTier).length;
-  expect(summary.reviewed).toBe(0);expect(summary.status).toEqual({playable:designed,template:built.length-designed,planned:193-built.length});expect(designRecord('ANTARCTICA')).toBeUndefined();
+  expect(summary.reviewed).toBe(0);expect({playable:0,template:0,planned:0,...summary.status}).toEqual({playable:designed,template:built.length-designed,planned:193-built.length});expect(designRecord('ANTARCTICA')).toBeUndefined();
   expect(Object.keys(summary.archetypes).length).toBeGreaterThanOrEqual(15);
  });
  it('records real design data for built levels and measured tiers for template levels',()=>{
@@ -147,6 +147,6 @@ describe('Design manifest and production tracker',()=>{
   expect(cardStatus('EGY',new Set())).toBe('playable');expect(cardStatus('BRA',new Set())).toBe('playable');expect(cardStatus('NOR',new Set())).toBe('playable');
   expect(cardStatus('EGY',new Set(['EGY']))).toBe('completed');
   // Every member state is built, so each card opens; a code outside the catalogue stays under development.
-  for(const record of designManifest())expect(cardStatus(record.code,new Set()),record.code).toBe('playable');expect(cardStatus('ANTARCTICA',new Set())).toBe('under-development');
+  for(const record of designManifest())expect(cardStatus(record.code,new Set()),record.code).toBe('playable');expect(cardStatus('ANTARCTICA',new Set())).toBe('playable');expect(cardStatus('NOT-A-COUNTRY',new Set())).toBe('under-development');
  });
 });

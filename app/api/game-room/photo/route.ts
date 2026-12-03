@@ -15,20 +15,21 @@ export async function POST(request: Request) {
     if (!reader) throw new AccountError('Choose a photograph.',400);
     const chunks: Uint8Array[] = []; let size = 0;
     for (;;) { const {done,value} = await reader.read(); if (done) break; size += value.byteLength;
-      if (size > 600_000) { await reader.cancel(); throw new AccountError('The prepared photograph is too large. Choose another photograph.',413); } chunks.push(value); }
+      if (size > 1_600_000) { await reader.cancel(); throw new AccountError('The prepared photograph is too large. Choose another photograph.',413); } chunks.push(value); }
     let body;
     try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw new AccountError('Choose a valid photograph.',400); }
-    if (!body || typeof body !== 'object' || !validFaceCrop(body.crop) || typeof body.image !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(body.image)) throw new AccountError('Choose a valid photograph and crop.',400);
+    if (!body || typeof body !== 'object' || !validFaceCrop(body.crop) || typeof body.image !== 'string' || !/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(body.image)) throw new AccountError('Choose a valid photograph and crop.',400);
     const bytes = Buffer.from(body.image.split(',')[1],'base64');
-    let normalized: Buffer;
+    let normalized: Buffer;const transparent=body.image.startsWith('data:image/png;');
     try {
       const image = sharp(bytes,{limitInputPixels: 512*512,failOn:'warning'});
       const metadata = await image.metadata();
-      if (metadata.format !== 'jpeg' || metadata.width !== 512 || metadata.height !== 512) throw new Error();
-      normalized = await image.rotate().jpeg({quality:90}).toBuffer();
+      if (metadata.format !== (transparent?'png':'jpeg') || metadata.width !== 512 || metadata.height !== 512) throw new Error();
+      normalized = await (transparent?image.rotate().png({palette:true,colours:256,quality:90}):image.rotate().jpeg({quality:90})).toBuffer();
+      if(normalized.length>500_000)throw new Error();
     } catch { throw new AccountError('The photograph could not be decoded. Choose another photograph.',400); }
-    const key = `avatar-face/${user.id}/${crypto.randomUUID()}.jpg`;
-    const { error } = await accountClient().storage.from('media').upload(key,normalized,{contentType:'image/jpeg',upsert:false});
+    const key = `avatar-face/${user.id}/${crypto.randomUUID()}.${transparent?'png':'jpg'}`;
+    const { error } = await accountClient().storage.from('media').upload(key,normalized,{contentType:transparent?'image/png':'image/jpeg',upsert:false});
     if (error) throw new AccountError('The photograph could not be uploaded. Please retry.',503);
     uploaded = key;
     // Prepare the URL before committing the face: URL failures must not change saved state.

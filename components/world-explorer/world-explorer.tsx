@@ -13,6 +13,7 @@ import {CountryFlag} from './country-flag';
 import {LandmarkPhoto} from './landmark-photo';
 import {LevelPreview} from './level-preview';
 import {CountryRun,type RunOutcome} from './country-run';
+import {ExplorerInstructions} from './instructions';
 import {ExplorerLanding} from './explorer-landing';
 import {PreferencesControls} from './preferences-panel';
 import {defaultExplorerPreferences,loadExplorerPreferences,saveExplorerPreferences,type ExplorerPreferences} from '../../lib/world-explorer/preferences';
@@ -80,11 +81,17 @@ export default function WorldExplorer(){
  const journeyRef=useRef<HTMLElement>(null);
  const accountEpoch=useRef(0);
  const latestSave=useRef('');
+ const [completionSave,setCompletionSave]=useState<'idle'|'saving'|'saved'|'unconfirmed'>('idle');
+ const pendingCompletion=useRef<{code:string;outcome:{completed:boolean;coins:number}&RunOutcome;runId:string;snapshot:ExplorerProgress;epoch:number}|null>(null);
+ const saveRequest=useRef<AbortController|null>(null);
+ const progressRef=useRef<ExplorerProgress>({version:1,countries:{}});
+
  const [continent,setContinent]=useState<ContinentId>('asia');
  const [asiaRegion,setAsiaRegion]=useState<AsiaRegionId|'all'>('all');
  const [selected,setSelected]=useState<Country|null>(null),[playing,setPlaying]=useState<Country|null>(null);
  const [progress,setProgress]=useState<ExplorerProgress>({version:1,countries:{}});
- const [panel,setPanel]=useState<'journey'|'passport'|'sources'|'settings'|'achievements'|null>(null),[query,setQuery]=useState('');
+ progressRef.current=progress;
+ const [panel,setPanel]=useState<'journey'|'passport'|'sources'|'settings'|'achievements'|'instructions'|null>(null),[query,setQuery]=useState('');
  const [storageWarning,setStorageWarning]=useState('');
  const [seenStamp,setSeenStamp]=useState(''),[systemCalm,setSystemCalm]=useState(false);
  const [challenge,setChallenge]=useState(false),[replay,setReplay]=useState(0);
@@ -109,8 +116,8 @@ export default function WorldExplorer(){
   let current=true;
   setPreferences(loadExplorerPreferences());
   const hydrate=()=>{
-   const request=++accountEpoch.current,local=loadExplorerProgress();setProgress(sessionDeviceProgress());setStorageChannel('device');
-   void loadAccountProgress(local).then(result=>{if(current&&request===accountEpoch.current){setProgress(previous=>mergeExplorerProgress(previous,result.progress));setStorageChannel(result.storage);setSaveMessage(result.message||(result.storage==='account'?'Passport connected to your SocialU account':'Progress stays on this device'));}});
+   saveRequest.current?.abort();saveRequest.current=null;pendingCompletion.current=null;setCompletionSave('idle');const request=++accountEpoch.current,local=loadExplorerProgress();setProgress(sessionDeviceProgress());setStorageChannel('device');
+   void loadAccountProgress(local).then(result=>{if(current&&request===accountEpoch.current){setProgress(previous=>mergeExplorerProgress(previous,result.progress));setStorageChannel(result.storage);if(!pendingCompletion.current)setSaveMessage(result.message||(result.storage==='account'?'Passport connected to your SocialU account':'Progress stays on this device'));}});
   };
   // A token refresh for the same student keeps the current run and result screen.
   const account=accountSwitchDetector(),sessionChanged=()=>{if(!account.changed())return;setPlaying(null);setPinned(undefined);setSeenStamp('');hydrate();};hydrate();window.addEventListener('socialu-session-changed',sessionChanged);
@@ -119,7 +126,7 @@ export default function WorldExplorer(){
   const params=new URLSearchParams(window.location.search),code=params.get('country')?.toUpperCase();
   const destination=code==='ANTARCTICA'?antarctica:countryByCode(code);
   if(destination){setContinent(destination.continent);setSelected(destination);if(params.get('play')==='1')setPlaying(destination);else setPanel('journey');}else setSelected(countryByCode('JPN')||null);
-  return()=>{current=false;window.removeEventListener('socialu-session-changed',sessionChanged);window.removeEventListener('storage',passportStored);};
+  return()=>{current=false;accountEpoch.current++;saveRequest.current?.abort();window.removeEventListener('socialu-session-changed',sessionChanged);window.removeEventListener('storage',passportStored);};
  },[]);
  useEffect(()=>{
   setLiveFacts(null);
@@ -167,11 +174,27 @@ export default function WorldExplorer(){
   const trap=(event:KeyboardEvent)=>{if(event.key!=='Tab')return;const controls=Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input,select')),first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}};
   window.addEventListener('keydown',trap);return()=>{window.removeEventListener('keydown',trap);if(previous?.isConnected)previous.focus();};
  },[playing,panel]);
+ async function retryCompletion(){
+  const pending=pendingCompletion.current;if(!pending||pending.epoch!==accountEpoch.current||saveRequest.current)return;
+  const request=new AbortController();saveRequest.current=request;setCompletionSave('saving');setSaveMessage('Saving your passport…');
+  const snapshot=mergeExplorerProgress(sessionDeviceProgress(),pending.snapshot);
+  const deviceSaved=saveExplorerProgress(snapshot);
+  if(!deviceSaved)setStorageWarning('Progress could not be stored on this device. Keep this page open to retain this session.');
+  const saved=await saveAccountResult(pending.code,pending.outcome,pending.runId,pending.snapshot.accountId,request.signal);
+  if(request.signal.aborted||pending.epoch!==accountEpoch.current||pendingCompletion.current!==pending)return;
+  saveRequest.current=null;setStorageChannel(saved.storage);
+  const confirmed=saved.storage==='account'||(!saved.requiresRetry&&deviceSaved);
+  setCompletionSave(confirmed?'saved':'unconfirmed');
+  setSaveMessage(saved.storage==='account'?'Passport saved to your SocialU account':confirmed?(saved.message||'Result saved on this device'):saved.requiresRetry?(saved.message||'Completion saving is not confirmed. Retry Saving keeps this result.'):'Saving on this device is not confirmed. Keep this result open and choose Retry Saving.');
+ }
  function saveResult(country:Country,completed:boolean,coins:number,result:RunOutcome,runId:string){
-  const outcome={completed,coins,...result},epoch=accountEpoch.current;
-  latestSave.current=runId;setSaveMessage('Saving your passport…');let deviceSaved=true;
-  setProgress(previous=>{const next=recordCountryResult(previous,country.code,outcome);deviceSaved=saveExplorerProgress(next);if(!deviceSaved)setStorageWarning('Progress could not be stored on this device. Keep this page open to retain this session.');return next;});
-  void saveAccountResult(country.code,outcome,runId).then(saved=>{if(epoch===accountEpoch.current&&latestSave.current===runId){setStorageChannel(saved.storage);setSaveMessage(saved.storage==='account'?'Passport saved to your SocialU account':deviceSaved?(saved.message||'Result saved on this device'):'Progress is available in this session. This browser could not save it.');}});
+  // Record the attempt once. A retry only persists this retained snapshot and run ID.
+  if(latestSave.current===runId)return;
+  saveRequest.current?.abort();saveRequest.current=null;
+  const outcome={completed,coins,...result},next=recordCountryResult(mergeExplorerProgress(progressRef.current,sessionDeviceProgress()),country.code,outcome);
+  progressRef.current=next;setProgress(next);latestSave.current=runId;
+  pendingCompletion.current={code:country.code,outcome,runId,snapshot:next,epoch:accountEpoch.current};
+  void retryCompletion();
  }
  function updatePreferences(value:ExplorerPreferences){setPreferences(value);if(!saveExplorerPreferences(value))setStorageWarning('Settings apply for this session. This browser could not store them.');}
  function launch(country:Country){setContinent(country.continent);setSelected(country);setPlaying(country);setPanel(null);}
@@ -181,17 +204,18 @@ export default function WorldExplorer(){
   if(next)setSelected(next);setPlaying(null);setPanel('journey');
  }
  return <main className={styles.explorer} data-landing={!playing}>
-  <header className={styles.header}>
+  <header className={styles.header} hidden={!!playing}>
    <Link href="/game-room" className={styles.back} aria-label="Game Room"><ArrowLeft size={17}/><span>Game Room</span></Link>
    <div className={styles.brand}><span><Globe2 size={28}/> World Explorer</span><p>LEARN THROUGH ADVENTURE</p></div>
    <nav aria-label="Explorer tools">
+    <button onClick={()=>setPanel('instructions')} disabled={!!playing}><BookOpen size={20}/><span>Instructions</span></button>
     <button onClick={openPassport} disabled={!!playing}><BookOpen size={20}/><span>Passport</span>{stampKey&&stampKey!==seenStamp&&<i className={styles.stampBadge} aria-label="New stamp"/>}</button>
     <button onClick={()=>setPanel(panel==='achievements'?null:'achievements')} disabled={!!playing}><Trophy size={20}/><span>Milestones</span></button>
     <button onClick={()=>setPanel(panel==='settings'?null:'settings')} disabled={!!playing}><Settings size={20}/><span>Settings</span></button>
     <button onClick={()=>setPanel(panel==='sources'?null:'sources')} disabled={!!playing}><Compass size={20}/><span>Field guide</span></button>
    </nav>
   </header>
-  {playing?<CountryRun key={playing.code+'-'+replay} country={playing} preferences={preferences} saveStatus={saveMessage}
+  {playing?<CountryRun key={playing.code+'-'+replay} country={playing} preferences={preferences} saveStatus={saveMessage} completionSave={completionSave} onRetrySave={()=>void retryCompletion()}
    onPreferences={updatePreferences} difficulty={runDifficulty(playing,challenge)} onExit={()=>{setPlaying(null);setPanel('journey');}}
    onResult={(completed,coins,result,runId)=>saveResult(playing,completed,coins,result,runId)} onRetry={()=>setReplay(v=>v+1)} onNext={nextCountry}/>:
    <ExplorerLanding destinations={mapDestinations} continent={continent} order={order} completed={completedCodes} route={stampRoute}
@@ -223,8 +247,8 @@ export default function WorldExplorer(){
     <small className={styles.factStatus}>{continent==='antarctica'?'Antarctic Treaty reference':liveStatus==='loading'?'Checking optional country metadata…':liveStatus==='available'?'World Bank metadata available · sourced country snapshot':'Bundled country facts · external services are optional'}</small>
    </section>}
   </aside>}
-  {!playing&&(panel==='passport'||panel==='sources')&&<div className={styles.modalBackdrop}><section className={styles.modal} data-explorer-modal role="dialog" aria-modal="true" aria-labelledby="modal-title"><button className={styles.closePanel} onClick={()=>setPanel(null)} aria-label="Close dialog"><X/></button>{panel==='passport'?<><p className={styles.eyebrow}>YOUR TRAVEL JOURNAL</p><h2 id="modal-title">Explorer passport</h2><p>Record discoveries and stamps from your prototype adventures.</p><div className={styles.passportCount}><strong>{overall.completed}</strong><span>of 193 country stamps</span></div><div className={styles.passportSummary}><span><strong>{totalStars}</strong>Stars earned</span><span><strong>{totalCoins}</strong>Best coins</span><span><strong>{totalDiscoveries}</strong>Discoveries</span></div><p role="status" className={styles.muted}>{saveMessage}</p><div className={styles.stamps}>{countries.filter(c=>progress.countries[c.code]?.completed).map(c=><span key={c.code}><Check size={16}/>{c.name}<small>{progress.countries[c.code]?.starsEarned||0} ?</small></span>)}{!overall.completed&&<p>Your first discovery is waiting. Choose a continent to begin.</p>}</div><p>{progress.countries.ANTARCTICA?.completed?'✓ Antarctica expedition completed':'Antarctica expedition: not completed yet'}</p><p className={styles.muted}>Prototype journal. Each country?s release readiness is shown separately.</p></>:<><p className={styles.eyebrow}>A LITTLE CONTEXT FOR YOUR JOURNEY</p><h2 id="modal-title">The explorer’s field guide</h2><p>Browse 193 UN member-country profiles and a separate Antarctica expedition. Japan is the first authored playable prototype; other destinations remain environment previews. Visual approval and real-device performance review are required before a level is marked release-ready.</p><h3>How the continents are grouped</h3><p>Country groups follow UN M49. Northern America, Central America and the Caribbean form North America here. Russia is grouped with Europe; Cyprus, Türkiye and the Caucasus countries follow the UN’s Asia grouping. Antarctica is a continent, not a country.</p><h3>Landscapes and difficulty</h3><p>Each level uses a representative landscape, not a claim that an entire country shares one climate. Routes are game designs. Discovery through Expert difficulty reflects progression, not real-world travel safety.</p><h3>Free data and attribution</h3><ul><li><a href="https://www.un.org/en/about-us/member-states" target="_blank" rel="noreferrer">United Nations membership</a> and <a href="https://unstats.un.org/unsd/methodology/m49/" target="_blank" rel="noreferrer">M49 regions</a></li><li><a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noreferrer">Natural Earth</a> public-domain map geometry</li><li><a href="https://github.com/mledoze/countries" target="_blank" rel="noreferrer">Open country facts</a> and optional <a href="https://datahelpdesk.worldbank.org/knowledgebase/articles/889392" target="_blank" rel="noreferrer">World Bank API</a> metadata, without an API key</li><li><a href="https://countries.dev/" target="_blank" rel="noreferrer">countries.dev</a> optional country metadata; national flags from <a href="https://github.com/lipis/flag-icons" target="_blank" rel="noreferrer">flag-icons</a> (MIT)</li><li><a href="https://data.unesco.org/explore/dataset/whc001/" target="_blank" rel="noreferrer">UNESCO heritage metadata</a> (CC BY-SA 4.0), supplemented with linked official place sources</li><li>Optional photographs from <a href="https://commons.wikimedia.org/wiki/Commons:API" target="_blank" rel="noreferrer">Wikimedia Commons</a>; each photo retains its own author, licence and file-page link</li><li><a href="https://www.ats.aq/e/antarctictreaty.html" target="_blank" rel="noreferrer">Antarctic Treaty</a> expedition context</li></ul><p className={styles.muted}>Snapshot checked October 27, 2026. Boundaries are a general map presentation; this is not a legal boundary reference.</p></>}</section></div>}
-  {!playing&&(panel==='settings'||panel==='achievements')&&<div className={styles.modalBackdrop}><section className={styles.modal} data-explorer-modal role="dialog" aria-modal="true" aria-labelledby="preferences-title"><button className={styles.closePanel} onClick={()=>setPanel(null)} aria-label="Close dialog"><X/></button>{panel==='settings'?<><p className={styles.eyebrow}>MAKE THE ADVENTURE YOURS</p><h2 id="preferences-title">Adventure settings</h2><p>Audio starts after your first movement or tap. Your settings stay on this device.</p><PreferencesControls value={preferences} onChange={updatePreferences}/></>:<><p className={styles.eyebrow}>SMALL STEPS, GREAT DISCOVERIES</p><h2 id="preferences-title">Explorer milestones</h2><p>Milestones reflect the results in your current passport.</p><div className={styles.milestones}>{[
+  {!playing&&(panel==='passport'||panel==='sources')&&<div className={styles.modalBackdrop}><section className={styles.modal} data-explorer-modal role="dialog" aria-modal="true" aria-labelledby="modal-title"><button className={styles.closePanel} onClick={()=>setPanel(null)} aria-label="Close dialog"><X/></button>{panel==='passport'?<><p className={styles.eyebrow}>YOUR TRAVEL JOURNAL</p><h2 id="modal-title">Explorer passport</h2><p>Record discoveries and stamps from your prototype adventures.</p><div className={styles.passportCount}><strong>{overall.completed}</strong><span>of 193 country stamps</span></div><div className={styles.passportSummary}><span><strong>{totalStars}</strong>Stars earned</span><span><strong>{totalCoins}</strong>Best coins</span><span><strong>{totalDiscoveries}</strong>Discoveries</span></div><p role="status" className={styles.muted}>{saveMessage}</p><div className={styles.stamps}>{countries.filter(c=>progress.countries[c.code]?.completed).map(c=><span key={c.code}><Check size={16}/>{c.name}<small>{progress.countries[c.code]?.starsEarned||0} ?</small></span>)}{!overall.completed&&<p>Your first discovery is waiting. Choose a continent to begin.</p>}</div><p>{progress.countries.ANTARCTICA?.completed?'✓ Antarctica expedition completed':'Antarctica expedition: not completed yet'}</p><p className={styles.muted}>Prototype journal. Each country?s release readiness is shown separately.</p></>:<><p className={styles.eyebrow}>A LITTLE CONTEXT FOR YOUR JOURNEY</p><h2 id="modal-title">The explorer’s field guide</h2><p>Browse 193 UN member-country profiles and a separate Antarctica expedition. Playable routes are available across all seven continents. Each destination shows its own review status. Visual approval and real-device performance review are required before a level is marked release-ready.</p><h3>How the continents are grouped</h3><p>Country groups follow UN M49. Northern America, Central America and the Caribbean form North America here. Russia is grouped with Europe; Cyprus, Türkiye and the Caucasus countries follow the UN’s Asia grouping. Antarctica is a continent, not a country.</p><h3>Landscapes and difficulty</h3><p>Each level uses a representative landscape, not a claim that an entire country shares one climate. Routes are game designs. Discovery through Expert difficulty reflects progression, not real-world travel safety.</p><h3>Free data and attribution</h3><ul><li><a href="https://www.un.org/en/about-us/member-states" target="_blank" rel="noreferrer">United Nations membership</a> and <a href="https://unstats.un.org/unsd/methodology/m49/" target="_blank" rel="noreferrer">M49 regions</a></li><li><a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noreferrer">Natural Earth</a> public-domain map geometry</li><li><a href="https://github.com/mledoze/countries" target="_blank" rel="noreferrer">Open country facts</a> and optional <a href="https://datahelpdesk.worldbank.org/knowledgebase/articles/889392" target="_blank" rel="noreferrer">World Bank API</a> metadata, without an API key</li><li><a href="https://countries.dev/" target="_blank" rel="noreferrer">countries.dev</a> optional country metadata; national flags from <a href="https://github.com/lipis/flag-icons" target="_blank" rel="noreferrer">flag-icons</a> (MIT)</li><li><a href="https://data.unesco.org/explore/dataset/whc001/" target="_blank" rel="noreferrer">UNESCO heritage metadata</a> (CC BY-SA 4.0), supplemented with linked official place sources</li><li>Optional photographs from <a href="https://commons.wikimedia.org/wiki/Commons:API" target="_blank" rel="noreferrer">Wikimedia Commons</a>; each photo retains its own author, licence and file-page link</li><li><a href="https://www.ats.aq/e/antarctictreaty.html" target="_blank" rel="noreferrer">Antarctic Treaty</a> expedition context</li></ul><p className={styles.muted}>Snapshot checked October 27, 2026. Boundaries are a general map presentation; this is not a legal boundary reference.</p></>}</section></div>}
+  {!playing&&(panel==='settings'||panel==='achievements'||panel==='instructions')&&<div className={styles.modalBackdrop}><section className={styles.modal} data-explorer-modal role="dialog" aria-modal="true" aria-labelledby="preferences-title"><button className={styles.closePanel} onClick={()=>setPanel(null)} aria-label="Close dialog"><X/></button>{panel==='instructions'?<><h2 id="preferences-title">How to play World Explorer</h2><ExplorerInstructions/></>:panel==='settings'?<><p className={styles.eyebrow}>MAKE THE ADVENTURE YOURS</p><h2 id="preferences-title">Adventure settings</h2><p>Audio starts after your first movement or tap. Your settings stay on this device.</p><PreferencesControls value={preferences} onChange={updatePreferences}/></>:<><p className={styles.eyebrow}>SMALL STEPS, GREAT DISCOVERIES</p><h2 id="preferences-title">Explorer milestones</h2><p>Milestones reflect the results in your current passport.</p><div className={styles.milestones}>{[
    {title:'First journey',description:'Complete your first route.',earned:overall.completed>0,icon:<Flag/>},
    {title:'Japan star seeker',description:'Find all three stars on the Japan trail.',earned:(progress.countries.JPN?.starsEarned||0)>=3,icon:<Star/>},
    {title:'A curious explorer',description:'Activate an in-level discovery point.',earned:totalDiscoveries>0,icon:<BookOpen/>},

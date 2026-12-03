@@ -103,7 +103,7 @@ export function SocialShell({ children }: { children: React.ReactNode }) {
   return (
     <SessionContext.Provider value={session}>
       <GamePresencePublisher pathname={pathname} />
-      <AppearanceProvider enabled={!['/login', '/register', '/verify-email', '/forgot-password', '/reset-password', '/account/security'].some(path => pathname === path || pathname.startsWith(`${path}/`))}>
+      <AppearanceProvider enabled={!['/login', '/register', '/verify-email', '/forgot-password', '/reset-password'].some(path => pathname === path || pathname.startsWith(`${path}/`))}>
       {!standalone && pathname !== '/profile/decorate' && session === 'signed-in'
         ? <ThemedNavigationFrame community={community} pathname={pathname} position={position} onPositionChange={selected => void savePosition(selected)} saving={saving} preferenceError={preferenceError} onRetry={() => preferenceLoadFailed ? setPreferenceReload(value => value+1) : void savePosition(pendingPosition)}>{children}</ThemedNavigationFrame>
         : children}

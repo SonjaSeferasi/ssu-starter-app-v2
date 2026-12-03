@@ -1,0 +1,13 @@
+{
+  "generator": "Built-in ImageGen",
+  "assets": [
+    {
+      "file": "game-room-hub.webp",
+      "prompt": "Use case: stylized-concept. Create a WIDE PANORAMIC decorative header illustration for a university community GAME ROOM dashboard, 3:1 aspect ratio. This is a welcoming hub for several activities, not a specific country or travel destination. Cohesive polished whimsical 3D game art in rich purple, indigo, cyan and warm gold. Imagine a magical cozy campus recreation lounge opening into a starlit courtyard. Across the CENTER-RIGHT at the SAME horizontal midline are four nicely spaced visual motifs: a glowing purple game controller resting on a table; an elegant wardrobe nook with a jacket, sneakers and a softly glowing mirror representing avatar customization; a cozy miniature purple dorm corner with bed, houseplant and lamp; and a small luminous globe with a golden compass representing exploration. Warm fairy lights connect the scenes. No people or characters. No national monuments. LEFT 40 percent is quiet dark purple atmosphere to keep real HTML heading readable. Composition designed for an extremely shallow wide banner: important objects stay in middle 35 percent of image height, not top or bottom. Refined charming fantasy game illustration with lush plants, curved forms and tiny magical sparkles, not a crowded pile of icons. No text, letters, UI, frames or watermark."
+    },
+    {
+      "file": "world-explorer-global.webp",
+      "prompt": "Use case: stylized-concept. Create a wide 16:9 polished 3D fantasy travel-game illustration for a WORLD EXPLORER card representing the whole world. No people or characters. A luminous miniature globe and winding golden exploration trail connect several beautifully detailed little landscape islands across the CENTER and RIGHT: African savanna with acacia and distant pyramids; European stone bridge with a modest Eiffel Tower; Asian mountains and the Taj Mahal; North American canyon mesas and a small Statue of Liberty; South American green Andes terraces and Amazon waterfall; an Oceania turquoise reef island with a small Sydney Opera House; Antarctic icy peaks near the lower edge. Balanced destinations, no single country dominating; landmarks are tastefully integrated into landscapes, not flags or stereotypes. Vibrant lush greens, turquoise water, violet twilight sky, warm gold route markers, sparkling mist and fluffy clouds. LEFT THIRD is quieter dark indigo sky/water for real HTML heading and paragraph. Cohesive premium cozy adventure-game illustration, generous visual depth, legible forms at card scale. No text, letters, UI, border, logo or watermark."
+    }
+  ]
+}
