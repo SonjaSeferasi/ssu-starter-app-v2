@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     // Once the transaction starts its outcome can be uncertain after a network failure.
     // Retain the private upload rather than risk deleting a successfully saved face.
     uploaded = null;
-    const saved = await avatarPhotoRpc(user.id,{p_key:key,p_bytes:normalized.length,p_crop:body.crop});
+    const saved = await avatarPhotoRpc(request,{p_key:key,p_bytes:normalized.length,p_crop:body.crop},user.id);
     uploaded = null;
     return Response.json({photoFaceId:saved!.id,photoFaceUrl:url},{headers:{'Cache-Control':'no-store'}});
   } catch (error) {
