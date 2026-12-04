@@ -12,6 +12,7 @@ import { FriendPicker } from './friend-picker';
 import { GroupInvitationList, type PendingInvitation } from './group-invitations';
 import styles from './messages.module.css';
 import { FriendStatus } from '../../components/presence/friend-status';
+import { PresenceVisibility } from '../../components/presence/presence-visibility';
 
 export type ConversationSummary = {
   id: string;
@@ -142,6 +143,8 @@ export function ConversationListPanel() {
   return (
     <section className={styles.listPanel} aria-label="Conversations">
       <h1 className={styles.heading}>Messages</h1>
+      {/* SRS-214.4 (#1510): the same preference as Game Room’s, set from where it is read. */}
+      <PresenceVisibility />
       <div className={styles.tabs}>
         <button type="button" className={styles.tab} aria-pressed={tab === 'dms'} onClick={() => { setTab('dms'); setPicking(false); setConfirmingGroup(false); }}>
           DMs{unreadIn('private') && <><span className={styles.tabDot} aria-hidden="true" /><span className={styles.srOnly}> (unread)</span></>}
