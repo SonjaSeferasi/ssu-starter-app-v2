@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 const root = process.cwd();
 const client = readFileSync(root + '/lib/realtime-client.ts', 'utf8');
 const page = readFileSync(root + '/app/messages/[conversationId]/page.tsx', 'utf8');
+const migration = readFileSync(root + '/supabase/migrations/20261204120000_chat_live_read_receipt.sql', 'utf8');
 
 function body(declaration: string): string {
   const start = page.indexOf(declaration);
@@ -81,5 +82,23 @@ describe('SRS-211.10 acting on it cannot disturb the conversation', () => {
     // map over what is on screen: an id we do not have is simply not found, never appended.
     expect(messagesRead).not.toContain('concat');
     expect(messagesRead).not.toContain('push(');
+  });
+});
+
+describe('SRS-211.10 the broadcast reaches a browser at all', () => {
+  it('goes through the session fan-out, not realtime.send', () => {
+    // 20261117010000_realtime_session_revocation.sql rewrote every student-topic producer that existed at
+    // the time to call socialu.send_to_active_sessions, which turns 'student:<uid>' into the
+    // 'session:<uid>:<session_id>' topics the browser subscribes to and drops revoked sessions. Anything
+    // written since has to call the wrapper itself. A direct realtime.send compiles, runs, reports success
+    // and reaches nobody -- the RLS policy on realtime.messages admits only the per-session topic.
+    expect(migration).toContain('PERFORM socialu.send_to_active_sessions(');
+    expect(migration, 'a direct realtime.send here would silently reach nobody')
+      .not.toMatch(/PERFORM realtime\.send\(/);
+  });
+
+  it('still names a student topic, which is what the fan-out expects', () => {
+    // send_to_active_sessions rejects anything that is not 'student:%' and private.
+    expect(migration).toContain("'student:' || author.auth_user_id::text, true);");
   });
 });

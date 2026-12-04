@@ -2,7 +2,7 @@
 --
 -- SRS-211.8 (#1283) gives a private message a receipt and SRS-211.6 / SRS-211.7 mark messages read the
 -- moment the recipient looks. The rows were always written; nobody was ever told. The receipt stayed on
--- "Sent" until the sender navigated away and back, because this function made no realtime.send call at all
+-- "Sent" until the sender navigated away and back, because this function made no broadcast call at all
 -- and lib/realtime-client.ts says plainly that "a live event never carries it ... the sender is told by the
 -- next load". True for a message that has JUST arrived -- nobody has read it yet. Never extended to the
 -- other moment: a message read later, while its sender is still in the conversation.
@@ -59,8 +59,13 @@ BEGIN
        WHERE m.message_id = ANY(fresh_ids) AND st.auth_user_id IS NOT NULL
        GROUP BY m.sender_id, st.auth_user_id
     LOOP
-      -- Each sender's own topic, as every other chat event uses. Their own message ids only.
-      PERFORM realtime.send(
+      -- NOT realtime.send. 20261117010000_realtime_session_revocation.sql routes every student-topic
+      -- producer through socialu.send_to_active_sessions, which fans a 'student:<uid>' topic out to the
+      -- 'session:<uid>:<session_id>' topics the browser actually subscribes to, and drops sessions that
+      -- have been revoked. It rewrote the producers that existed when it ran; anything written since must
+      -- call the wrapper itself, as the two GIF migrations do. A direct realtime.send here reaches nobody:
+      -- the RLS policy on realtime.messages admits only the per-session topic.
+      PERFORM socialu.send_to_active_sessions(
         jsonb_build_object('conversation_id', p_conversation_id::text, 'message_ids', author.own_ids),
         'messages_read', 'student:' || author.auth_user_id::text, true);
     END LOOP;
