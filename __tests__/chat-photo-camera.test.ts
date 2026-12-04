@@ -40,9 +40,21 @@ describe('SRS-201.19 open the camera to take a photo', () => {
     expect(photoPickerInput).not.toMatch(/capture=/);
   });
 
+  // SRS-201.22 (#1543) turned this control from a <label for> into a <button>, because it now has to
+  // DECIDE: open a camera in the page where the browser can, and fall back to the input below where it
+  // cannot. A label can only ever do the second. The requirement here is unchanged -- the control still
+  // carries a name a screen reader can read -- so this is repointed rather than deleted.
   it('gives the button a name a screen reader can read', () => {
-    expect(page).toMatch(/htmlFor="message-camera"/);
+    const control = page.slice(page.indexOf('title="Take a photo"'));
+    expect(control.slice(0, control.indexOf('</button>'))).toMatch(/<span className=\{styles\.srOnly\}>Take a photo<\/span>/);
     expect(page).toMatch(/Take a photo/);
+  });
+
+  // The input is still there, and still carries capture=, so a browser without getUserMedia gets exactly
+  // what SRS-201.6 always gave it.
+  it('keeps the capture input as the way out for a browser with no camera', () => {
+    expect(page).toMatch(/id="message-camera"[\s\S]{0,160}capture="environment"/);
+    expect(page).toContain('cameraInput.current?.click();');
   });
 });
 

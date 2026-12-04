@@ -21,6 +21,7 @@ import { ReactionChips, ReactionPicker } from '../message-reactions';
 import { SnipePanel } from '../../../components/snipe/snipe-panel';
 import { canSelectForReply, findReplyTarget, keepReplyTarget, replyIndication, replyPreview, replyQuote, toggleReplyTarget, type ReplyTargets } from '../../../lib/chat-reply';
 import { PHOTO_ACCEPT, PHOTO_SEND_FAILED, choosePhoto, describeChosenPhoto, photoError, type ChosenPhoto } from '../../../lib/chat-photo';
+import { MessageCamera } from '../message-camera';
 import { GIF_ACCEPT, GIF_SEND_FAILED, chooseGif, describeChosenGif, gifError } from '../../../lib/chat-gif';
 import { PHOTO_DELETED, PHOTO_DELETE_CONFIRM, PHOTO_UNAVAILABLE, canDeletePhoto, markPhotoDeleted, photoLinkRefreshDelay, photoLinksExpired } from '../../../lib/chat-photo-links';
 import { DELETE_CONVERSATION_CONFIRM, DELETE_CONVERSATION_FAILED, DELETE_CONVERSATION_LABEL, FORMER_MEMBER_NOTICE, canDeleteConversation, isReadOnly } from '../../../lib/chat-former-member';
@@ -561,6 +562,9 @@ function Conversation() {
   // SRS-201.6 (#1025): the camera is a second input on the same handler. Clearing has to reach both, since a
   // photo taken with the camera is cleared by the same button as one chosen from the device.
   const cameraInput = useRef<HTMLInputElement>(null);
+  // SRS-201.22: the in-page camera, when the browser can open one. The hidden input above stays as the
+  // way out for a browser that cannot.
+  const [cameraOpen, setCameraOpen] = useState(false);
   function clearPhoto() {
     setPhoto(null);
     // Clearing the input's value matters: without it, choosing the same file again fires no change.
@@ -617,7 +621,9 @@ function Conversation() {
   // conversation accepts and it is within the size limit.
   // The accept hint below filters what the picker offers, but a student can still pick "All files", so the
   // refusal has to happen here too. Saying why is better than silently ignoring the file.
-  function reviewPhoto(files: FileList | null) {
+  // SRS-201.22 (#1543): widened from FileList so a frame captured in the page goes through this exact
+  // path. A second validation path for camera photos would be a second set of rules to keep in step.
+  function reviewPhoto(files: ArrayLike<File> | null) {
     const chosen = choosePhoto(files);
     if (!chosen) { setPhoto(null); return; }
     const refusal = photoError(chosen);
@@ -1174,6 +1180,14 @@ function Conversation() {
               )}
             </div>
           ) : (
+          <>
+          {/* SRS-201.22: above the composer, so while the camera is open the preview and the shutter are
+              the one obvious thing. A captured frame goes to reviewPhoto -- exactly where a chosen file
+              goes -- so there is one set of rules about what a conversation photo may be. */}
+          {cameraOpen && (
+            <MessageCamera id="message-camera-preview" onClose={() => setCameraOpen(false)}
+              onCapture={(photo) => { setCameraOpen(false); reviewPhoto([photo]); }} />
+          )}
           <form className={styles.composer} onSubmit={send}>
             {/* SRS-201.10: one button for emoji and GIFs. It used to be the emoji button and the GIF
                 button stood beside it; two icons for "say this without typing" is one too many, and the
@@ -1195,10 +1209,18 @@ function Conversation() {
                 thing for this button to do rather than an error. What comes back is judged by the same rules. */}
             <input ref={cameraInput} id="message-camera" type="file" accept={PHOTO_ACCEPT} capture="environment"
               className={styles.srOnly} onChange={(event) => reviewPhoto(event.target.files)} disabled={sending} />
-            <label htmlFor="message-camera" className={styles.photoToggle} title="Take a photo">
+            {/* SRS-201.22 (#1543): open a camera in the page where the browser can open one. capture= above
+                only means something to a phone; on a laptop it falls through to the file picker, which is
+                choosing a photo rather than taking one. Where getUserMedia is missing this still clicks
+                that input, so SRS-201.6 is the fallback rather than something removed. */}
+            <button type="button" className={styles.photoToggle} title="Take a photo" disabled={sending}
+              onClick={() => {
+                if (typeof navigator.mediaDevices?.getUserMedia === 'function') { setCameraOpen(true); return; }
+                cameraInput.current?.click();
+              }}>
               <span className={styles.srOnly}>Take a photo</span>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" /><circle cx="12" cy="13" r="3.5" /></svg>
-            </label>
+            </button>
             {/* SRS-201.12 (#1399): a third hidden input for a GIF. accept is image/gif only -- the photo
                 button takes the other formats, and a GIF sent through that one would be stored under the
                 wrong upload context. Sending what is chosen here is SRS-201.14.
@@ -1219,6 +1241,7 @@ function Conversation() {
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4 20-7Z" /></svg>
             </button>
           </form>
+          </>
           )}
           {error && <p className={styles.error} role="alert">{error}</p>}
         </div>
