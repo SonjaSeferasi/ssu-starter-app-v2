@@ -1,0 +1,29 @@
+
+> ssu-starter-app-v2@0.1.0 test:security:ss
+> vitest run --config vitest.rls-ss.config.ts
+
+The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
+
+ RUN  v2.1.8 C:/Users/sonja/OneDrive/Documents/ChatGPT/socialU/tmp/ss-rls-attack-evidence
+
+stdout | __tests__/security/ss/avatar-photo-faces.live.test.ts > SS avatar_photo_faces — AFTER FIX / isolated local Supabase
+Target: socialu.avatar_photo_faces | RLS ON | 2 policies | role: NOBYPASSRLS
+Clients: anon key + real Auth sessions | 127.0.0.1:54321 | no production access
+
+ ✓ __tests__/security/ss/avatar-photo-faces.live.test.ts > SS avatar_photo_faces — AFTER FIX / isolated local Supabase > visitor cannot read a selected avatar face
+ ✓ __tests__/security/ss/avatar-photo-faces.live.test.ts > SS avatar_photo_faces — AFTER FIX / isolated local Supabase > visitor cannot insert a face for a student 653ms
+ ✓ __tests__/security/ss/avatar-photo-faces.live.test.ts > SS avatar_photo_faces — AFTER FIX / isolated local Supabase > another signed-in user cannot read the owner face
+ ✓ __tests__/security/ss/avatar-photo-faces.live.test.ts > SS avatar_photo_faces — AFTER FIX / isolated local Supabase > another user cannot insert a face for the owner 658ms
+ ✓ __tests__/security/ss/avatar-photo-faces.live.test.ts > SS avatar_photo_faces — AFTER FIX / isolated local Supabase > another user cannot change the owner face 673ms
+ ✓ __tests__/security/ss/avatar-photo-faces.live.test.ts > SS avatar_photo_faces — AFTER FIX / isolated local Supabase > another user cannot delete the owner face 665ms
+ ✓ __tests__/security/ss/avatar-photo-faces.live.test.ts > SS avatar_photo_faces — AFTER FIX / isolated local Supabase > owner can read the selected face but not an unselected face 429ms
+ ✓ __tests__/security/ss/avatar-photo-faces.live.test.ts > SS avatar_photo_faces — AFTER FIX / isolated local Supabase > owner can insert a face using their own photo 1061ms
+stdout | __tests__/security/ss/avatar-photo-faces.live.test.ts > SS avatar_photo_faces — AFTER FIX / isolated local Supabase
+Cleanup: temporary student, photo and Auth fixtures removed.
+
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  22:39:44
+   Duration  13.31s (transform 172ms, setup 0ms, collect 416ms, tests 9.99s, environment 0ms, prepare 324ms)
+
