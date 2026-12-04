@@ -41,9 +41,11 @@ describe('SRS-214.2 where the status appears', () => {
     expect(list).toContain('<FriendStatus username={conversation.username} kind={conversation.kind} />');
   });
 
-  it('sits beside the friend in the open conversation header', () => {
+  // SRS-214.5 (#1516) moved this from the title line to the line under the name. The requirement of
+  // SRS-214.2 is that the status is in the open conversation's header, which it still is.
+  it('appears in the open conversation header', () => {
     const page = read('app/messages/[conversationId]/page.tsx');
-    expect(page).toContain('<FriendStatus username={peer.username} kind={info?.kind} />');
+    expect(page).toContain('<FriendStatus username={peer?.username} kind={info?.kind} />');
   });
 
   it('shows nothing in a group', () => {

@@ -809,16 +809,21 @@ function Conversation() {
                       )}
                       {info.role === 'owner' && <span className={styles.roleBadge}>Owner</span>}
                     </>
-                  : peer ? <>
-                      <Link href={`/students/${encodeURIComponent(peer.username)}`}>{peer.name}</Link>
-                      {/* SRS-214.2 / SRS-214.3: next to the friend, in the conversation they are in. */}
-                      <FriendStatus username={peer.username} kind={info?.kind} />
-                    </> : 'Conversation'}
+                  : peer
+                    ? <Link href={`/students/${encodeURIComponent(peer.username)}`}>{peer.name}</Link>
+                    : 'Conversation'}
               </h2>
             )}
+            {/* SRS-214.5 (#1516): this line carries the friend's status, under their name, where a
+                game name has room to be read. The live connection is named only when it is NOT
+                healthy -- "Live updates on" reported that nothing was wrong, which the arriving
+                messages already said, and it held the one line the status could use. Warnings stay:
+                a connection the student cannot rely on is still something they must be told. */}
             <p className={styles.subtitle}>
-              {info?.kind === 'group' && info.memberCount !== null && <>{info.memberCount} member{info.memberCount === 1 ? '' : 's'} ·</>}
-              <span className={live === 'live' ? styles.dotLive : styles.dot} />{liveLabels[live]}
+              {info?.kind === 'group' && info.memberCount !== null &&
+                <span>{info.memberCount} member{info.memberCount === 1 ? '' : 's'}{live === 'live' ? '' : ' ·'}</span>}
+              <FriendStatus username={peer?.username} kind={info?.kind} />
+              {live !== 'live' && <><span className={styles.dot} />{liveLabels[live]}</>}
             </p>
           </div>
           {canInvite && (
