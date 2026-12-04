@@ -12,6 +12,7 @@ import { getScreenTheme } from '../../lib/screen-themes';
 import { AppearanceProvider } from './appearance-preferences';
 import { ParticipationReminder } from './participation-reminder';
 import { GamePresencePublisher } from '../game-room/friend-presence';
+import { OnlinePresencePublisher } from '../presence/online-publisher';
 
 type SessionState = 'loading' | 'signed-in' | 'signed-out' | 'unavailable';
 const SessionContext = createContext<SessionState>('loading');
@@ -103,6 +104,8 @@ export function SocialShell({ children }: { children: React.ReactNode }) {
   return (
     <SessionContext.Provider value={session}>
       <GamePresencePublisher pathname={pathname} />
+      {/* SRS-214.1 (#1495): the same heartbeat for ordinary pages. Signed out, nothing beats at all. */}
+      {session === 'signed-in' ? <OnlinePresencePublisher pathname={pathname} /> : null}
       <AppearanceProvider enabled={!['/login', '/register', '/verify-email', '/forgot-password', '/reset-password'].some(path => pathname === path || pathname.startsWith(`${path}/`))}>
       {!standalone && pathname !== '/profile/decorate' && session === 'signed-in'
         ? <ThemedNavigationFrame community={community} pathname={pathname} position={position} onPositionChange={selected => void savePosition(selected)} saving={saving} preferenceError={preferenceError} onRetry={() => preferenceLoadFailed ? setPreferenceReload(value => value+1) : void savePosition(pendingPosition)}>{children}</ThemedNavigationFrame>
