@@ -127,8 +127,10 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .avatar { display: grid; place-items: center; flex-shrink: 0; width: 52px; height: 52px; border-radius: 50%; background: #c0ddcb; color: #28634e; }
 .title { margin: 0; color: #102c30; font-size: 20px; font-weight: 700; }
 .subtitle { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: #536963; font-size: 14px; }
-.dot, .dotLive { width: 8px; height: 8px; border-radius: 50%; background: #9fb3aa; }
-.dotLive { background: #39775e; }
+/* SRS-214.5 (#1516): a DM with a friend who has no visible status and a healthy connection leaves
+   this line with nothing in it, and an empty line should take no room. */
+.subtitle:empty { display: none; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #9fb3aa; }
 .messages { flex: 1; display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 24px; overflow-y: auto; list-style: none; }
 .emptyMessages { margin: auto; color: #536963; font-size: 15px; text-align: center; }
 .message { display: flex; flex-direction: column; align-items: flex-start; }
@@ -435,6 +437,6 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 :global(html[data-appearance='dark']) :is(.leaveGroup,.conversationDelete) { background:#482631; color:#fecaca; border-color:#915260; }
 :global(html[data-appearance='dark']) :is(.leaveGroup,.conversationDelete):hover:not(:disabled) { background:#60313f; }
 :global(html[data-appearance='dark']) :is(.replyCancel,.chosenPhotoRemove,.photoConfirmCancel):hover { background:#354961; }
-:global(html[data-appearance='dark']) :is(.unreadDot,.tabDot,.dotLive) { background:#9ee2bd; }
+:global(html[data-appearance='dark']) :is(.unreadDot,.tabDot) { background:#9ee2bd; }
 :global(html[data-appearance='dark']) .page :is(button,a,input):focus-visible { outline:3px solid #9ee2bd; outline-offset:3px; }
 
