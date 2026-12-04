@@ -7,7 +7,7 @@ import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 're
 import { useParams } from 'next/navigation';
 import { SessionNotice } from '../../../components/navigation/section-page';
 import { useNavigationSession } from '../../../components/navigation/social-shell';
-import { subscribeToChat, type ChatConversationEvent, type ChatDeletedEvent, type ChatLiveStatus, type ChatMessageEvent, type ChatReactionEvent } from '../../../lib/realtime-client';
+import { subscribeToChat, type ChatConversationEvent, type ChatDeletedEvent, type ChatLiveStatus, type ChatMessageEvent, type ChatReactionEvent, type ChatReadEvent } from '../../../lib/realtime-client';
 import { sortReactions, type ChatReaction } from '../../../lib/chat-reactions';
 import { CHAT_ACTIVITY_EVENT, ConversationListPanel } from '../conversation-list';
 import { FriendStatus } from '../../../components/presence/friend-status';
@@ -299,6 +299,17 @@ function Conversation() {
     }
   }
 
+  // SRS-211.10 (#1531): the other student has just read messages of ours, and we are still looking at the
+  // conversation. Before this the receipt only changed when the history was fetched again, so it took
+  // leaving and coming back. The server sends this to the sender alone, and never for a group.
+  function messagesRead(event: ChatReadEvent) {
+    if (event.conversation_id !== conversationId) return;
+    const read = new Set(event.message_ids);
+    // Only a flag flips. Nothing is added, removed or reordered, so a message being read cannot disturb
+    // what is on screen -- and a message we do not hold is simply not there to mark.
+    setMessages((current) => current.map((message) => (read.has(message.id) ? { ...message, read: true } : message)));
+  }
+
   // #319: keep only this conversation's messages; merging by ID stops the send reply and live event both showing.
   function addMessage(message: ChatMessageEvent) {
     // Any sent or received message (in any conversation) refreshes the list's order and previews (#457).
@@ -335,7 +346,7 @@ function Conversation() {
     setReactions((current) => ({ ...current, [update.message_id]: update.reactions }));
   }
 
-  useEffect(() => subscribeToChat(addMessage, liveStatus, renamed, invited, reacted, photoDeleted), [conversationId]);
+  useEffect(() => subscribeToChat(addMessage, liveStatus, renamed, invited, reacted, photoDeleted, messagesRead), [conversationId]);
 
 
   // Show the latest message: on open, after the student's own message, and for new messages while they
