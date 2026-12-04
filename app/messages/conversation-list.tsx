@@ -11,6 +11,7 @@ import { forgetInvitation } from '../../components/chat/message-notifications';
 import { FriendPicker } from './friend-picker';
 import { GroupInvitationList, type PendingInvitation } from './group-invitations';
 import styles from './messages.module.css';
+import { FriendStatus } from '../../components/presence/friend-status';
 
 export type ConversationSummary = {
   id: string;
@@ -217,6 +218,8 @@ export function ConversationListPanel() {
                     <span className={styles.itemName}>
                       <span className={styles.itemNameText}>{name}</span>
                       {conversation.former && <span className={styles.formerBadge}>{FORMER_MEMBER_BADGE}</span>}
+                      {/* SRS-214.2 / SRS-214.3: only a private row, and only when the server says so. */}
+                      <FriendStatus username={conversation.username} kind={conversation.kind} />
                     </span>
                     <span className={styles.itemLine}>
                       <span className={styles.itemPreview}>{preview}</span>

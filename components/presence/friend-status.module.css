@@ -1,0 +1,27 @@
+/* SRS-214.2 / SRS-214.3: the status beside a friend's name in Chat. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: 0 0 auto;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--chat-online, #2f9e68);
+  white-space: nowrap;
+  /* A long game name must not push the name out of a narrow row. */
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.playing { color: var(--chat-playing, #7c6bd6); }
+.dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+@media (max-width: 480px) {
+  .status { max-width: 7rem; font-size: 0.7rem; }
+}

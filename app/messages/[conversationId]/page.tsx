@@ -10,6 +10,7 @@ import { useNavigationSession } from '../../../components/navigation/social-shel
 import { subscribeToChat, type ChatConversationEvent, type ChatDeletedEvent, type ChatLiveStatus, type ChatMessageEvent, type ChatReactionEvent } from '../../../lib/realtime-client';
 import { sortReactions, type ChatReaction } from '../../../lib/chat-reactions';
 import { CHAT_ACTIVITY_EVENT, ConversationListPanel } from '../conversation-list';
+import { FriendStatus } from '../../../components/presence/friend-status';
 import { MessagePicker } from '../message-picker';
 import { GIF_LIBRARY_SEND_FAILED, libraryGifReference, type LibraryGif } from '../../../lib/chat-gif-library';
 import { GIF_LINK_SEND_FAILED } from '../../../lib/chat-gif-link';
@@ -808,7 +809,11 @@ function Conversation() {
                       )}
                       {info.role === 'owner' && <span className={styles.roleBadge}>Owner</span>}
                     </>
-                  : peer ? <Link href={`/students/${encodeURIComponent(peer.username)}`}>{peer.name}</Link> : 'Conversation'}
+                  : peer ? <>
+                      <Link href={`/students/${encodeURIComponent(peer.username)}`}>{peer.name}</Link>
+                      {/* SRS-214.2 / SRS-214.3: next to the friend, in the conversation they are in. */}
+                      <FriendStatus username={peer.username} kind={info?.kind} />
+                    </> : 'Conversation'}
               </h2>
             )}
             <p className={styles.subtitle}>
