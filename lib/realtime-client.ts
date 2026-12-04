@@ -1,4 +1,4 @@
-import { storedAccessToken } from './account/session';
+import { accessToken, storedAccessToken } from './account/session';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { ChatReaction } from './chat-reactions';
 
@@ -74,8 +74,57 @@ const listeners = new Set<ChatListener>();
 let shared: { userId: string; status: ChatLiveStatus; close: () => void } | null = null;
 let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
+// SRS-212.10 (#1538): the channel authenticates once, with whatever token existed when it opened, while
+// every ordinary request rolls onto refreshed ones through accessToken(). When that pinned token expires
+// the server drops the connection and nothing used to bring it back -- the student sat on "Live updates
+// paused" until they reloaded or left Chat entirely. These retries re-authenticate and resubscribe.
+//
+// Backoff, because a browser that is genuinely offline would otherwise spin: one second, doubling to
+// thirty, reset the moment a subscribe succeeds so a later single drop recovers quickly.
+const RETRY_FIRST_MS = 1000;
+const RETRY_MAX_MS = 30000;
+let retryIn = RETRY_FIRST_MS;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+function stopRetrying() {
+  clearTimeout(retryTimer);
+  retryTimer = undefined;
+  retryIn = RETRY_FIRST_MS;
+}
+
 function each(call: (listener: ChatListener) => void) {
   for (const listener of [...listeners]) call(listener);
+}
+
+// SRS-212.10: reopen a dropped channel with a CURRENT token. accessToken() renews when the stored one is
+// within a minute of expiring, which storedAccessToken() never does -- retrying with the stored token would
+// mean offering the server the very token it has already rejected.
+function retryLater(supabase: SupabaseClient, userId: string,
+                    state: { userId: string; status: ChatLiveStatus; close: () => void }) {
+  if (retryTimer || shared !== state) return;
+  const wait = retryIn;
+  retryIn = Math.min(retryIn * 2, RETRY_MAX_MS);
+  retryTimer = setTimeout(() => {
+    retryTimer = undefined;
+    // Superseded, or nobody is listening any more. A stale channel must never resurrect itself.
+    if (shared !== state || !listeners.size) return;
+    void (async () => {
+      let token: string | null = null;
+      try { token = await accessToken(); } catch { token = null; }
+      if (shared !== state || !listeners.size) return;
+      if (!token) {
+        // The session is genuinely gone. Say so and stop; retrying forever would be a lie.
+        stopRetrying();
+        state.status = 'signed-out';
+        each((l) => l.onStatus('signed-out'));
+        return;
+      }
+      state.close();
+      shared = null;
+      each((l) => l.onStatus('connecting'));
+      openChannel(supabase, token, userId);
+    })();
+  }, wait);
 }
 
 function openChannel(supabase: SupabaseClient, token: string, userId: string) {
@@ -95,7 +144,15 @@ function openChannel(supabase: SupabaseClient, token: string, userId: string) {
     channel.subscribe((status) => {
       // Status is SUBSCRIBED, or CLOSED / CHANNEL_ERROR / TIMED_OUT when live updates stop.
       if (shared !== state) return;
-      state.status = status === 'SUBSCRIBED' ? 'live' : 'offline';
+      if (status === 'SUBSCRIBED') {
+        stopRetrying();
+        state.status = 'live';
+      } else {
+        // SRS-212.10: the warning stays up while this is attempted. Reporting 'live' hopefully would be
+        // worse than the pause -- it would hide a stream that is not actually arriving.
+        state.status = 'offline';
+        retryLater(supabase, userId, state);
+      }
       each((l) => l.onStatus(state.status));
     });
   });
@@ -124,6 +181,8 @@ export function subscribeToChat(onMessage: (message: ChatMessageEvent) => void, 
     // The last listener left. Wait a moment, so moving between pages keeps the same channel open.
     closeTimer = setTimeout(() => {
       if (listeners.size || !shared) return;
+      // SRS-212.10: nobody is left to receive anything, so stop retrying too.
+      stopRetrying();
       shared.close();
       shared = null;
     }, 1000);
