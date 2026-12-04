@@ -11,7 +11,11 @@
 -- Nothing of hers is written here. Two things of hers are READ:
 --   * game_presence_preferences.visible -- one opt-in governs both, rather than a second confusing toggle;
 --   * game_presence_sessions           -- so a live game beats Online (SRS-214.3), decided on the server.
--- Confirm the shared preference with SS before this merges.
+-- The shared preference is NOT yet agreed with SS. This merged on 2026-12-04 (PR #1498) before she
+-- was asked, so her game_presence_preferences.visible row now has a second consumer she has not
+-- signed off. The reading is one-way and nothing of hers is written, but the decision is hers to
+-- confirm or refuse: if she wants them separate, Chat needs its own preference and this reads that
+-- instead. Raise it; do not treat this comment as agreement.
 --
 -- Rules, the same ones her function enforces:
 --   * nothing is recorded unless the student has visibility ON (default OFF);
