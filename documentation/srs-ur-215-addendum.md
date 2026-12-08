@@ -102,9 +102,18 @@ and leave nothing uploaded.
 > The system shall release the microphone when a recording ends, is discarded, or the student leaves the
 > conversation.
 
-**Partly built** by SRS-215.5, which releases on unmount and releases a stream that arrives after the
-recorder was closed. Discard and navigation remain. A microphone left open is the same class of trust
-failure as a camera left on, and less visible: many machines show no indicator at all.
+**Built** — GitHub #1555, merged. `lib/chat-voice.ts`, `app/messages/message-recorder.tsx`.
+
+A microphone left open is the same class of trust failure as a camera left on, and less visible: many
+machines show no indicator at all. All three paths release through one function, `releaseMicrophone`,
+which takes the recorder's handlers off before stopping it — a discard that left them attached would
+hand the composer the recording the student had just thrown away.
+
+Building it turned up a defect in SRS-215.5 rather than a gap in it. The effect that opens the microphone
+depended on `onRecorded`, which the composer passes inline, so every re-render of the conversation closed
+the microphone and opened it again; typing one character into the message box was enough. Mid-recording
+the late `onstop` then handed back a recording the student had never finished. The callbacks now live in
+a ref and that effect depends on nothing.
 
 ---
 
