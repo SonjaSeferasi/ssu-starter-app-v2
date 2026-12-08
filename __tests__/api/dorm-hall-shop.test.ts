@@ -140,3 +140,17 @@ describe('/api/dorm/shop', () => {
     expect((await response.json()).code).toBe('DORMSPACE_SHOP_UNAVAILABLE');
   });
 });
+
+it('credits successful hall entry for the viewer but not door lookup or failed entry',async()=>{
+ const oldBridge=bridge;
+ bridge=(name,args)=>name==='socialu_game_participation'?{data:{recorded:true},error:null}:oldBridge(name,args);
+ const headers={...auth,'x-socialu-participation-zone':'UTC'};
+ const opened=await hallGET(get('/api/dorm/hall',headers));
+ expect(opened.status).toBe(200);expect(opened.headers.get('X-SocialU-Participation-Recorded')).toBe('1');
+ expect(calls()).toContainEqual(['socialu_game_participation',{p_auth_id:'verified-student',p_activity:'dormspace',p_zone:'UTC'}]);
+ rpc.mockClear();await hallGET(get('/api/dorm/hall?floor=invalid',headers));expect(calls()).toHaveLength(0);
+ bridge=()=>({data:{location:null},error:null});rpc.mockClear();await hallGET(get('/api/dorm/hall?locate=dorm2',headers));
+ expect(calls().some(([name])=>name==='socialu_game_participation')).toBe(false);
+ bridge=()=>({data:null,error:{code:'42501'}});rpc.mockClear();expect((await hallGET(get('/api/dorm/hall',headers))).status).not.toBe(200);
+ expect(calls().some(([name])=>name==='socialu_game_participation')).toBe(false);
+});
