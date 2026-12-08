@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { createRequire } from 'node:module';
 import type { ReactNode } from 'react';
 const { renderToStaticMarkup } = createRequire(import.meta.url)('react-dom/server') as { renderToStaticMarkup(node: ReactNode): string };
-import { InvitationList, shownInvitations, type MyInvitation } from '../components/events/MyInvitations';
+import { InvitationList, attendingInvitations, awaitingInvitations, shownInvitations, type MyInvitation } from '../components/events/MyInvitations';
 import { RsvpInvitation } from '../components/events/RsvpInvitation';
 
 const future = new Date(Date.now() + 2 * 86400000).toISOString();
@@ -53,5 +53,32 @@ describe('Invitations: other students’ events with Accept and Decline', () => 
   it('says who posted an event the student was not invited to', () => {
     expect(renderToStaticMarkup(createElement(RsvpInvitation, { eventId: '42', host: 'host', rsvp: 'pending', onChange: () => {}, invited: false }))).toContain('@host posted this event.');
     expect(renderToStaticMarkup(createElement(RsvpInvitation, { eventId: '42', host: 'host', rsvp: 'pending', onChange: () => {} }))).toContain('@host invited you.');
+  });
+});
+
+describe('Invitations page: Attending lists every invitation the student accepted', () => {
+  const list = [
+    invitation('1', 'Halloween Parade', 'attending'),
+    invitation('2', 'Bonfire', 'attending', { invited: true }),
+    invitation('3', 'Study Group', 'pending'),
+    invitation('4', 'Movie Night', 'not_attending'),
+    invitation('5', 'Picnic', 'attending', { status: 'cancelled' }),
+  ];
+
+  it('puts accepted events, host invitations or not, under Attending and the rest under Awaiting your reply', () => {
+    expect(attendingInvitations(list).map((i) => i.title)).toEqual(['Halloween Parade', 'Bonfire']);
+    // A cancelled event isn't one they will attend; it stays with the others, and declined ones are gone.
+    expect(awaitingInvitations(list).map((i) => i.title)).toEqual(['Study Group', 'Picnic']);
+  });
+
+  it('makes every accepted event a link to its event page', () => {
+    const html = render(attendingInvitations(list));
+    expect(html).toContain('href="/events/1"');
+    expect(html).toContain('href="/events/2"');
+    expect(html.match(/✓ Accepted/g)).toHaveLength(2);
+  });
+
+  it('explains an empty Attending list', () => {
+    expect(render([], { emptyText: 'You haven’t accepted any yet.' })).toContain('You haven’t accepted any yet.');
   });
 });

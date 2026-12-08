@@ -22,6 +22,12 @@ export type InvitationAnswer = 'attending' | 'not_attending';
 // Declined ones leave the list (the event itself stays on Events and the Campus Feed).
 export const shownInvitations = (invitations: MyInvitation[]) => invitations.filter((invitation) => invitation.rsvp !== 'not_attending');
 
+// The invitations the student accepted and is going to: kept together at the top of the Invitations page.
+// A cancelled event isn't one they will attend, so it stays with the others, showing the host's notice.
+export const isAttending = (invitation: MyInvitation) => invitation.rsvp === 'attending' && invitation.status !== 'cancelled';
+export const attendingInvitations = (invitations: MyInvitation[]) => invitations.filter(isAttending);
+export const awaitingInvitations = (invitations: MyInvitation[]) => shownInvitations(invitations).filter((invitation) => !isAttending(invitation));
+
 const canAnswer = (invitation: MyInvitation) => invitation.status !== 'cancelled' && Date.parse(invitation.starts_at) > Date.now();
 
 // Accept (attending) or decline (not_attending) as the signed-in student; returns the saved answer.
@@ -71,8 +77,9 @@ export function useMyInvitations() {
 
 type ListClasses = { list: string; item: string; title: string; meta: string; empty: string; cancelled?: string; actions?: string; accept?: string; decline?: string; accepted?: string };
 
-export function InvitationList({ invitations, classNames, onRespond, limit }: {
+export function InvitationList({ invitations, classNames, onRespond, limit, emptyText = 'No event invitations right now.' }: {
   invitations: MyInvitation[] | null;
+  emptyText?: string;
   classNames: ListClasses;
   onRespond?: (eventId: string, response: InvitationAnswer) => Promise<void> | void;
   limit?: number;
@@ -80,7 +87,7 @@ export function InvitationList({ invitations, classNames, onRespond, limit }: {
   const [busy, setBusy] = useState<string | null>(null);
   if (invitations === null) return <p className={classNames.empty}>Loading invitations…</p>;
   const shown = shownInvitations(invitations);
-  if (shown.length === 0) return <p className={classNames.empty}>No event invitations right now.</p>;
+  if (shown.length === 0) return <p className={classNames.empty}>{emptyText}</p>;
 
   async function answer(eventId: string, response: InvitationAnswer) {
     if (!onRespond) return;

@@ -298,3 +298,9 @@ textarea.input { resize: none; }
 :global(html[data-appearance='dark']) :is(.tabs,.week li) { border-color:#53657b; }
 :global(html[data-appearance='dark']) :is(.layout,.formCard,.panel) :is(button,a,input,textarea,select):focus-visible { outline:3px solid #9ee2bd; outline-offset:3px; }
 
+
+/* Invitations page: Attending (accepted) and Awaiting your reply sections. */
+.invitationSection { margin-top: 28px; }
+.invitationSection .invitationPage { margin-top: 12px; }
+.invitationCount { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; margin-left: 10px; padding: 0 8px; border-radius: 999px; background: #dcebe1; color: #1f6b4f; font-size: 14px; font-weight: 800; letter-spacing: 0; vertical-align: middle; }
+:global(html[data-appearance='dark']) .invitationCount { background:#294739; color:#c6f6dc; }
