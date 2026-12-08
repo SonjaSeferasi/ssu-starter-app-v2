@@ -5,6 +5,7 @@ node_modules
 .env.local
 .env.rls.local
 .env
+.env.rls-practice.local
 coverage
 /test-results/logout/
 *.tsbuildinfo
