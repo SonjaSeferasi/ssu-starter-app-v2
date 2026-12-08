@@ -66,3 +66,14 @@ Existing checkouts and synced reference files were not edited. The local source 
 - Production still lacks `socialu_points_history` and the milestone trigger. No hosted mutation has been made during this preflight.
 - The Vercel production project is `socialu` (`prj_ucWzXbCq63TU2iY1ee4K6MB70BOZ`) in `social-u-449ecc53`, Node 24. Its current READY deployment still points at `85a0097`, so a redeploy of that existing deployment would not publish this branch.
 - Clean dependency installation remains blocked locally by DNS; the shared installed Next.js version differs from the lockfile. Require a remote build of the published completion commit before production release.
+
+## Hosted rollout result — 8 December 2026
+
+- Published all 23 implementation files through the signed-in GitHub UI. Verified every published blob hash against the local source. PR: https://github.com/SonjaSeferasi/ssu-starter-app-v2/pull/1590 (draft; no merge).
+- Preview deployment `dpl_BRcDPf8NnHoyPzzLn66a2eRSj6vA`, commit `1cd8e19098c81a140c476d50948a8d921192e539`, is READY: https://socialu-1w0iexs30-social-u-449ecc53.vercel.app/game-room/points . Vercel ran `npm ci`, Next.js 16.4.6 compilation, TypeScript checks and static generation successfully. Build log reports 58 seconds for `vercel build`; total clone/build/deploy duration was approximately 84 seconds.
+- Rehearsed the exact migration in production inside BEGIN/ROLLBACK. Rate checks, service-only permissions and two-account history calls passed. Verified the transaction rolled back before applying.
+- Applied the exact migration to production `sfrpokisjlwgknxlzllu`. The platform initially generated history version `20261208170432`; after verifying the stored SQL MD5 exactly matched the repository migration (`59740b94fe8fb0245691032b29f8a27d`), corrected only that metadata row to repository version `20261208000000`. No migration SQL was replayed.
+- Post-apply: history exists; anon and authenticated EXECUTE are false; service_role EXECUTE is true; milestone trigger is enabled; current rates are 7→50, 14→100, 30→250. Ledger remains 15 entries totaling 180 points, with zero historical milestone transactions. The security-advisor check has no new findings compared with the pre-apply baseline.
+- An additional live account-history verification was blocked by automatic approval review because it could expose other users' points data. It was not retried or bypassed.
+- The preview browser reaches Vercel's login screen. Signed-in interactive desktop/mobile/keyboard/account-switch checks remain pending. The production application was not redeployed or promoted; it still serves the prior deployment. Keep the PR draft until this gate is satisfied.
+- Documentation committed after the preview does not change application source. Preview validation refers to the exact implementation commit above. Hosted voice and full NFR acceptance remain open.
