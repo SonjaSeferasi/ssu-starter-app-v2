@@ -19,12 +19,13 @@ describe('UR-600 navigation', () => {
     expect(html).not.toContain("Search isn&#x27;t built yet");
     expect(html.match(/<input\b[^>]*type="search"[^>]*>/)?.[0]).not.toContain('disabled');
   });
-  it('renders four live, clickable destinations with one combined Events and Trending link', () => {
+  it('renders five live, clickable destinations, Invitations between Game Room and Events', () => {
     const html = renderToStaticMarkup(createElement(SocialNavigation, { pathname: '/game-room' }));
     const destinations = html.match(/<ul\b[^>]*>[\s\S]*?<\/ul>/)?.[0] ?? '';
     const links = [...destinations.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)]
       .map(([, href, body]) => ({ href, text: body.replace(/<[^>]+>/g, '') }));
-    expect(links.map((l) => l.href)).toEqual(['/', '/messages', '/game-room', '/events']);
+    expect(links.map((l) => l.href)).toEqual(['/', '/messages', '/game-room', '/events/invitations', '/events']);
+    expect(links[3].text).toContain('Invitations');
     expect(links[0].text).toBe('Campus Feed');
   });
 
@@ -47,13 +48,24 @@ describe('UR-600 navigation', () => {
     }
   });
 
-  it('renders not-yet-built destinations as disabled, non-navigable placeholders', () => {
+  it('links Invitations, between Game Room and Events, to the Invitations page', () => {
     const html = renderToStaticMarkup(createElement(SocialNavigation, { pathname: '/game-room' }));
-    const disabledText = [...html.matchAll(/<span\b[^>]*aria-disabled="true"[^>]*>(.*?)<\/span>/g)]
-      .map(([, body]) => body.replace(/<[^>]+>/g, ''));
-    expect(disabledText.join(' ')).toContain('Invitations');
+    expect(html).toMatch(/<a\b[^>]*href="\/events\/invitations"[^>]*>[\s\S]*?Invitations[\s\S]*?<\/a>/);
+    const destinations = html.match(/<ul\b[^>]*>[\s\S]*?<\/ul>/)?.[0] ?? '';
+    expect(destinations).not.toContain('aria-disabled="true"');
     expect(html).not.toContain('Study Hub');
     expect(html).not.toMatch(/<a\b[^>]*href="#"/);
+  });
+
+  it('selects Invitations, not Events, on the Invitations page; Events stays selected on its other pages', () => {
+    const selected = (pathname: string) => renderToStaticMarkup(createElement(SocialNavigation, { pathname }))
+      .match(/<a\b[^>]*aria-current="page"[^>]*>/g) ?? [];
+    expect(selected('/events/invitations')).toHaveLength(1);
+    expect(selected('/events/invitations')[0]).toContain('href="/events/invitations"');
+    for (const pathname of ['/events', '/events/create', '/events/42']) {
+      expect(selected(pathname)).toHaveLength(1);
+      expect(selected(pathname)[0]).toContain('href="/events"');
+    }
   });
 
   // Snipe is a group-chat game, so it never appears as a navbar destination.

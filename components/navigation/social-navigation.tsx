@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Palette } from 'lucide-react';
-import { isCurrentDestination, navigationDestinations } from '../../lib/navigation';
+import { currentDestination, isCurrentDestination, navigationDestinations } from '../../lib/navigation';
 import styles from './social-shell.module.css';
 import type { NavigationPosition } from '../../lib/game-room';
 import { accessToken } from '../../lib/account/session';
@@ -36,6 +36,7 @@ type PlacementProps = { position?: NavigationPosition; onPositionChange?: (posit
 export function SocialNavigation({ pathname, position = 'side', onPositionChange, saving, preferenceError, onRetry }: { pathname: string } & PlacementProps) {
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const createDialog = useRef<HTMLDialogElement>(null);
+  const selected = currentDestination(pathname);
   return (
     <nav className={styles.navigation} aria-label="Main navigation">
       <ul className={styles.destinationList}>
@@ -46,7 +47,7 @@ export function SocialNavigation({ pathname, position = 'side', onPositionChange
                 <NavigationIcon name={icon} /><span>{label}</span><span className={styles.soonTag}>Soon</span>
               </span>
             ) : (
-              <Link href={href} className={styles.destination} aria-current={isCurrentDestination(pathname, href) ? 'page' : undefined}>
+              <Link href={href} className={styles.destination} aria-current={href === selected ? 'page' : undefined}>
                 {/* SRS-603.1: unread private/group messages, excluding invitations. */}
                 {icon === 'messages' ? <MessageCountIcon unreadMessagesOnly><NavigationIcon name={icon} /></MessageCountIcon> : <NavigationIcon name={icon} />}<span>{label}</span>
                 {tag === 'soon' ? <span className={styles.soonTag}>Soon</span> : null}
