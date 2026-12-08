@@ -58,3 +58,54 @@ export function microphoneError(error: unknown): string {
   }
   return 'The microphone could not start. Close the recorder and type your message instead.';
 }
+
+// SRS-215.8 (#1555): giving the microphone back.
+//
+// Three paths end a recording -- it finishes, it is discarded, or the student leaves the conversation --
+// and the microphone has to be released on all three. Before this they were released in four different
+// places that did not agree, which is four chances for the next edit to miss one. This is now the only
+// code that releases it, so there is one thing to read and one thing to get right.
+//
+// Typed structurally rather than against MediaRecorder and MediaStream: vitest runs environment 'node',
+// where neither exists, and a release nobody can test is a release nobody can trust.
+export type StoppableTrack = { stop(): void };
+export type StoppableStream = { getTracks(): StoppableTrack[] };
+export type StoppableRecorder = { state: string; stop(): void; ondataavailable: unknown; onstop: unknown };
+
+export function releaseMicrophone(
+  recorder: StoppableRecorder | null | undefined,
+  stream: StoppableStream | null | undefined,
+  { handBack = false }: { handBack?: boolean } = {},
+): { recorderStopped: boolean; tracksStopped: number } {
+  let recorderStopped = false;
+  if (recorder) {
+    // Detach before stopping. stop() fires onstop asynchronously, so a discard that stopped the recorder
+    // with its handlers still attached would hand the composer the recording the student just threw away.
+    // handBack is the one path that wants them kept: the recording finished, and the file is the point.
+    if (!handBack) {
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+    }
+    // stop() on a recorder that is already inactive throws. Asking first costs nothing and makes this
+    // safe to call twice, which matters because unmount runs after the Close button has already run.
+    if (recorder.state !== 'inactive') {
+      try {
+        recorder.stop();
+        recorderStopped = true;
+      } catch {
+        // Whatever the recorder is doing, the tracks below still have to be stopped.
+      }
+    }
+  }
+  // Last, and reached however the recorder behaved. This is the part with a light on it.
+  let tracksStopped = 0;
+  for (const track of stream?.getTracks() ?? []) {
+    try {
+      track.stop();
+      tracksStopped += 1;
+    } catch {
+      // One track refusing to stop must not strand the others.
+    }
+  }
+  return { recorderStopped, tracksStopped };
+}
