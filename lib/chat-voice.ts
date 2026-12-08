@@ -109,3 +109,50 @@ export function releaseMicrophone(
   }
   return { recorderStopped, tracksStopped };
 }
+
+// SRS-215.2 (#1549): two limits, and they fail differently. A recording that runs too long is refused
+// before it is ever uploaded -- the recorder simply stops. A recording that is too large can only be
+// known after encoding, when there is nothing left to do but say so. The student is told which.
+//
+// The ceiling is not ours to choose: SRS-215.1 seeded max_bytes = 10000000 into three upload_policies
+// rows, and a second number written here would be free to drift away from the first. The test asserts
+// this one against that migration rather than against itself.
+export const VOICE_MAX_BYTES = 10_000_000;
+export const VOICE_MAX_MB = Math.round(VOICE_MAX_BYTES / 1_000_000);
+
+// Two minutes. Evidence rather than taste: SRS-215.5's recording came back at 73 KB for a few seconds,
+// which puts Chrome's default WebM/Opus somewhere near 16 KB a second -- so the 10 MB ceiling is roughly
+// ten minutes of audio, and a two-minute recording lands near 2 MB. The duration is therefore the limit
+// a student actually meets, and the size check below is the backstop for a browser that encodes heavier.
+export const VOICE_MAX_SECONDS = 120;
+
+// m:ss, and minutes keep counting past 59 rather than rolling over -- a clock that reads 0:03 after an
+// hour would be worse than no clock. Floors, because a timer that rounds up shows 0:01 before a second
+// has passed.
+export function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+export const VOICE_MAX_LABEL = formatElapsed(VOICE_MAX_SECONDS * 1000);
+
+export function reachedDurationLimit(ms: number, maxSeconds: number = VOICE_MAX_SECONDS): boolean {
+  return ms >= maxSeconds * 1000;
+}
+
+// Strictly greater: a recording of exactly max_bytes is what the policy row permits, and refusing it
+// here would refuse something the database would have accepted.
+export function oversized(bytes: number, maxBytes: number = VOICE_MAX_BYTES): boolean {
+  return bytes > maxBytes;
+}
+
+export type VoiceLimit = 'duration' | 'size';
+
+// Which limit, and what can still be done about it. Naming the limit is the difference between a student
+// shortening the message and a student guessing.
+export function limitMessage(limit: VoiceLimit): string {
+  if (limit === 'duration') {
+    return `Recording stopped at the ${VOICE_MAX_LABEL} limit. Keep it, or close and record a shorter one.`;
+  }
+  return `That recording is too large to send (${VOICE_MAX_MB} MB limit). Record a shorter one, or ${VOICE_FALLBACK}.`;
+}

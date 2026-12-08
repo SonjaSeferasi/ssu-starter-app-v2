@@ -225,6 +225,9 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .recordingNow { display: flex; align-items: center; gap: 8px; margin: 0; color: #8a2f2f; font-size: 15px; font-weight: 600; }
 /* The dot is decoration; the word "Recording" beside it is what a screen reader announces. */
 .recordingDot { width: 10px; height: 10px; border-radius: 50%; background: #c0392b; }
+/* SRS-215.2 (#1549): the elapsed time beside "Recording". Tabular figures so the number does not
+   jitter as the seconds change width. */
+.recordingTime { margin-left: 2px; color: #536963; font-weight: 500; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: no-preference) { .recordingDot { animation: recordingPulse 1.4s ease-in-out infinite; } }
 @keyframes recordingPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
 .voiceReady { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: #536963; font-size: 14px; }

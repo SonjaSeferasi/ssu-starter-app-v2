@@ -141,9 +141,15 @@ const discard = block('function discard()');
 describe('SRS-215.8 where the recorder releases from', () => {
   it('opens the microphone from an effect that depends on nothing', () => {
     // With [onRecorded] here, and the composer passing it inline, typing one character into the
-    // message box tore the recorder down and opened the microphone again.
+    // message box tore the recorder down and opened the microphone again. SRS-215.2 later added a
+    // second effect for the timer, so this names the guarantee rather than counting the effects:
+    // the FIRST list -- the microphone's -- is empty, and no list anywhere holds a callback prop.
     const lists = [...source.matchAll(/\}, \[([^\]]*)\]\);/g)].map((match) => match[1]);
-    expect(lists, 'exactly one effect may have a dependency list, and it must be empty').toEqual(['']);
+    expect(lists.length, 'the microphone effect was not found').toBeGreaterThan(0);
+    expect(lists[0], 'the effect that opens the microphone must depend on nothing').toBe('');
+    for (const list of lists) {
+      expect(list, 'no effect may depend on a callback the composer passes inline').not.toMatch(/onRecorded|onClose/);
+    }
   });
 
   it('reaches the callbacks through a ref rather than through the props', () => {
