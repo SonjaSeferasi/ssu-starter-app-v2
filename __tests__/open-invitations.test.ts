@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { createRequire } from 'node:module';
 import type { ReactNode } from 'react';
 const { renderToStaticMarkup } = createRequire(import.meta.url)('react-dom/server') as { renderToStaticMarkup(node: ReactNode): string };
-import { InvitationList, attendingInvitations, awaitingInvitations, goingEventIds, shownInvitations, upcomingInvitations, type MyInvitation } from '../components/events/MyInvitations';
+import { InvitationList, attendingInvitations, awaitingInvitations, goingEventIds, invitationSections, shownInvitations, upcomingInvitations, type MyInvitation } from '../components/events/MyInvitations';
 import { RsvpInvitation } from '../components/events/RsvpInvitation';
 
 const future = new Date(Date.now() + 2 * 86400000).toISOString();
@@ -115,5 +115,36 @@ describe('Invitations page: “I’m going” counts as Attending', () => {
     expect(html).toContain('You’re going');
     expect(html).not.toContain('>Accept<');
     expect(html).toContain('href="/events/1"');
+  });
+});
+
+describe('Invitations page: Event Invitations, Invitations (sent to me) and Attending', () => {
+  const past = '2020-01-01T10:00:00Z';
+  const invitations = [
+    invitation('1', 'Halloween Parade', 'pending'),                  // someone else's event, undecided
+    invitation('2', 'Bonfire', 'pending', { invited: true }),         // a host sent it, undecided
+    invitation('3', 'Study Group', 'attending'),                      // accepted
+    invitation('4', 'Movie Night', 'not_attending', { invited: true }), // declined
+    invitation('5', 'Karaoke', 'pending'),                            // tapped "I'm going" on the event
+    invitation('6', 'Old Party', 'pending', { invited: true, starts_at: past }),
+  ];
+  const events = [
+    { event_id: '5', title: 'Karaoke', location: 'Union', starts_at: future, going_by_me: true },
+    { event_id: '9', title: 'My Own Game Night', location: 'Dorm', starts_at: future, creator_username: 'me', going_by_me: true, status: 'active' as const },
+    { event_id: '10', title: 'Went Last Year', location: 'Quad', starts_at: past, going_by_me: true },
+  ];
+
+  it('sorts upcoming events into the three lists', () => {
+    const { open, sent, attending } = invitationSections(invitations, events);
+    expect(open.map((i) => i.title)).toEqual(['Halloween Parade']);
+    expect(sent.map((i) => i.title)).toEqual(['Bonfire']);
+    expect(attending.map((i) => i.title).sort()).toEqual(['Karaoke', 'My Own Game Night', 'Study Group']);
+  });
+
+  it('lists the student’s own event they are going to, linked, with nothing to accept or decline', () => {
+    const own = invitationSections(invitations, events).attending.filter((i) => i.event_id === '9');
+    const html = render(own, { going: new Set(['9']) });
+    expect(html).toContain('href="/events/9"');
+    expect(html).not.toContain('>Decline<');
   });
 });

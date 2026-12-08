@@ -6,7 +6,7 @@ import shellStyles from '../../../components/navigation/social-shell.module.css'
 import styles from '../events.module.css';
 import { useNavigationSession } from '../../../components/navigation/social-shell';
 import { SessionNotice } from '../../../components/navigation/section-page';
-import { InvitationList, attendingInvitations, awaitingInvitations, upcomingInvitations, useGoingEventIds, useInvitations } from '../../../components/events/MyInvitations';
+import { InvitationList, goingEventIds, invitationSections, useCampusEvents, useInvitations } from '../../../components/events/MyInvitations';
 
 const listClasses = {
   list: styles.invitationPage, item: styles.invitationPageItem, title: styles.invitationPageTitle,
@@ -14,19 +14,20 @@ const listClasses = {
   actions: styles.inviteActions, accept: styles.inviteAccept, decline: styles.inviteDecline, accepted: styles.inviteAccepted,
 };
 
-// Invitations (main navigation): every upcoming event the student is invited to -- the ones a host invited them to,
-// plus every upcoming event other students posted at the school. Events that have already started are left out.
-// The ones they haven't answered yet come first, under Invitations; the ones they accepted, or clicked "I'm going"
-// on, are under Attending below. Every card opens its event. Decline removes it from Invitations (the event stays on Events and the Campus Feed).
+// Invitations (main navigation), upcoming events only, in three lists:
+//   Event Invitations  other students' events the student hasn't said "I'm going" to yet
+//   Invitations        events a host sent them, not decided yet
+//   Attending          events they said "I'm going" to, or accepted
+// Every card opens its event; Decline removes it (the event stays on Events and the Campus Feed).
 export default function InvitationsPage() {
   const session = useNavigationSession();
   const { invitations, respond, error } = useInvitations();
-  const going = useGoingEventIds();
+  const events = useCampusEvents();
   if (session !== 'signed-in') return <SessionNotice state={session} />;
 
-  const upcoming = invitations && upcomingInvitations(invitations);
-  const attending = upcoming && attendingInvitations(upcoming, going);
-  const awaiting = upcoming && awaitingInvitations(upcoming, going);
+  const sections = invitations && events ? invitationSections(invitations, events) : null;
+  const going = goingEventIds(events ?? []);
+  const count = (list: unknown[] | undefined) => list ? <span className={styles.invitationCount}>{list.length}</span> : null;
 
   return (
     <main className={shellStyles.page}>
@@ -34,24 +35,27 @@ export default function InvitationsPage() {
         <ArrowLeft aria-hidden="true" size={16} />
         Back to Events &amp; Trending
       </Link>
-      <h1 className={styles.title}>Event Invitations</h1>
-      <p className={styles.subtitle}>Upcoming events you’re invited to. Click any event to open it. Accept it, or tap “I’m going” on the event, to move it to Attending; decline to remove it.</p>
       {error ? <p role="alert" className={styles.alert}>{error}</p> : null}
 
-      <section className={styles.invitationSection} aria-labelledby="awaiting-heading">
-        <h2 id="awaiting-heading" className={styles.sectionTitle}>
-          Invitations{awaiting ? <span className={styles.invitationCount}>{awaiting.length}</span> : null}
-        </h2>
-        <InvitationList invitations={awaiting} onRespond={respond} classNames={listClasses} going={going}
-          emptyText="No upcoming invitations waiting for an answer right now." />
+      <section aria-labelledby="open-heading">
+        <h1 id="open-heading" className={styles.title}>Event Invitations{count(sections?.open)}</h1>
+        <p className={styles.subtitle}>Upcoming events you haven’t said you’re going to yet. Click one to open it and tap “I’m going”, or accept it here.</p>
+        <InvitationList invitations={sections?.open ?? null} onRespond={respond} classNames={listClasses} going={going}
+          emptyText="You’re going to every upcoming event. New ones will show up here." />
+      </section>
+
+      <section className={styles.invitationSection} aria-labelledby="sent-heading">
+        <h2 id="sent-heading" className={styles.sectionTitle}>Invitations{count(sections?.sent)}</h2>
+        <p className={styles.subtitle}>Events a host sent you an invitation to.</p>
+        <InvitationList invitations={sections?.sent ?? null} onRespond={respond} classNames={listClasses} going={going}
+          emptyText="No one has sent you an invitation to an upcoming event yet." />
       </section>
 
       <section className={styles.invitationSection} aria-labelledby="attending-heading">
-        <h2 id="attending-heading" className={styles.sectionTitle}>
-          Attending{attending ? <span className={styles.invitationCount}>{attending.length}</span> : null}
-        </h2>
-        <InvitationList invitations={attending} onRespond={respond} classNames={listClasses} going={going}
-          emptyText="You haven't accepted any invitations yet. Accept one above, or tap “I’m going” on an event, and it will show up here." />
+        <h2 id="attending-heading" className={styles.sectionTitle}>Attending{count(sections?.attending)}</h2>
+        <p className={styles.subtitle}>Events you said you’re going to.</p>
+        <InvitationList invitations={sections?.attending ?? null} onRespond={respond} classNames={listClasses} going={going}
+          emptyText="Not going to anything yet. Tap “I’m going” on an event and it will show up here." />
       </section>
     </main>
   );

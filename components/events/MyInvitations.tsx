@@ -14,6 +14,8 @@ export type MyInvitation = {
   status?: 'active' | 'cancelled'; cancelled_at?: string | null; cancellation_note?: string | null;
   // True when the host invited the student; false for any other event posted at their school.
   invited?: boolean;
+  // False for an event listed only because the student is going to it (their own event): nothing to accept.
+  answerable?: boolean;
 };
 
 export type InvitationAnswer = 'attending' | 'not_attending';
@@ -39,25 +41,60 @@ export function goingEventIds(events: { event_id: string; going_by_me?: boolean 
   return new Set(events.filter((event) => event.going_by_me).map((event) => String(event.event_id)));
 }
 
-export function useGoingEventIds() {
-  const [going, setGoing] = useState<GoingIds>(NONE);
+export type ListedEvent = {
+  event_id: string; title: string; location: string; starts_at: string; creator_username?: string;
+  status?: 'active' | 'cancelled'; going_by_me?: boolean;
+};
+
+// Every event at the student's school with their "I'm going" choice (GET /api/events); null while loading.
+export function useCampusEvents() {
+  const [events, setEvents] = useState<ListedEvent[] | null>(null);
   useEffect(() => {
     const token = storedAccessToken();
-    if (!token) return;
+    if (!token) { setEvents([]); return; }
     const controller = new AbortController();
     fetch('/api/events', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal })
-      .then(async (response) => { if (response.ok) setGoing(goingEventIds((await response.json()).events ?? [])); })
-      .catch(() => {});
+      .then(async (response) => setEvents(response.ok ? (await response.json()).events ?? [] : []))
+      .catch((err) => { if (err.name !== 'AbortError') setEvents([]); });
     return () => controller.abort();
   }, []);
-  return going;
+  return events;
+}
+
+// The three lists on the Invitations page, all upcoming only:
+//   open       other students' events the student hasn't said "I'm going" to (or accepted) yet
+//   sent       events a host invited them to, not decided yet
+//   attending  every event they said "I'm going" to, plus invitations they accepted
+// Declined ones are left out of all three; a cancelled event is never one they'll attend.
+export function invitationSections(invitations: MyInvitation[], events: ListedEvent[], now = Date.now()) {
+  const upcoming = (startsAt: string) => Date.parse(startsAt) > now;
+  const going = goingEventIds(events);
+  const answered = shownInvitations(invitations).filter((invitation) => upcoming(invitation.starts_at));
+  const known = new Map(invitations.map((invitation) => [invitation.event_id, invitation]));
+
+  const attending: MyInvitation[] = answered.filter((invitation) => isAttending(invitation, going));
+  for (const event of events) {
+    const id = String(event.event_id);
+    if (!event.going_by_me || event.status === 'cancelled' || !upcoming(event.starts_at) || known.has(id)) continue;
+    // Not in their invitations, so it is their own event: listed, with nothing to accept or decline.
+    attending.push({ event_id: id, title: event.title, location: event.location, starts_at: event.starts_at,
+      creator_username: event.creator_username ?? '', rsvp: 'pending', status: 'active', answerable: false });
+  }
+  attending.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+
+  const undecided = answered.filter((invitation) => !isAttending(invitation, going));
+  return {
+    open: undecided.filter((invitation) => !invitation.invited),
+    sent: undecided.filter((invitation) => invitation.invited),
+    attending,
+  };
 }
 
 // The Invitations page lists only events that haven't started yet.
 export const upcomingInvitations = (invitations: MyInvitation[], now = Date.now()) =>
   invitations.filter((invitation) => Date.parse(invitation.starts_at) > now);
 
-const canAnswer = (invitation: MyInvitation) => invitation.status !== 'cancelled' && Date.parse(invitation.starts_at) > Date.now();
+const canAnswer = (invitation: MyInvitation) => invitation.answerable !== false && invitation.status !== 'cancelled' && Date.parse(invitation.starts_at) > Date.now();
 
 // Accept (attending) or decline (not_attending) as the signed-in student; returns the saved answer.
 export async function answerInvitation(eventId: string, response: InvitationAnswer): Promise<InvitationAnswer> {
