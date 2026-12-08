@@ -22,11 +22,36 @@ export type InvitationAnswer = 'attending' | 'not_attending';
 // Declined ones leave the list (the event itself stays on Events and the Campus Feed).
 export const shownInvitations = (invitations: MyInvitation[]) => invitations.filter((invitation) => invitation.rsvp !== 'not_attending');
 
-// The invitations the student accepted and is going to: kept together at the top of the Invitations page.
-// A cancelled event isn't one they will attend, so it stays with the others, showing the host's notice.
-export const isAttending = (invitation: MyInvitation) => invitation.rsvp === 'attending' && invitation.status !== 'cancelled';
-export const attendingInvitations = (invitations: MyInvitation[]) => invitations.filter(isAttending);
-export const awaitingInvitations = (invitations: MyInvitation[]) => shownInvitations(invitations).filter((invitation) => !isAttending(invitation));
+// Attending: the invitations the student accepted, or whose event they clicked "I'm going" on (event_attendees,
+// reported as going_by_me by the event list). A cancelled event isn't one they will attend, so it stays with the
+// undecided ones, showing the host's notice.
+type GoingIds = ReadonlySet<string>;
+const NONE: GoingIds = new Set();
+export const isAttending = (invitation: MyInvitation, going: GoingIds = NONE) =>
+  invitation.status !== 'cancelled' && (invitation.rsvp === 'attending' || going.has(invitation.event_id));
+export const attendingInvitations = (invitations: MyInvitation[], going: GoingIds = NONE) =>
+  shownInvitations(invitations).filter((invitation) => isAttending(invitation, going));
+export const awaitingInvitations = (invitations: MyInvitation[], going: GoingIds = NONE) =>
+  shownInvitations(invitations).filter((invitation) => !isAttending(invitation, going));
+
+// The ids of the events the signed-in student said "I'm going" to, from the event list (going_by_me).
+export function goingEventIds(events: { event_id: string; going_by_me?: boolean }[]): GoingIds {
+  return new Set(events.filter((event) => event.going_by_me).map((event) => String(event.event_id)));
+}
+
+export function useGoingEventIds() {
+  const [going, setGoing] = useState<GoingIds>(NONE);
+  useEffect(() => {
+    const token = storedAccessToken();
+    if (!token) return;
+    const controller = new AbortController();
+    fetch('/api/events', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal })
+      .then(async (response) => { if (response.ok) setGoing(goingEventIds((await response.json()).events ?? [])); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+  return going;
+}
 
 // The Invitations page lists only events that haven't started yet.
 export const upcomingInvitations = (invitations: MyInvitation[], now = Date.now()) =>
@@ -81,8 +106,9 @@ export function useMyInvitations() {
 
 type ListClasses = { list: string; item: string; title: string; meta: string; empty: string; cancelled?: string; actions?: string; accept?: string; decline?: string; accepted?: string };
 
-export function InvitationList({ invitations, classNames, onRespond, limit, emptyText = 'No event invitations right now.' }: {
+export function InvitationList({ invitations, classNames, onRespond, limit, going = NONE, emptyText = 'No event invitations right now.' }: {
   invitations: MyInvitation[] | null;
+  going?: GoingIds;
   emptyText?: string;
   classNames: ListClasses;
   onRespond?: (eventId: string, response: InvitationAnswer) => Promise<void> | void;
@@ -109,7 +135,7 @@ export function InvitationList({ invitations, classNames, onRespond, limit, empt
               {invitation.title}
             </span>
             <span className={classNames.meta}>{formatWhen(invitation.starts_at)} · from @{invitation.creator_username}</span>
-            {invitation.status === 'cancelled' ? null : <span className={classNames.meta}>{RSVP_LABEL[invitation.rsvp] ?? RSVP_LABEL.pending}</span>}
+            {invitation.status === 'cancelled' ? null : <span className={classNames.meta}>{invitation.rsvp === 'pending' && going.has(invitation.event_id) ? 'You’re going' : RSVP_LABEL[invitation.rsvp] ?? RSVP_LABEL.pending}</span>}
             {invitation.status === 'cancelled' ? (
               <span className={classNames.meta}>{invitation.cancellation_note ? `Cancelled by the host: “${invitation.cancellation_note}”` : 'The host cancelled this event.'}</span>
             ) : null}
@@ -118,6 +144,8 @@ export function InvitationList({ invitations, classNames, onRespond, limit, empt
             <div className={classNames.actions} role="group" aria-label={`Answer the invitation to ${invitation.title}`}>
               {invitation.rsvp === 'attending'
                 ? <span className={classNames.accepted}>✓ Accepted</span>
+                : going.has(invitation.event_id)
+                ? <span className={classNames.accepted}>✓ Going</span>
                 : <button type="button" className={classNames.accept} disabled={busy === invitation.event_id} onClick={() => answer(invitation.event_id, 'attending')}>Accept</button>}
               <button type="button" className={classNames.decline} disabled={busy === invitation.event_id} onClick={() => answer(invitation.event_id, 'not_attending')}>Decline</button>
             </div>
