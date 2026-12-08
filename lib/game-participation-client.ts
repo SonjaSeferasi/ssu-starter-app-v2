@@ -9,6 +9,9 @@ export type ParticipationStatus = {
   forgivenRemaining: number;
   rewardPoints: number;
   earnedPointsToday: number;
+  timeZone?: string | null; dayBoundary?: string;
+  milestones?: { days: number; points: number; awarded: boolean }[];
+  earningRates?: Partial<Record<'snipe' | 'level_completion' | 'daily_participation', number>>;
   leaderboards: Partial<Record<Game, { username: string; days: number }[]>>;
 };
 
@@ -17,7 +20,7 @@ function browserZone() {
 }
 
 export function dormParticipationHeaders(path: string, method?: string): Record<string, string> {
-  return (!method || method === 'GET') && (path === '/api/dorm' || path.startsWith('/api/dorm?owner='))
+  return (!method || method === 'GET') && (path === '/api/dorm' || path.startsWith('/api/dorm?owner=') || path === '/api/dorm/hall' || path.startsWith('/api/dorm/hall?floor='))
     ? { [participationZoneHeader]: browserZone() }
     : {};
 }
