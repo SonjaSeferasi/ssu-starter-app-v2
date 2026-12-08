@@ -1,0 +1,20 @@
+{
+  "shared": {
+    "url": "/world-explorer/avatars/campus-green.glb",
+    "heroDirectory": "/world-explorer/landing/riders",
+    "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "jump": "Jump" },
+    "variants": {
+      "top": { "hoodie": ["Hoodie_outfit"], "cardigan": ["Cardigan_outfit"], "crewneck": ["Crewneck_outfit"], "jacket": ["Jacket_outfit"] },
+      "hair": {
+        "long-waves": ["Long_waves"], "waves": ["Waves"], "curls": ["Curls"], "coils": ["Coils"],
+        "locs": ["Locs"], "fade": ["Fade"], "ponytail": ["Ponytail"], "bob": ["Bob"], "braids": ["Braids"], "hijab": ["Hijab"]
+      },
+      "bottom": { "straight": ["Straight_trousers"], "chinos": ["Chinos_trousers"], "wide": ["Wide_trousers"] },
+      "glasses": { "none": [], "round": ["Round_glasses"], "square": ["Square_glasses"] }
+    },
+    "materials": {
+      "skin": ["Skin"], "hairColor": ["Hair"], "hijabColor": ["Scarf"],
+      "topColor": ["Hoodie", "Cardigan", "Crewneck", "Jacket"], "bottomColor": ["Denim", "Chinos"]
+    }
+  }
+}

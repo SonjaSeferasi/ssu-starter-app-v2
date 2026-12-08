@@ -1,5 +1,5 @@
-const fs=require('fs'),path=require('path'),{chromium}=require('../../tmp/tools/asia-browser/node_modules/playwright');
-(async()=>{const base=process.env.EXPLORER_REVIEW_URL||'http://127.0.0.1:3013',phase=process.env.EXPLORER_TEXTURE_PHASE||'after',root=path.resolve('documentation/world-explorer/review/asia/enhancement/loading'),records=[];fs.mkdirSync(root,{recursive:true});
+const fs=require('fs'),path=require('path'),{chromium}=require(process.env.SOCIALU_PLAYWRIGHT_MODULE||'../../tmp/tools/asia-browser/node_modules/playwright');
+(async()=>{const base=process.env.EXPLORER_REVIEW_URL||'http://127.0.0.1:3013',phase=process.env.EXPLORER_TEXTURE_PHASE||'after',root=path.resolve(process.env.EXPLORER_TEXTURE_OUT||'documentation/world-explorer/review/asia/enhancement/loading'),records=[];fs.mkdirSync(root,{recursive:true});
  const b=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true,args:['--use-angle=d3d11']});
  try{for(const code of ['JPN','CHN','OMN'])for(const disableParallel of (phase==='before'?[false]:[false,true])){
   const c=await b.newContext({viewport:{width:1280,height:800}}),p=await c.newPage(),errors=[],held=[];p.on('pageerror',e=>errors.push(e.message));

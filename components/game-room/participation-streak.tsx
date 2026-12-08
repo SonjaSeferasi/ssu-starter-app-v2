@@ -68,6 +68,11 @@ export function ParticipationStreak({ preview }: { preview: boolean }) {
         </div>
       </div>
     </div>
+    {(preview || (!failed && status && !status.qualifiedToday)) && <div className={styles.streakInvitation}>
+      <Flame size={86} strokeWidth={1.2} aria-hidden="true" />
+      <h3>Small adventures. Daily momentum.</h3>
+      <p>Your progress across World Explorer and DormSpace comes together here.</p>
+    </div>}
     {!preview && <ParticipationWeek />}
     {!preview && status && !failed && <StreakCelebration status={status} />}
     {!preview && status && !failed && <div className={styles.streakBoards}>

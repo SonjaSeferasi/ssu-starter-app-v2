@@ -20,3 +20,17 @@
 .error { padding: 12px; color: #8f243a; background: #fff0f2; border-radius: 12px; }
 .confirm { padding: 20px; border-radius: 16px; background: #f5edff; }
 @media(max-width: 600px) { .grid { grid-template-columns: 1fr; } .dialog { padding: 16px; } .preview svg { height: 230px; } }
+/* Dialogs follow the account theme, including native form controls. */
+:global(html[data-appearance='dark']) .dialog { color-scheme:dark; background:#251d3b; color:#f7efff; border-color:#9c7ab9; }
+:global(html[data-appearance='dark']) .intro { color:#ddd0e9; }
+:global(html[data-appearance='dark']) .dialog button { background:#443159; color:#f7efff; border-color:#a287b9; }
+:global(html[data-appearance='dark']) .dialog button:hover:not(:disabled) { background:#5a3d76; }
+:global(html[data-appearance='dark']) .dialog .save { background:#7135a8; color:#fff; }
+:global(html[data-appearance='dark']) .dialog :is(button,input):focus-visible { outline-color:#edc4ff; }
+:global(html[data-appearance='dark']) .crop { background:#392c47; }
+:global(html[data-appearance='dark']) .preview { background:linear-gradient(#483060,#25374b); }
+:global(html[data-appearance='dark']) .error { background:#502637; color:#ffdde7; }
+:global(html[data-appearance='dark']) .confirm { background:#3b2c50; }
+
+.backgroundChoice {display:flex;align-items:center;gap:10px;min-height:44px;margin:12px 0;font-weight:600;}
+.backgroundChoice input {width:20px;height:20px;accent-color:var(--purple,#7042a8);}

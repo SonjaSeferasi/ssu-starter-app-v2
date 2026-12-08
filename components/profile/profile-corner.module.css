@@ -1,6 +1,6 @@
 .corner { margin: 30px 0 26px; color: #243d31; }
 .heading { display: flex; justify-content: space-between; align-items: end; gap: 15px; margin-bottom: 17px; }
-.heading p { margin: 0 0 6px; font-size: 9px; font-weight: 500; letter-spacing: 1.6px; color: #82907e; }
+.heading p { margin: 0 0 6px; font-size: 9px; font-weight: 500; letter-spacing: 1.6px; color: #5d6b56; }
 .heading h2 { margin: 0; font: 600 clamp(22px, 2vw, 29px)/1.2 Georgia, serif; letter-spacing: -.6px; }
 .grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.1fr); gap: 15px; align-items: start; }
 .stack { display: grid; gap: 15px; min-width: 0; }
@@ -20,10 +20,10 @@
 .vibe { text-align: center; }
 .vibe > header { text-align: left; }
 .vibeArt { width: 100px; height: 100px; margin: 12px auto 8px; }
-.vibeText { display: inline-block; margin: 0 0 4px; padding: 8px 15px; max-width: 100%; border-radius: 30px; background: #fff0b1; font-size: 14px; font-weight: 500; line-height: 1.5; }
+.vibeText { display: inline-block; margin: 0 0 4px; padding: 8px 15px; max-width: 100%; border-radius: 30px; background: #fff0b1; color:#51451e; font-size: 14px; font-weight: 500; line-height: 1.5; }
 .vibe > .outline { width: 100%; margin-top: 12px; }
-.hint { margin: 10px 0 0; font-size: 10px; line-height: 1.7; color: #879081; }
-.empty { margin: 15px 0; font-size: 12px; line-height: 1.7; color: #84907f; }
+.hint { margin: 10px 0 0; font-size: 10px; line-height: 1.7; color: #5d6b56; }
+.empty { margin: 15px 0; font-size: 12px; line-height: 1.7; color: #5d6b56; }
 .empty strong { color: #4c6551; font-size: 13px; font-weight: 500; }
 .empty p { margin: 5px 0 12px; }
 .goals { list-style: none; margin: 20px 0; padding: 0; display: grid; gap: 13px; }
@@ -38,7 +38,7 @@
 .progress progress::-moz-progress-bar { background: #508064; border-radius: 10px; }
 .textButton { display: inline-flex; align-items: center; gap: 5px; border: 0; padding: 0; margin-top: 8px; background: none; color: #537248; font-size: 11px !important; line-height: 1.5 !important; text-decoration: underline; text-underline-offset: 3px; }
 .textButton:disabled { opacity: .45; }
-.subtitle { margin: 5px 0 18px; color: #889380; font-size: 11px; line-height: 1.5; }
+.subtitle { margin: 5px 0 18px; color: #5d6b56; font-size: 11px; line-height: 1.5; }
 .question { margin: 18px 0 15px; font: 500 21px/1.35 Georgia, serif; color: #304d35; letter-spacing: -.3px; }
 .options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
 .options > button { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; padding: 12px 10px; border: 1px solid #e3e8dc; border-radius: 10px; color: #4f694a; background: #f7f9f1; text-align: center; }
@@ -61,7 +61,7 @@
 .location { display: flex; align-items: start; gap: 5px; margin: 0; color: #7a8566; font-size: 11px; line-height: 1.7; }
 .location svg { flex-shrink: 0; margin-top: 2px; }
 .planFooter { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid #ece4c3; padding-top: 15px; color: #73835d; font-size: 11px; }
-.planFooter small { display: block; margin-top: 5px; color: #9aa087; font-size: 9px; }
+.planFooter small { display: block; margin-top: 5px; color: #5d6b56; font-size: 9px; }
 .guests { margin: 14px 0 0; font-size: 10px; line-height: 1.7; color: #81906c; }
 .guests a { color: #476b40; text-underline-offset: 3px; }
 .error { color: #a34135; font-size: 12px; line-height: 1.7; }
@@ -83,7 +83,7 @@
 .vibeChoices button[aria-pressed=true] { border-color: #8bab78; background: #f0f5e6; }
 .vibePreview { display: grid; justify-items: center; padding: 15px; border: 1px solid #ece9d7; border-radius: 10px; background: #fdfaf0; }
 .vibePreview > span { width: 90px; height: 90px; }
-.vibePreview p { margin: 12px 0 0; max-width: 100%; padding: 7px 14px; border-radius: 30px; color: #687339; background: #fff0b1; font-size: 14px; overflow-wrap: anywhere; }
+.vibePreview p { margin: 12px 0 0; max-width: 100%; padding: 7px 14px; border-radius: 30px; color: #687339; background: #fff0b1; color:#51451e; font-size: 14px; overflow-wrap: anywhere; }
 .help { margin: 0; color: #8c997e; font-size: 11px; line-height: 1.7; }
 .goalFields { display: grid; gap: 10px; }
 .goalFields > div { display: flex; gap: 8px; align-items: center; }
@@ -134,4 +134,4 @@
 :global(html[data-appearance='dark']) :is(.options > button,.options > button:nth-child(n),.plan,.planBadge,.fields input:not([type=checkbox]),.artworkSlots button,.fields > .confirm,.editorTabs button[aria-pressed=true],.vibeCategories button[aria-pressed=true]) { background:#2d3b50; color:#edf2f7; border-color:#53657b; }
 :global(html[data-appearance='dark']) :is(.iconButton:hover,.outline:hover:enabled) { background:#354961; color:#fff; }
 :global(html[data-appearance='dark']) :is(.error) { color:#fda4af; }
-:global(html[data-appearance='dark']) :is(.fields input::placeholder) { color:#bcc9d8; }
+:global(html[data-appearance='dark']) .fields input::placeholder { color:#bcc9d8; }

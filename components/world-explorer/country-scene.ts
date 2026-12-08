@@ -1,3 +1,7 @@
+import type { mountSketchViews } from './countries/sketch-landscapes';
+import { sightAt } from '../../lib/world-explorer/sketch-stops';
+import {createRiggedAvatar,type RiggedAvatarSource} from './rigged-avatar';
+import type {ExplorerAvatarGeometry} from '../dormspace-3d/avatar-model';
 import * as T from 'three';
 import {batchStatic,dispose,hash,island,matte,mesh,palettes,random,sign,skyMountains,stage,type Biome} from './scenic-kit';
 import {countryLandmarks,countryPlatform,rainforestBridges} from './country-landmarks';
@@ -23,7 +27,7 @@ import type {CountryCallbacks,ExplorerRunPreferences,PlatformDefinition,Simulati
 import type {CountryEnvironment,EnvironmentContext} from './countries/types';
 export type {CountryCallbacks} from '../../lib/world-explorer/game-types';
 
-export type ExplorerCountry={code:string;name:string;continent:string;biome:Biome;lat:number;lng:number;iso2?:string;difficulty?:1|2|3|4;avatar?:GameRoomData|null}&ExplorerRunPreferences;
+export type ExplorerCountry={code:string;name:string;continent:string;biome:Biome;lat:number;lng:number;iso2?:string;difficulty?:1|2|3|4;avatar?:GameRoomData|null;avatarPhoto?:HTMLImageElement;avatarGeometry?:ExplorerAvatarGeometry;riggedAvatar?:RiggedAvatarSource|null}&ExplorerRunPreferences;
 export type ExplorerPlatform={x:number;y:number;width:number;motion:'horizontal'|'vertical'|'pendulum'|null;amplitude:number;phase:number};
 export type CountryCourse={platforms:ExplorerPlatform[];finish:number;gravity:number;jumpSpeed:number;runSpeed:number};
 
@@ -45,7 +49,7 @@ function collectibleGlow(){
 /** One engine for every country. An authored level passes its lazily loaded
  * environment; without one, the seeded scenery preview is shown. Physics,
  * camera, collectibles, character and HUD signals are identical in both. */
-export function mountCountryStage(parent:HTMLElement,country:ExplorerCountry,callbacks:CountryCallbacks,environment:CountryEnvironment|null=null){
+export function mountCountryStage(parent:HTMLElement,country:ExplorerCountry,callbacks:CountryCallbacks,environment:CountryEnvironment|null=null, sketchViews?:typeof mountSketchViews){
  const profile=countryProfile(country.code);if(!profile)throw new Error('This country does not have a verified place profile. Please choose another country.');
  // Explorer assist keeps the route and gentles its timing (see difficulty.ts).
  const designed=levelDefinitionFor(country.code,country.difficulty??1),level=country.explorerAssist?explorerAssist(designed):designed,simulation=new LevelSimulation(level),biome=country.code==='ANTARCTICA'?'alpine':profile.biome,palette=palettes[biome]||palettes.temperate;
@@ -75,6 +79,10 @@ export function mountCountryStage(parent:HTMLElement,country:ExplorerCountry,cal
   root.name='playable-'+p.id;return{...p,root};
  });
  const scenery=environment?environment.mount(context):null;
+ const lookouts=sketchViews?.(scene,level);
+ const sightNames=lookouts?.stops.map(stop=>stop.name);
+ const sketches=new Set<string>();
+ const nearby=()=>lookouts&&simulation.state.grounded?sightAt(lookouts.stops,simulation.state.standing,simulation.state.x):undefined;
  // The close view brings each country's own haze nearer (Japan sets its own range).
  // A view switch may restore the country's wide-view range, so it is applied again
  // only when the range is not already the close-view one.
@@ -151,8 +159,10 @@ export function mountCountryStage(parent:HTMLElement,country:ExplorerCountry,cal
  const portal=mesh(gate,new T.TorusGeometry(1.08,.1,12,48),gold,0,1.24,-.25);mesh(gate,new T.CylinderGeometry(1.3,1.45,.12,32),matte('#acaa98'),0,.015,0);
  mesh(gate,new T.CylinderGeometry(.028,.036,2.6,8),matte('#8c593f'),1.2,1.3,-.9);const bannerShape=new T.Shape();bannerShape.moveTo(0,0);bannerShape.lineTo(.85,-.15);bannerShape.lineTo(0,-.45);bannerShape.closePath();mesh(gate,new T.ShapeGeometry(bannerShape),new T.MeshStandardMaterial({color:'#e4bd58',emissive:'#624319',emissiveIntensity:.2,side:T.DoubleSide}),1.2,2.45,-.9);
  sign(gate,'FINISH',0,3.05,-1.55,2.2);
- const character=createExplorerCharacter(scene,country.avatar);
- const {hero,body,legs,arms}=character;
+ const rigged = country.riggedAvatar && createRiggedAvatar(scene,country.riggedAvatar);
+ const fallback = rigged ? null : createExplorerCharacter(scene,country.avatar,country.avatarPhoto,country.avatarGeometry);
+ const character = rigged || fallback!;
+ const {hero,body}=character;
  hero.scale.setScalar((authored?level.physics.playerHeight:1.59)/character.height);
  const coinRadius=authored ? .24 : .14,coinGeo=new T.CylinderGeometry(coinRadius,coinRadius,.07,28).rotateX(Math.PI/2),coinObjects=new Map<string,T.Mesh>();
  const collectibleGold=new T.MeshStandardMaterial({color:'#ffcd35',emissive:'#dc9b16',emissiveIntensity:.5,roughness:.22,metalness:.5});
@@ -161,12 +171,20 @@ export function mountCountryStage(parent:HTMLElement,country:ExplorerCountry,cal
  const haloMaterial=new T.MeshBasicMaterial({map:collectibleGlow(),transparent:true,depthWrite:false,toneMapped:false,color:'#ffd44e',side:T.DoubleSide,opacity:.65});
  for(const item of level.stars){const point=simulation.position(item),object=mesh(scene,starGeometry,collectibleGold,point.x,point.y,.11);object.name=item.id;starObjects.set(item.id,object);if(authored){const halo=mesh(scene,new T.PlaneGeometry(2.1,2.1),haloMaterial,point.x,point.y,-.08);halo.castShadow=false;starHalos.set(item.id,halo);}}
  const audio=createExplorerAudio({musicVolume:country.musicVolume??0,effectsVolume:country.effectsVolume??.35}),keys=new Set<string>();
- let dead=false,graphicsFailed=false,frame=0,previous=performance.now(),left=false,right=false,touchJump=false,touchInteract=false,finishedReported=false,lastStats='',lastProgress=-1,visualTime=0;
- const notify=()=>{const stats=simulation.stats(),json=JSON.stringify(stats);if(json!==lastStats){lastStats=json;callbacks.onStats?.(stats);}const progress=simulation.progress();if(progress!==lastProgress){lastProgress=progress;callbacks.onProgress(progress);}};
+ let dead=false,graphicsFailed=false,frame=0,previous=performance.now(),left=false,right=false,touchJump=false,touchInteract=false,finishedReported=false,lastStats='',lastProgress=-1,visualTime=0,gaitPhase=0;
+ const notify=()=>{const stats={...simulation.stats(),...(lookouts?{nearbySight:nearby()?.name,sightNames,sketches:[...sketches]}:{})},json=JSON.stringify(stats);if(json!==lastStats){lastStats=json;callbacks.onStats?.(stats);}const progress=simulation.progress();if(progress!==lastProgress){lastProgress=progress;callbacks.onProgress(progress);}};
  const clear=()=>{keys.clear();left=right=touchJump=touchInteract=false;simulation.clearInput();};
  const control=(event:Event)=>{const {action,pressed}=(event as CustomEvent<{action:string;pressed:boolean}>).detail||{};if(action==='left')left=pressed;if(action==='right')right=pressed;if(action==='jump')touchJump=pressed;if(action==='interact')touchInteract=pressed;simulation.setInput({left:left||keys.has('ArrowLeft')||keys.has('KeyA'),right:right||keys.has('ArrowRight')||keys.has('KeyD'),jump:touchJump||keys.has('Space')||keys.has('ArrowUp')||keys.has('KeyW'),interact:touchInteract||keys.has('KeyE')});};
+ const sketch=()=>{
+   const stop=nearby();
+   if(!stop||simulation.state.status!=='playing'||reviewView!=='gameplay'||sketches.has(stop.name))return;
+   sketches.add(stop.name);
+   // The note still works when a browser restricts canvas image readback.
+   if(callbacks.onSketch&&lookouts){try{const image=lookouts.illustrate(renderer,camera,stop);if(image)callbacks.onSketch(stop.name,image);}catch{}}
+   notify();canvas.focus({preventScroll:true});
+ };
  const isKey=(code:string)=>['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyA','KeyD','KeyW','KeyE'].includes(code);
- const keydown=(event:KeyboardEvent)=>{if(!isKey(event.code)||document.activeElement!==canvas)return;event.preventDefault();if(event.isTrusted)audio.unlock();keys.add(event.code);simulation.setInput({left:left||keys.has('ArrowLeft')||keys.has('KeyA'),right:right||keys.has('ArrowRight')||keys.has('KeyD'),jump:touchJump||keys.has('Space')||keys.has('ArrowUp')||keys.has('KeyW'),interact:touchInteract||keys.has('KeyE')});};
+ const keydown=(event:KeyboardEvent)=>{if(event.code==='KeyF'&&lookouts&&document.activeElement===canvas){event.preventDefault();if(!event.repeat)sketch();return;}if(!isKey(event.code)||document.activeElement!==canvas)return;event.preventDefault();if(event.isTrusted)audio.unlock();keys.add(event.code);simulation.setInput({left:left||keys.has('ArrowLeft')||keys.has('KeyA'),right:right||keys.has('ArrowRight')||keys.has('KeyD'),jump:touchJump||keys.has('Space')||keys.has('ArrowUp')||keys.has('KeyW'),interact:touchInteract||keys.has('KeyE')});};
  const keyup=(event:KeyboardEvent)=>{keys.delete(event.code);simulation.setInput({left:left||keys.has('ArrowLeft')||keys.has('KeyA'),right:right||keys.has('ArrowRight')||keys.has('KeyD'),jump:touchJump||keys.has('Space')||keys.has('ArrowUp')||keys.has('KeyW'),interact:touchInteract||keys.has('KeyE')});};
  const unlock=(event:Event)=>{if(event.isTrusted)audio.unlock();};
  const graphicsFailure=(message:string)=>{if(dead||graphicsFailed)return;graphicsFailed=true;simulation.pause();clear();audio.pause();callbacks.onError?.(message);};
@@ -199,8 +217,36 @@ export function mountCountryStage(parent:HTMLElement,country:ExplorerCountry,cal
   for(let i=bursts.length-1;i>=0;i--)if(!bursts[i].effect.update(visualTime-bursts[i].born)){bursts[i].effect.dispose();bursts.splice(i,1);}
   popups.update(visualTime);
   hero.position.set(s.x,s.y,.2);hero.visible=s.invulnerable<=0||Math.floor(s.invulnerable*12)%2===0;
-  body.rotation.y=T.MathUtils.damp(body.rotation.y,s.facing===1?1.15:-1.15,9,dt);body.rotation.z=T.MathUtils.damp(body.rotation.z,s.animation==='damage'?s.facing*.3:-s.vx*.01,12,dt);body.scale.y=T.MathUtils.damp(body.scale.y,s.animation==='land'?.91:1,14,dt);body.position.y=reducedMotion?0:s.animation==='celebrate'?Math.abs(Math.sin(visualTime*6))*.08:s.animation==='collect'?.06:s.grounded?Math.abs(Math.sin(visualTime*12))*.035*Math.min(1,Math.abs(s.vx)):0;
-  for(let i=0;i<2;i++){const swing=Math.sin(visualTime*12+i*Math.PI)*.65*Math.min(1,Math.abs(s.vx)),air=s.animation==='jump'||s.animation==='fall',climb=s.animation==='climb'?Math.sin(visualTime*10+i*Math.PI):0;legs[i].rotation.x=s.animation==='climb'?climb*.6:air?i?-.5:.7:s.grounded?swing:.2;arms[i].rotation.x=s.animation==='climb'?-2.5+climb*.5:s.animation==='celebrate'?0:air?-.5:-swing*.9;arms[i].rotation.z=s.animation==='celebrate'?(i?1:-1)*2.4:0;}
+  const speed = Math.min(1, Math.abs(s.vx) / level.physics.runSpeed);
+  const air = s.animation === 'jump' || s.animation === 'fall';
+  const climbing = s.animation === 'climb';
+  const celebrating = s.animation === 'celebrate';
+  if (s.status === 'playing') gaitPhase += dt * (climbing ? 10 : T.MathUtils.lerp(6, 15, speed));
+  const breathing = !reducedMotion && s.grounded ? Math.sin(visualTime * 2.5) * .007 * (1 - speed) : 0;
+  body.rotation.y = T.MathUtils.damp(body.rotation.y, s.facing * 1.04, 10, dt);
+  body.rotation.z = T.MathUtils.damp(body.rotation.z, s.animation === 'damage' ? s.facing * .3 : -s.vx * .01, 12, dt);
+  if (rigged) {
+   const motion = air ? 'jump' : speed < .04 ? 'idle' : speed < .48 ? 'walk' : 'run';
+   rigged.animate(motion, s.status === 'playing' ? dt : 0);
+  } else if (fallback) {
+   const {legs,arms,elbows,knees} = fallback;
+   body.scale.y = T.MathUtils.damp(body.scale.y, s.animation === 'land' ? .94 : 1 + breathing, 14, dt);
+   body.position.y = reducedMotion ? 0 : s.grounded ? Math.abs(Math.sin(gaitPhase)) * .025 * speed : 0;
+   for (let i = 0; i < 2; i++) {
+    const phase = gaitPhase + i * Math.PI;
+    const stride = Math.sin(phase) * speed;
+    const legAngle = climbing ? Math.sin(phase) * .6 : air ? (i ? -.42 : .63) : stride * .62;
+    const armAngle = climbing ? -2.5 + Math.sin(phase) * .5 : celebrating ? 0 : air ? -.65 : -stride * .52;
+    legs[i].rotation.x = T.MathUtils.damp(legs[i].rotation.x, legAngle, 19, dt);
+    arms[i].rotation.x = T.MathUtils.damp(arms[i].rotation.x, armAngle, 19, dt);
+    arms[i].rotation.z = T.MathUtils.damp(arms[i].rotation.z, celebrating ? (i ? 1 : -1) * 2.4 : 0, 16, dt);
+    if (knees && elbows) {
+     const bend = climbing ? .7 : air ? (i ? .65 : .85) : Math.max(0, -Math.cos(phase)) * speed * .8;
+     knees[i].rotation.x = T.MathUtils.damp(knees[i].rotation.x, bend, 21, dt);
+     elbows[i].rotation.x = T.MathUtils.damp(elbows[i].rotation.x, climbing || air ? -.72 : -.13 - speed * .48, 19, dt);
+    }
+   }
+  }
   // A normal jump does not drag the horizon up and down. Follow newly landed
   // terraces and long falls; the camera itself eases into the new elevation.
   cameraGroundY=cameraTrackingHeight(cameraGroundY,s.y,s.grounded||s.status==='respawning');
@@ -211,6 +257,7 @@ export function mountCountryStage(parent:HTMLElement,country:ExplorerCountry,cal
   else if(sweeps&&!reducedMotion&&sweepElapsed<openingSweepSeconds){sweepElapsed+=dt;const frame=openingSweepFrame(target,sweepElapsed);camera.position.set(frame.x,frame.y,frame.z);cameraLookY=frame.lookY;camera.lookAt(frame.x,cameraLookY,-1);}
   else{camera.position.lerp(new T.Vector3(target.x,target.y,target.z),blend);cameraLookY=T.MathUtils.lerp(cameraLookY,target.lookY,blend);camera.lookAt(camera.position.x,cameraLookY,-1);const fov=44;if(Math.abs(camera.fov-fov)>.02){camera.fov=T.MathUtils.damp(camera.fov,fov,3,dt);camera.updateProjectionMatrix();}}
   scenery?.frame(camera.position.x);sun.position.set(s.x-8,18,12);sun.target.position.set(s.x,0,0);
+  lookouts?.update(visualTime,reducedMotion);
   scenery?.update(s.elapsedSeconds,dt,{time:visualTime,platforms:simulation.platforms,wind:zones.map(zone=>({id:zone.id,force:zone.force,...windAt(zone,s.elapsedSeconds)})),playerX:s.x});
   if(!reducedMotion){flag.tick(visualTime);portal.rotation.z=Math.sin(visualTime*.7)*.025;discoveryOrb.rotation.y=visualTime*.6;}
   renderer.render(scene,camera);
@@ -261,5 +308,5 @@ export function mountCountryStage(parent:HTMLElement,country:ExplorerCountry,cal
  if(authored&&!reducedMotion){const sample=createCollectibleBurst(scene,0,-50,0);sample.root.visible=false;sample.root.name='collectible-burst-shader-sample';}
  const prepare=async()=>{await Promise.race([surfaces,new Promise(resolve=>setTimeout(resolve,3000))]);if(!dead)await renderer.compileAsync(scene,camera);};
  prepare().then(start,start);setTimeout(start,6000);
- return{avatarNotices:character.notices,autoplay(inputs:SimulationInput[]){autoplay={inputs,index:0,carry:0};clear();focus();},reviewState(){const s=simulation.state;return{...simulation.stats(),status:s.status,x:s.x,y:s.y,standing:s.standing,lightPuzzles:simulation.lightPuzzles.map(p=>({...p})),waterBasins:(level.waterBasins||[]).map(b=>({id:b.id,y:simulation.waterSurface(b.id)})),elapsed:s.elapsedSeconds,discoveryFound:s.discoveryFound,coinIds:[...simulation.collectedCoins].sort(),starIds:[...simulation.collectedStars].sort(),autoplayIndex:autoplay?.index??0,autoplayLength:autoplay?.inputs.length??0,tally:{...reviewTally}};},pause(){simulation.pause();clear();audio.pause();},resume(){if(finishedReported||graphicsFailed)return;simulation.resume();clear();previous=performance.now();audio.resume();focus();},reviewStats(){const memory=renderer.info.memory;return{frameTimes:[...frameTimes],calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:memory.geometries,textures:memory.textures};},setReviewCamera(view:{position:[number,number,number];target:[number,number,number];fov?:number}){reviewCamera=view;reviewView='camera';clear();scenery?.setView?.('gameplay');simulation.pause();audio.pause();render(0);},setReviewView(view:'gameplay'|'overview'|'scan',x=0,y?:number){reviewView=view;scanX=x;scanY=y;clear();scenery?.setView?.(view==='overview'?'overview':'gameplay');depthHaze(view==='overview'?'overview':'gameplay');if(view!=='gameplay'){simulation.pause();audio.pause();}else{simulation.resume();audio.resume();const position=cameraFrame(level,simulation.state.x,simulation.state.y,camera.aspect);camera.position.set(position.x,position.y,position.z);cameraLookY=position.lookY;cameraGroundY=simulation.state.y;camera.far=190;camera.updateProjectionMatrix();focus();}render(0);},setPreferences(preferences:ExplorerRunPreferences){audio.setVolumes({musicVolume:preferences.musicVolume,effectsVolume:preferences.effectsVolume});if(preferences.reducedMotion!==undefined){reducedMotion=preferences.reducedMotion;context.reducedMotion=reducedMotion;scenery?.setReducedMotion(reducedMotion);}},destroy(){if(dead)return;dead=true;upgrades.dispose();cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);window.removeEventListener('pointerdown',unlock);parent.removeEventListener('explorer-input',control);canvas.removeEventListener('pointerdown',focus);canvas.removeEventListener('webglcontextlost',contextLost);bursts.forEach(burst=>burst.effect.dispose());popups.dispose();haloMaterial.map?.dispose();haloMaterial.dispose();audio.dispose();flag.dispose();finalized?.dispose();scenery?.dispose();scene.environment=null;reflections?.dispose();character.dispose?.();dispose(renderer,scene);}};
+ return{sketch,avatarNotices:character.notices,autoplay(inputs:SimulationInput[]){autoplay={inputs,index:0,carry:0};clear();focus();},reviewState(){const s=simulation.state;return{...simulation.stats(),status:s.status,x:s.x,y:s.y,standing:s.standing,lightPuzzles:simulation.lightPuzzles.map(p=>({...p})),waterBasins:(level.waterBasins||[]).map(b=>({id:b.id,y:simulation.waterSurface(b.id)})),elapsed:s.elapsedSeconds,discoveryFound:s.discoveryFound,coinIds:[...simulation.collectedCoins].sort(),starIds:[...simulation.collectedStars].sort(),autoplayIndex:autoplay?.index??0,autoplayLength:autoplay?.inputs.length??0,tally:{...reviewTally}};},pause(){simulation.pause();clear();audio.pause();},resume(){if(finishedReported||graphicsFailed)return;simulation.resume();clear();previous=performance.now();audio.resume();focus();},reviewStats(){const memory=renderer.info.memory;return{renderedFrames:renderer.info.render.frame,frameTimes:[...frameTimes],calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:memory.geometries,textures:memory.textures};},setReviewCamera(view:{position:[number,number,number];target:[number,number,number];fov?:number}){reviewCamera=view;reviewView='camera';clear();scenery?.setView?.('gameplay');simulation.pause();audio.pause();render(0);},setReviewView(view:'gameplay'|'overview'|'scan',x=0,y?:number){reviewView=view;scanX=x;scanY=y;clear();scenery?.setView?.(view==='overview'?'overview':'gameplay');depthHaze(view==='overview'?'overview':'gameplay');if(view!=='gameplay'){simulation.pause();audio.pause();}else{simulation.resume();audio.resume();const position=cameraFrame(level,simulation.state.x,simulation.state.y,camera.aspect);camera.position.set(position.x,position.y,position.z);cameraLookY=position.lookY;cameraGroundY=simulation.state.y;camera.far=190;camera.updateProjectionMatrix();focus();}render(0);},setPreferences(preferences:ExplorerRunPreferences){audio.setVolumes({musicVolume:preferences.musicVolume,effectsVolume:preferences.effectsVolume});if(preferences.reducedMotion!==undefined){reducedMotion=preferences.reducedMotion;context.reducedMotion=reducedMotion;scenery?.setReducedMotion(reducedMotion);}},destroy(){if(dead)return;dead=true;upgrades.dispose();cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);window.removeEventListener('pointerdown',unlock);parent.removeEventListener('explorer-input',control);canvas.removeEventListener('pointerdown',focus);canvas.removeEventListener('webglcontextlost',contextLost);bursts.forEach(burst=>burst.effect.dispose());popups.dispose();haloMaterial.map?.dispose();haloMaterial.dispose();audio.dispose();flag.dispose();finalized?.dispose();scenery?.dispose();scene.environment=null;reflections?.dispose();character.dispose?.();dispose(renderer,scene);}};
 }

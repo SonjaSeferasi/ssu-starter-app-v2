@@ -59,3 +59,7 @@
 :global(html[data-appearance='dark']) :is(.actions .secondary,.page .secondary,.tabs button[aria-pressed="true"]) { background:#294739; color:#c6f6dc; border-color:#62977d; }
 :global(html[data-appearance='dark']) :is(.error,.deactivation h2) { color:#fda4af; }
 :global(html[data-appearance='dark']) :is(.eyebrow,.empty > svg) { color:#9ee2bd; }
+
+:global(html[data-appearance='dark']) :is(.tabs,.student,.deactivation) { border-color:#53657b; }
+:global(html[data-appearance='dark']) .search input::placeholder { color:#bcc9d8; }
+:global(html[data-appearance='dark']) :is(.page,.dialog) :is(button,a,input):focus-visible { outline:3px solid #9ee2bd; outline-offset:3px; }

@@ -1,0 +1,11 @@
+{
+  "evidence": "Desktop Edge, production Next UI and real local segmentation worker/model, official public portrait.jpg fixture; intercepted account API, not hosted persistence.",
+  "checks": [
+    "609.15/16: model failure retains crop, offers all three recovery choices and blocks save",
+    "609.14: real local MediaPipe model removes background while preserving photographic foreground; explicit save still required",
+    "609.16: crop changes invalidate previous candidate; only newest completed crop enables save",
+    "Processed PNG survives explicit save failure/retry and fixture-account reload",
+    "609.15: Use Default Face restores and saves the illustrated face through existing autosave"
+  ],
+  "errors": []
+}

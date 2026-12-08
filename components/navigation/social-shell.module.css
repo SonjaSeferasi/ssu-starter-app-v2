@@ -243,3 +243,7 @@
 
 .shell[data-theme-dark='true'] .searchBox input::placeholder { color:#bbc4d2; }
 .shell[data-theme-dark='true'] .skipLink { background:#202b3b; color:#edf2f7; }
+/* Match the navigation's keyboard and hover states to its dark surface. */
+.shell[data-theme-dark='true'] :is(a,button,input):focus-visible { outline:3px solid #dfc3ff; outline-offset:3px; }
+.shell[data-theme-dark='true'] :is(.destination:not([aria-current='page']),.customizeScreenLink,.createDialog a,.createDialog button):hover { background:#35435d; color:#fff; }
+.shell[data-theme-dark='true'] .customizeScreenLink svg { color:#c4b5fd; }

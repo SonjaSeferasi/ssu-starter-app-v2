@@ -16,7 +16,7 @@
 // Nothing passes by default: an exception, a missing result or a mismatch is
 // recorded as a failure with its reason. Writes <out>/<code>-*.json and
 // <out>/adventure-acceptance.json.
-import {it} from 'vitest';
+import {it,expect} from 'vitest';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {authoredDifficulty,levelDefinitionFor} from '../../lib/world-explorer/level-manifest';
 import {acceptanceTimings,stepBack} from '../../lib/world-explorer/collectible-acceptance';
@@ -138,7 +138,9 @@ it('runs the automated acceptance for every listed adventure',()=>{
  for(const code of (process.env.ADVENTURE_CODES||'ECU').split(',')){
   try{report[code]=acceptance(code,out);}
   catch(error){report[code]={error:error instanceof Error?error.message:String(error),checks:{routes:verdict(false,'runner error'),collectibles:verdict(false,'runner error'),checkpoints:verdict(false,'runner error'),hazardRecovery:verdict(false,'runner error')}};}
+ writeFileSync(`${out}/adventure-acceptance${process.env.ADVENTURE_FILE?'-'+process.env.ADVENTURE_FILE:''}.json`,JSON.stringify({ranAt:new Date().toISOString(),report},null,1));
   const r=report[code] as {checks:Record<string,{result:string}>};console.log(code,Object.entries(r.checks).map(([k,v])=>`${k} ${v.result}`).join(' · '));
  }
- writeFileSync(`${out}/adventure-acceptance${process.env.ADVENTURE_FILE?'-'+process.env.ADVENTURE_FILE:''}.json`,JSON.stringify({ranAt:new Date().toISOString(),report},null,1));
+ const failed=Object.entries(report).flatMap(([code,value])=>Object.entries((value as {checks:Record<string,{result:string}>}).checks).filter(([,check])=>check.result!=='pass').map(([name,check])=>({code,name,...check})));
+ expect(failed).toEqual([]);
 });

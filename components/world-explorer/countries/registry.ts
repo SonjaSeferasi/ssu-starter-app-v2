@@ -1,26 +1,35 @@
+import type {AmericanCode} from './americas-arrivals';
 import {remainingNorthAmericaCodes,remainingNorthAmericaPlaces} from '../../../lib/world-explorer/north-america-remaining';
 import type {CountryEnvironment} from './types';
 import {europeCodes,europePlaces} from '../../../lib/world-explorer/europe';
 import {oceaniaCodes,oceaniaPlaces} from '../../../lib/world-explorer/oceania';
 
+function americanLevel(code:AmericanCode,load:()=>Promise<{environment:CountryEnvironment}>){
+ return async()=>{
+  const [{environment},{withAmericanArrival}]=await Promise.all([load(),import('./americas-arrivals')]);
+  return {environment:withAmericanArrival(environment,code)};
+ };
+}
+
 /** Each country environment is a separate chunk, loaded only when its level is
  * selected; opening World Explorer never downloads every country's scenery. */
 const loaders:Record<string,()=>Promise<{environment:CountryEnvironment}>>={
- 'north-america-mx':()=>import('./mexico'),
- 'north-america-gt':()=>import('./guatemala'),
- 'north-america-cr':()=>import('./costa-rica'),
- 'north-america-jm':()=>import('./jamaica'),
+ 'antarctic-research-coast':()=>import('./antarctica'),
+ 'north-america-mx':americanLevel('MEX',()=>import('./mexico')),
+ 'north-america-gt':americanLevel('GTM',()=>import('./guatemala')),
+ 'north-america-cr':americanLevel('CRI',()=>import('./costa-rica')),
+ 'north-america-jm':americanLevel('JAM',()=>import('./jamaica')),
  'japan-mountain-spring':()=>import('./japan'),
  'italy-rome-colosseum':()=>import('./italy'),
  'egypt-giza-desert':()=>import('./egypt'),
- 'brazil-amazon-canopy':()=>import('./brazil'),
- 'canada-rockies-alpine':()=>import('./canada-expedition'),
+ 'brazil-amazon-canopy':americanLevel('BRA',()=>import('./brazil')),
+ 'canada-rockies-alpine':americanLevel('CAN',()=>import('./canada-expedition')),
  'australia-reef-coast':()=>import('./australia'),
  'india-taj-gardens':()=>import('./india'),
  'south-africa-savanna':()=>import('./south-africa'),
  'norway-lofoten-fjords':()=>import('./norway'),
  'france-paris-rooftops':()=>import('./france'),
- 'usa-new-york-harbor':()=>import('./usa-expedition'),
+ 'usa-new-york-harbor':americanLevel('USA',()=>import('./usa-expedition')),
  'china-wulingyuan':()=>import('./china'),
  'mongolia-orkhon':()=>import('./mongolia'),
  'north-korea-paektu':()=>import('./north-korea'),
@@ -166,18 +175,18 @@ const loaders:Record<string,()=>Promise<{environment:CountryEnvironment}>>={
  // Oceania: one shared chunk, like Europe.
  ...Object.fromEntries(oceaniaCodes.map(code=>['oceania-'+oceaniaPlaces[code].iso2.toLowerCase(),()=>import('./oceania').then(m=>({environment:m.oceaniaEnvironment(code)}))])),
  // South America (phase 1 continental release).
- 'uruguay-colonia-waterfront':()=>import('./uruguay'),
- 'bolivia-uyuni-salt-flat':()=>import('./bolivia'),
- 'peru-andean-terraces':()=>import('./peru'),
- 'argentina-los-glaciares':()=>import('./argentina'),
- 'chile-el-tatio':()=>import('./chile'),
- 'colombia-cocora-cloud-forest':()=>import('./colombia'),
- 'ecuador-galapagos-lava-coast':()=>import('./ecuador'),
- 'guyana-kaieteur-falls':()=>import('./guyana'),
- 'paraguay-trinidad-mission':()=>import('./paraguay'),
- 'suriname-paramaribo-waterfront':()=>import('./suriname'),
- 'venezuela-auyan-tepui':()=>import('./venezuela'),
+ 'uruguay-colonia-waterfront':americanLevel('URY',()=>import('./uruguay')),
+ 'bolivia-uyuni-salt-flat':americanLevel('BOL',()=>import('./bolivia')),
+ 'peru-andean-terraces':americanLevel('PER',()=>import('./peru')),
+ 'argentina-los-glaciares':americanLevel('ARG',()=>import('./argentina')),
+ 'chile-el-tatio':americanLevel('CHL',()=>import('./chile')),
+ 'colombia-cocora-cloud-forest':americanLevel('COL',()=>import('./colombia')),
+ 'ecuador-galapagos-lava-coast':americanLevel('ECU',()=>import('./ecuador')),
+ 'guyana-kaieteur-falls':americanLevel('GUY',()=>import('./guyana')),
+ 'paraguay-trinidad-mission':americanLevel('PRY',()=>import('./paraguay')),
+ 'suriname-paramaribo-waterfront':americanLevel('SUR',()=>import('./suriname')),
+ 'venezuela-auyan-tepui':americanLevel('VEN',()=>import('./venezuela')),
 };
-for(const code of remainingNorthAmericaCodes)loaders['north-america-'+remainingNorthAmericaPlaces[code].iso2.toLowerCase()]=()=>import('./north-america-remaining').then(m=>({environment:m.remainingNorthAmericaEnvironment(code)}));
+for(const code of remainingNorthAmericaCodes)loaders['north-america-'+remainingNorthAmericaPlaces[code].iso2.toLowerCase()]=americanLevel(code,()=>import('./north-america-remaining').then(m=>({environment:m.remainingNorthAmericaEnvironment(code)})));
 export const environmentIds=Object.keys(loaders);
 export async function loadCountryEnvironment(id:string):Promise<CountryEnvironment|null>{const load=loaders[id];return load?(await load()).environment:null;}

@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Build the application, not archived previews and generated test tapes.
+  // The separate Vitest suites continue to validate test and gameplay code.
+  typescript: { tsconfigPath: 'tsconfig.build.json' },
   reactStrictMode: true,
   // Verify a production build while a Windows dev server owns .next/trace.
   // This fixed, project-local directory is opt-in for the review preview only.

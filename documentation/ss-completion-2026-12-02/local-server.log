@@ -1,0 +1,12 @@
+  ▲ Next.js 14.2.15
+  - Local:        http://127.0.0.1:3000
+  - Network:      http://127.0.0.1:3000
+  - Environments: .env
+
+ ✓ Starting...
+   Using tsconfig file: tsconfig.build.json
+ ✓ Ready in 5.2s
+ ○ Compiling /api/game-room/presence ...
+ ✓ Compiled /api/game-room/presence in 8.1s (924 modules)
+ GET /game-room 200 in 8419ms
+ POST /api/game-room/presence 200 in 488ms

@@ -13,3 +13,4 @@
 .panel button { padding: 8px 12px; border: 1px solid #9676b4; border-radius: 10px; background: transparent; color: inherit; cursor: pointer; }
 .panel :focus-visible { outline: 3px solid #9676d1; outline-offset: 3px; }
 :global(html[data-appearance='dark']) .panel { background: #282032; color: #f5edff; }
+:global(html[data-appearance='dark']) :global([data-room-background='twilight-arcade']) .panel { background:#251d49; color:#fff7ff; border-color:#9675c480; }

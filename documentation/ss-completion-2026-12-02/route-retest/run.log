@@ -1,0 +1,18 @@
+
+ RUN  v2.1.8 C:/Csc 351/ssu-starter-app-v2
+
+stdout | scripts/world-explorer/adventure-acceptance.run.ts > runs the automated acceptance for every listed adventure
+JPN routes pass · collectibles pass · checkpoints pass · hazardRecovery pass
+BRA routes pass · collectibles pass · checkpoints pass · hazardRecovery pass
+SLE routes pass · collectibles pass · checkpoints pass · hazardRecovery pass
+COD routes pass · collectibles pass · checkpoints pass · hazardRecovery pass
+MOZ routes pass · collectibles pass · checkpoints pass · hazardRecovery pass
+
+ ✓ scripts/world-explorer/adventure-acceptance.run.ts (1 test) 47145ms
+   ✓ runs the automated acceptance for every listed adventure 47143ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  00:25:28
+   Duration  50.67s (transform 1.68s, setup 0ms, collect 2.94s, tests 47.14s, environment 0ms, prepare 333ms)
+

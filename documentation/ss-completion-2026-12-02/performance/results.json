@@ -1,0 +1,1950 @@
+{
+  "browser": "158.0.4370.45",
+  "base": "http://127.0.0.1:3040",
+  "profile": {
+    "browser": "Desktop Edge Chromium, headless, default refresh flags",
+    "network": "10 Mbps download/upload, 100 ms latency; API fixtures add 100 ms",
+    "cache": "disabled and cleared for each load trial",
+    "backend": "isolated local API fixture",
+    "releaseAcceptance": false
+  },
+  "loads": [
+    {
+      "trial": 1,
+      "ms": 1397,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 2,
+      "ms": 1271,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 3,
+      "ms": 1266,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 4,
+      "ms": 1247,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 5,
+      "ms": 1272,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 6,
+      "ms": 1254,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 7,
+      "ms": 1253,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 8,
+      "ms": 1238,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 9,
+      "ms": 1263,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 10,
+      "ms": 1260,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 11,
+      "ms": 1272,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 12,
+      "ms": 1257,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 13,
+      "ms": 1252,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 14,
+      "ms": 1214,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 15,
+      "ms": 1257,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 16,
+      "ms": 1261,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 17,
+      "ms": 1240,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 18,
+      "ms": 1252,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 19,
+      "ms": 1248,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 20,
+      "ms": 1244,
+      "withinThreeSeconds": true
+    }
+  ],
+  "rendering": [
+    {
+      "code": "JPN",
+      "movement": "Short ground steps followed by vertical jumps near the starting platform; position feedback prevents drift. Not a full-route FPS certification.",
+      "samples": [
+        {
+          "ms": 1003,
+          "frames": 59,
+          "fps": 58.8235294117647,
+          "status": "playing",
+          "x": 13.299999999999999,
+          "hearts": 3,
+          "draws": 306,
+          "triangles": 367228
+        },
+        {
+          "ms": 1002.5,
+          "frames": 100,
+          "fps": 99.75062344139651,
+          "status": "playing",
+          "x": 13.299999999999999,
+          "hearts": 3,
+          "draws": 305,
+          "triangles": 367480
+        },
+        {
+          "ms": 996.1999999880791,
+          "frames": 104,
+          "fps": 104.39670748970539,
+          "status": "playing",
+          "x": 13.293055555555554,
+          "hearts": 3,
+          "draws": 305,
+          "triangles": 367480
+        },
+        {
+          "ms": 1016.9000000059605,
+          "frames": 95,
+          "fps": 93.42118202325024,
+          "status": "playing",
+          "x": 12.299999999999997,
+          "hearts": 3,
+          "draws": 298,
+          "triangles": 365220
+        },
+        {
+          "ms": 982.2999999821186,
+          "frames": 87,
+          "fps": 88.56764735985311,
+          "status": "playing",
+          "x": 12.299999999999997,
+          "hearts": 3,
+          "draws": 298,
+          "triangles": 365220
+        },
+        {
+          "ms": 1009.7000000178814,
+          "frames": 107,
+          "fps": 105.9720709102754,
+          "status": "playing",
+          "x": 11.299999999999995,
+          "hearts": 3,
+          "draws": 293,
+          "triangles": 364604
+        },
+        {
+          "ms": 990.6999999880791,
+          "frames": 105,
+          "fps": 105.98566670158822,
+          "status": "playing",
+          "x": 11.299999999999995,
+          "hearts": 3,
+          "draws": 292,
+          "triangles": 364492
+        },
+        {
+          "ms": 1004.8000000119209,
+          "frames": 106,
+          "fps": 105.49363057199683,
+          "status": "playing",
+          "x": 11.279166666666661,
+          "hearts": 3,
+          "draws": 292,
+          "triangles": 364492
+        },
+        {
+          "ms": 1000,
+          "frames": 109,
+          "fps": 109,
+          "status": "playing",
+          "x": 10.299999999999994,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 994.5999999940395,
+          "frames": 109,
+          "fps": 109.59179569741929,
+          "status": "playing",
+          "x": 10.299999999999994,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 1002.5,
+          "frames": 103,
+          "fps": 102.7431421446384,
+          "status": "playing",
+          "x": 11.299999999999995,
+          "hearts": 3,
+          "draws": 292,
+          "triangles": 364492
+        },
+        {
+          "ms": 1008.4000000059605,
+          "frames": 92,
+          "fps": 91.23363744491888,
+          "status": "playing",
+          "x": 11.299999999999995,
+          "hearts": 3,
+          "draws": 292,
+          "triangles": 364492
+        },
+        {
+          "ms": 988.7999999821186,
+          "frames": 96,
+          "fps": 97.08737864253241,
+          "status": "playing",
+          "x": 11.29305555555555,
+          "hearts": 3,
+          "draws": 292,
+          "triangles": 364492
+        },
+        {
+          "ms": 1007,
+          "frames": 96,
+          "fps": 95.33267130089375,
+          "status": "playing",
+          "x": 10.299999999999994,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 994.2000000178814,
+          "frames": 96,
+          "fps": 96.56004827828744,
+          "status": "playing",
+          "x": 10.299999999999994,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 1014.0999999940395,
+          "frames": 92,
+          "fps": 90.72083620998002,
+          "status": "playing",
+          "x": 11.299999999999995,
+          "hearts": 3,
+          "draws": 292,
+          "triangles": 364492
+        },
+        {
+          "ms": 985.4000000059605,
+          "frames": 98,
+          "fps": 99.45199918754538,
+          "status": "playing",
+          "x": 11.299999999999995,
+          "hearts": 3,
+          "draws": 292,
+          "triangles": 364492
+        },
+        {
+          "ms": 1009.9000000059605,
+          "frames": 99,
+          "fps": 98.02950787148797,
+          "status": "playing",
+          "x": 11.258333333333328,
+          "hearts": 3,
+          "draws": 292,
+          "triangles": 364492
+        },
+        {
+          "ms": 992.3999999761581,
+          "frames": 94,
+          "fps": 94.7198710220257,
+          "status": "playing",
+          "x": 10.299999999999994,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 1004.2000000178814,
+          "frames": 103,
+          "fps": 102.56920931902602,
+          "status": "playing",
+          "x": 10.299999999999994,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 997.5999999940395,
+          "frames": 110,
+          "fps": 110.26463512495712,
+          "status": "playing",
+          "x": 11.140277777777772,
+          "hearts": 3,
+          "draws": 292,
+          "triangles": 364492
+        },
+        {
+          "ms": 1003.8000000119209,
+          "frames": 110,
+          "fps": 109.58358238562828,
+          "status": "playing",
+          "x": 11.140277777777772,
+          "hearts": 3,
+          "draws": 292,
+          "triangles": 364492
+        },
+        {
+          "ms": 998.5999999940395,
+          "frames": 111,
+          "fps": 111.15561786567449,
+          "status": "playing",
+          "x": 11.036111111111104,
+          "hearts": 3,
+          "draws": 292,
+          "triangles": 364492
+        },
+        {
+          "ms": 999.1999999880791,
+          "frames": 115,
+          "fps": 115.09207366030024,
+          "status": "playing",
+          "x": 10.14027777777777,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 1003.9000000059605,
+          "frames": 112,
+          "fps": 111.56489690141949,
+          "status": "playing",
+          "x": 10.14027777777777,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 991.1999999880791,
+          "frames": 116,
+          "fps": 117.02986279398215,
+          "status": "playing",
+          "x": 10.980555555555549,
+          "hearts": 3,
+          "draws": 290,
+          "triangles": 364352
+        },
+        {
+          "ms": 1006.6000000238419,
+          "frames": 113,
+          "fps": 112.25909000330174,
+          "status": "playing",
+          "x": 10.980555555555549,
+          "hearts": 3,
+          "draws": 291,
+          "triangles": 364364
+        },
+        {
+          "ms": 1000.6999999880791,
+          "frames": 110,
+          "fps": 109.92305386360586,
+          "status": "playing",
+          "x": 10.786111111111104,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 996.9000000059605,
+          "frames": 108,
+          "fps": 108.3358411067853,
+          "status": "playing",
+          "x": 10.14027777777777,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 1001.6999999880791,
+          "frames": 105,
+          "fps": 104.82180293625794,
+          "status": "playing",
+          "x": 10.14027777777777,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 996.0999999940395,
+          "frames": 106,
+          "fps": 106.41501857306925,
+          "status": "playing",
+          "x": 11.140277777777772,
+          "hearts": 3,
+          "draws": 292,
+          "triangles": 364492
+        },
+        {
+          "ms": 1004.3000000119209,
+          "frames": 117,
+          "fps": 116.49905406612687,
+          "status": "playing",
+          "x": 11.140277777777772,
+          "hearts": 3,
+          "draws": 292,
+          "triangles": 364492
+        },
+        {
+          "ms": 996.4000000059605,
+          "frames": 112,
+          "fps": 112.40465676367926,
+          "status": "playing",
+          "x": 10.758333333333328,
+          "hearts": 3,
+          "draws": 289,
+          "triangles": 364128
+        },
+        {
+          "ms": 1004.0999999940395,
+          "frames": 107,
+          "fps": 106.56309132619775,
+          "status": "playing",
+          "x": 10.14027777777777,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 1000.8000000119209,
+          "frames": 108,
+          "fps": 107.9136690634628,
+          "status": "playing",
+          "x": 10.14027777777777,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 995.6999999880791,
+          "frames": 109,
+          "fps": 109.47072411499948,
+          "status": "playing",
+          "x": 10.980555555555549,
+          "hearts": 3,
+          "draws": 290,
+          "triangles": 364352
+        },
+        {
+          "ms": 1000.6999999880791,
+          "frames": 109,
+          "fps": 108.92375337393672,
+          "status": "playing",
+          "x": 10.980555555555549,
+          "hearts": 3,
+          "draws": 290,
+          "triangles": 364352
+        },
+        {
+          "ms": 998.5,
+          "frames": 113,
+          "fps": 113.16975463194792,
+          "status": "playing",
+          "x": 10.334722222222215,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 1000.9000000059605,
+          "frames": 112,
+          "fps": 111.89929063775905,
+          "status": "playing",
+          "x": 10.14027777777777,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 999.8000000119209,
+          "frames": 109,
+          "fps": 109.02180435957227,
+          "status": "playing",
+          "x": 10.14027777777777,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 997,
+          "frames": 109,
+          "fps": 109.32798395185557,
+          "status": "playing",
+          "x": 10.980555555555549,
+          "hearts": 3,
+          "draws": 291,
+          "triangles": 364364
+        },
+        {
+          "ms": 1005.5,
+          "frames": 116,
+          "fps": 115.36548980606663,
+          "status": "playing",
+          "x": 10.980555555555549,
+          "hearts": 3,
+          "draws": 291,
+          "triangles": 364364
+        },
+        {
+          "ms": 1001.5999999940395,
+          "frames": 112,
+          "fps": 111.82108626264628,
+          "status": "playing",
+          "x": 10.084722222222215,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 998.6999999880791,
+          "frames": 111,
+          "fps": 111.14448783551111,
+          "status": "playing",
+          "x": 9.980555555555547,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 999.1000000238419,
+          "frames": 107,
+          "fps": 107.09638674551759,
+          "status": "playing",
+          "x": 9.980555555555547,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 997.0999999940395,
+          "frames": 113,
+          "fps": 113.32865309464998,
+          "status": "playing",
+          "x": 10.980555555555549,
+          "hearts": 3,
+          "draws": 290,
+          "triangles": 364352
+        },
+        {
+          "ms": 1003.9000000059605,
+          "frames": 112,
+          "fps": 111.56489690141949,
+          "status": "playing",
+          "x": 10.980555555555549,
+          "hearts": 3,
+          "draws": 290,
+          "triangles": 364352
+        },
+        {
+          "ms": 992.5,
+          "frames": 107,
+          "fps": 107.80856423173803,
+          "status": "playing",
+          "x": 10.049999999999994,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 1006.5999999940395,
+          "frames": 107,
+          "fps": 106.29843036025589,
+          "status": "playing",
+          "x": 9.980555555555547,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 996.9000000059605,
+          "frames": 112,
+          "fps": 112.34827966629587,
+          "status": "playing",
+          "x": 9.980555555555547,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 1003.0999999940395,
+          "frames": 110,
+          "fps": 109.66005383376894,
+          "status": "playing",
+          "x": 10.820833333333326,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 1001.2999999821186,
+          "frames": 113,
+          "fps": 112.85329072407667,
+          "status": "playing",
+          "x": 10.820833333333326,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 993.2000000178814,
+          "frames": 110,
+          "fps": 110.75312122233143,
+          "status": "playing",
+          "x": 9.827777777777769,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 1003.5999999940395,
+          "frames": 113,
+          "fps": 112.59465922745228,
+          "status": "playing",
+          "x": 9.820833333333324,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 997.0999999940395,
+          "frames": 109,
+          "fps": 109.31701935678626,
+          "status": "playing",
+          "x": 9.820833333333324,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 1002.9000000059605,
+          "frames": 105,
+          "fps": 104.69638049593775,
+          "status": "playing",
+          "x": 10.820833333333326,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 996.0999999940395,
+          "frames": 106,
+          "fps": 106.41501857306925,
+          "status": "playing",
+          "x": 10.820833333333326,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 1004.9000000059605,
+          "frames": 112,
+          "fps": 111.45387600690187,
+          "status": "playing",
+          "x": 9.980555555555547,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 998.8000000119209,
+          "frames": 112,
+          "fps": 112.13456147243016,
+          "status": "playing",
+          "x": 9.980555555555547,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        },
+        {
+          "ms": 999.3999999761581,
+          "frames": 109,
+          "fps": 109.06543926616001,
+          "status": "playing",
+          "x": 9.980555555555547,
+          "hearts": 3,
+          "draws": 288,
+          "triangles": 364000
+        }
+      ],
+      "intervalsAtLeast30": 60,
+      "allPlaying": true
+    },
+    {
+      "code": "BRA",
+      "movement": "Short ground steps followed by vertical jumps near the starting platform; position feedback prevents drift. Not a full-route FPS certification.",
+      "samples": [
+        {
+          "ms": 1002.0999999940395,
+          "frames": 111,
+          "fps": 110.76738848484206,
+          "status": "playing",
+          "x": 2.3611111111111107,
+          "hearts": 3,
+          "draws": 118,
+          "triangles": 234092
+        },
+        {
+          "ms": 1006.6999999880791,
+          "frames": 111,
+          "fps": 110.26124962880145,
+          "status": "playing",
+          "x": 2.3611111111111107,
+          "hearts": 3,
+          "draws": 118,
+          "triangles": 234092
+        },
+        {
+          "ms": 997.8000000119209,
+          "frames": 117,
+          "fps": 117.25796752716194,
+          "status": "playing",
+          "x": 1.520833333333333,
+          "hearts": 3,
+          "draws": 118,
+          "triangles": 234092
+        },
+        {
+          "ms": 1001.3000000119209,
+          "frames": 119,
+          "fps": 118.84550084748153,
+          "status": "playing",
+          "x": 1.520833333333333,
+          "hearts": 3,
+          "draws": 117,
+          "triangles": 234028
+        },
+        {
+          "ms": 993.2999999821186,
+          "frames": 117,
+          "fps": 117.78918755874986,
+          "status": "playing",
+          "x": 1.5138888888888886,
+          "hearts": 3,
+          "draws": 117,
+          "triangles": 234028
+        },
+        {
+          "ms": 1007.4000000059605,
+          "frames": 120,
+          "fps": 119.11852292961088,
+          "status": "playing",
+          "x": 0.5208333333333333,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 994.5999999940395,
+          "frames": 111,
+          "fps": 111.60265433406917,
+          "status": "playing",
+          "x": 0.5208333333333333,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 997.7000000178814,
+          "frames": 114,
+          "fps": 114.26280444818765,
+          "status": "playing",
+          "x": 1.361111111111111,
+          "hearts": 3,
+          "draws": 116,
+          "triangles": 234016
+        },
+        {
+          "ms": 1004.1999999880791,
+          "frames": 112,
+          "fps": 111.53156741817324,
+          "status": "playing",
+          "x": 1.361111111111111,
+          "hearts": 3,
+          "draws": 116,
+          "triangles": 234016
+        },
+        {
+          "ms": 998.5,
+          "frames": 110,
+          "fps": 110.16524787180771,
+          "status": "playing",
+          "x": 1.2916666666666667,
+          "hearts": 3,
+          "draws": 116,
+          "triangles": 234016
+        },
+        {
+          "ms": 999.5999999940395,
+          "frames": 102,
+          "fps": 102.04081632713907,
+          "status": "playing",
+          "x": 0.3611111111111111,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1008.9000000059605,
+          "frames": 106,
+          "fps": 105.06492219186616,
+          "status": "playing",
+          "x": 0.3611111111111111,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 989.6999999880791,
+          "frames": 115,
+          "fps": 116.19682732281012,
+          "status": "playing",
+          "x": 1.3611111111111112,
+          "hearts": 3,
+          "draws": 116,
+          "triangles": 234016
+        },
+        {
+          "ms": 999.7000000178814,
+          "frames": 111,
+          "fps": 111.03330999101188,
+          "status": "playing",
+          "x": 1.3611111111111112,
+          "hearts": 3,
+          "draws": 117,
+          "triangles": 234028
+        },
+        {
+          "ms": 1002.6999999880791,
+          "frames": 109,
+          "fps": 108.7064924716225,
+          "status": "playing",
+          "x": 1.1666666666666667,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 996.9000000059605,
+          "frames": 108,
+          "fps": 108.3358411067853,
+          "status": "playing",
+          "x": 0.3611111111111113,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1002.0999999940395,
+          "frames": 114,
+          "fps": 113.76110168713508,
+          "status": "playing",
+          "x": 0.3611111111111113,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1005.3000000119209,
+          "frames": 115,
+          "fps": 114.39371331805066,
+          "status": "playing",
+          "x": 1.3611111111111114,
+          "hearts": 3,
+          "draws": 117,
+          "triangles": 234028
+        },
+        {
+          "ms": 995.7999999821186,
+          "frames": 109,
+          "fps": 109.45973087161809,
+          "status": "playing",
+          "x": 1.3611111111111114,
+          "hearts": 3,
+          "draws": 116,
+          "triangles": 234016
+        },
+        {
+          "ms": 996.9000000059605,
+          "frames": 120,
+          "fps": 120.37315678531701,
+          "status": "playing",
+          "x": 1.0486111111111114,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1003.9000000059605,
+          "frames": 120,
+          "fps": 119.53381810866374,
+          "status": "playing",
+          "x": 0.36111111111111155,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 996,
+          "frames": 118,
+          "fps": 118.47389558232932,
+          "status": "playing",
+          "x": 0.36111111111111155,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1001,
+          "frames": 118,
+          "fps": 117.88211788211788,
+          "status": "playing",
+          "x": 1.2013888888888893,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1003.8000000119209,
+          "frames": 117,
+          "fps": 116.55708308289553,
+          "status": "playing",
+          "x": 1.2013888888888893,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1002.2999999821186,
+          "frames": 118,
+          "fps": 117.72922278968888,
+          "status": "playing",
+          "x": 0.6597222222222227,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 993.9000000059605,
+          "frames": 110,
+          "fps": 110.67511822048529,
+          "status": "playing",
+          "x": 0.20138888888888934,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1003.6999999880791,
+          "frames": 118,
+          "fps": 117.5650094663759,
+          "status": "playing",
+          "x": 0.20138888888888934,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1000.4000000059605,
+          "frames": 114,
+          "fps": 113.95441823202796,
+          "status": "playing",
+          "x": 1.2013888888888893,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 996.3000000119209,
+          "frames": 110,
+          "fps": 110.40851149120127,
+          "status": "playing",
+          "x": 1.2013888888888893,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 997.6999999880791,
+          "frames": 118,
+          "fps": 118.2720256604289,
+          "status": "playing",
+          "x": 0.4652777777777782,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1006,
+          "frames": 117,
+          "fps": 116.30218687872764,
+          "status": "playing",
+          "x": 0.36111111111111155,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 999.2000000178814,
+          "frames": 116,
+          "fps": 116.09287429736199,
+          "status": "playing",
+          "x": 0.36111111111111155,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1004.3999999761581,
+          "frames": 119,
+          "fps": 118.47869375032333,
+          "status": "playing",
+          "x": 1.2013888888888893,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 994.5,
+          "frames": 117,
+          "fps": 117.6470588235294,
+          "status": "playing",
+          "x": 1.2013888888888893,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 998.9000000059605,
+          "frames": 118,
+          "fps": 118.12994293652606,
+          "status": "playing",
+          "x": 0.22222222222222268,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1004.0999999940395,
+          "frames": 118,
+          "fps": 117.51817548122743,
+          "status": "playing",
+          "x": 0.20138888888888934,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 999.1000000238419,
+          "frames": 113,
+          "fps": 113.10179160975223,
+          "status": "playing",
+          "x": 0.20138888888888934,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1005.8999999761581,
+          "frames": 118,
+          "fps": 117.30788349020463,
+          "status": "playing",
+          "x": 1.0416666666666667,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 993.9000000059605,
+          "frames": 118,
+          "fps": 118.72421772742968,
+          "status": "playing",
+          "x": 1.0416666666666667,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 995.2000000178814,
+          "frames": 116,
+          "fps": 116.55948552845233,
+          "status": "playing",
+          "x": 0.041666666666667046,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 999,
+          "frames": 119,
+          "fps": 119.11911911911912,
+          "status": "playing",
+          "x": 0.041666666666667046,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1000.5999999940395,
+          "frames": 116,
+          "fps": 115.93044173564961,
+          "status": "playing",
+          "x": 0.041666666666667046,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1000.6999999880791,
+          "frames": 119,
+          "fps": 118.91675827062816,
+          "status": "playing",
+          "x": 0.8819444444444446,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1000.2000000178814,
+          "frames": 120,
+          "fps": 119.97600479689528,
+          "status": "playing",
+          "x": 0.8819444444444446,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1001.1999999880791,
+          "frames": 115,
+          "fps": 114.86216540288581,
+          "status": "playing",
+          "x": 1.8819444444444444,
+          "hearts": 3,
+          "draws": 117,
+          "triangles": 234028
+        },
+        {
+          "ms": 1008.3000000119209,
+          "frames": 117,
+          "fps": 116.03689378024073,
+          "status": "playing",
+          "x": 1.8819444444444444,
+          "hearts": 3,
+          "draws": 118,
+          "triangles": 234092
+        },
+        {
+          "ms": 989.0999999940395,
+          "frames": 114,
+          "fps": 115.2562936009372,
+          "status": "playing",
+          "x": 1.8819444444444444,
+          "hearts": 3,
+          "draws": 118,
+          "triangles": 234092
+        },
+        {
+          "ms": 1006.5,
+          "frames": 117,
+          "fps": 116.24441132637854,
+          "status": "playing",
+          "x": 1.0416666666666667,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 994.7999999821186,
+          "frames": 113,
+          "fps": 113.59067149379891,
+          "status": "playing",
+          "x": 1.0416666666666667,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1001,
+          "frames": 113,
+          "fps": 112.88711288711289,
+          "status": "playing",
+          "x": 0.20138888888888923,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1000,
+          "frames": 119,
+          "fps": 119,
+          "status": "playing",
+          "x": 0.20138888888888923,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 999.7000000178814,
+          "frames": 115,
+          "fps": 115.03451035104834,
+          "status": "playing",
+          "x": 0.3055555555555559,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 997.9000000059605,
+          "frames": 112,
+          "fps": 112.23569495874439,
+          "status": "playing",
+          "x": 1.201388888888889,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1002.0999999940395,
+          "frames": 115,
+          "fps": 114.75900608789942,
+          "status": "playing",
+          "x": 1.201388888888889,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1004.1999999880791,
+          "frames": 114,
+          "fps": 113.5232025506406,
+          "status": "playing",
+          "x": 0.3611111111111113,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1001.7000000178814,
+          "frames": 119,
+          "fps": 118.79804332422454,
+          "status": "playing",
+          "x": 0.3611111111111113,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 997.5999999940395,
+          "frames": 120,
+          "fps": 120.28869286358959,
+          "status": "playing",
+          "x": 0.6111111111111114,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1000.7999999821186,
+          "frames": 117,
+          "fps": 116.90647482223267,
+          "status": "playing",
+          "x": 1.201388888888889,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 993.8000000119209,
+          "frames": 119,
+          "fps": 119.74240289653105,
+          "status": "playing",
+          "x": 1.201388888888889,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        },
+        {
+          "ms": 1005.4000000059605,
+          "frames": 120,
+          "fps": 119.35548040510103,
+          "status": "playing",
+          "x": 0.3611111111111113,
+          "hearts": 3,
+          "draws": 114,
+          "triangles": 233664
+        }
+      ],
+      "intervalsAtLeast30": 60,
+      "allPlaying": true
+    },
+    {
+      "code": "USA",
+      "movement": "Short ground steps followed by vertical jumps near the starting platform; position feedback prevents drift. Not a full-route FPS certification.",
+      "samples": [
+        {
+          "ms": 1007.1000000238419,
+          "frames": 119,
+          "fps": 118.1610564960608,
+          "status": "playing",
+          "x": -1.9999999999999998,
+          "hearts": 3,
+          "draws": 92,
+          "triangles": 111336
+        },
+        {
+          "ms": 995.2999999821186,
+          "frames": 119,
+          "fps": 119.56194112542744,
+          "status": "playing",
+          "x": -1.9999999999999998,
+          "hearts": 3,
+          "draws": 91,
+          "triangles": 111334
+        },
+        {
+          "ms": 998.5999999940395,
+          "frames": 120,
+          "fps": 120.1682355304589,
+          "status": "playing",
+          "x": -2.8402777777777777,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1005.1000000238419,
+          "frames": 121,
+          "fps": 120.38603123781691,
+          "status": "playing",
+          "x": -2.8402777777777777,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 997.5999999940395,
+          "frames": 119,
+          "fps": 119.28628708972634,
+          "status": "playing",
+          "x": -2.861111111111111,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 998.4000000059605,
+          "frames": 120,
+          "fps": 120.19230769159014,
+          "status": "playing",
+          "x": -3.680555555555556,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1003.8999999761581,
+          "frames": 121,
+          "fps": 120.52993326314738,
+          "status": "playing",
+          "x": -3.680555555555556,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.1000000238419,
+          "frames": 120,
+          "fps": 119.98800119701956,
+          "status": "playing",
+          "x": -2.6805555555555554,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.2999999821186,
+          "frames": 120,
+          "fps": 119.96401079890545,
+          "status": "playing",
+          "x": -2.6805555555555554,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 996.9000000059605,
+          "frames": 119,
+          "fps": 119.37004714543936,
+          "status": "playing",
+          "x": -2.7847222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1003,
+          "frames": 121,
+          "fps": 120.63808574277168,
+          "status": "playing",
+          "x": -3.375,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.3000000119209,
+          "frames": 120,
+          "fps": 119.96401079533132,
+          "status": "playing",
+          "x": -3.375,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.3999999761581,
+          "frames": 120,
+          "fps": 120.07204322880003,
+          "status": "playing",
+          "x": -2.534722222222222,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1001,
+          "frames": 120,
+          "fps": 119.88011988011988,
+          "status": "playing",
+          "x": -2.534722222222222,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.7000000178814,
+          "frames": 120,
+          "fps": 120.03601080109392,
+          "status": "playing",
+          "x": -2.9930555555555554,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.4000000059605,
+          "frames": 120,
+          "fps": 120.07204322521945,
+          "status": "playing",
+          "x": -3.375,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 997.7999999821186,
+          "frames": 119,
+          "fps": 119.26237723204308,
+          "status": "playing",
+          "x": -3.375,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 997.3000000119209,
+          "frames": 120,
+          "fps": 120.3248771669163,
+          "status": "playing",
+          "x": -2.3749999999999996,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1005.2999999821186,
+          "frames": 121,
+          "fps": 120.36208097299537,
+          "status": "playing",
+          "x": -2.3749999999999996,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.3000000119209,
+          "frames": 120,
+          "fps": 119.96401079533132,
+          "status": "playing",
+          "x": -3.069444444444444,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.0999999940395,
+          "frames": 120,
+          "fps": 120.10809728827535,
+          "status": "playing",
+          "x": -3.2152777777777777,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 997.7000000178814,
+          "frames": 119,
+          "fps": 119.27433095907308,
+          "status": "playing",
+          "x": -3.2152777777777777,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.2999999821186,
+          "frames": 120,
+          "fps": 119.96401079890545,
+          "status": "playing",
+          "x": -2.3749999999999996,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1002.2000000178814,
+          "frames": 121,
+          "fps": 120.73438435226612,
+          "status": "playing",
+          "x": -2.3749999999999996,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.3999999761581,
+          "frames": 120,
+          "fps": 119.9520191951818,
+          "status": "playing",
+          "x": -3.333333333333333,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.6000000238419,
+          "frames": 120,
+          "fps": 120.04801920481977,
+          "status": "playing",
+          "x": -3.375,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.3999999761581,
+          "frames": 120,
+          "fps": 120.07204322880003,
+          "status": "playing",
+          "x": -3.375,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.4000000059605,
+          "frames": 120,
+          "fps": 119.95201919160839,
+          "status": "playing",
+          "x": -2.534722222222222,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.7000000178814,
+          "frames": 120,
+          "fps": 120.03601080109392,
+          "status": "playing",
+          "x": -2.534722222222222,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.3999999761581,
+          "frames": 120,
+          "fps": 119.9520191951818,
+          "status": "playing",
+          "x": -3.5347222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.8000000119209,
+          "frames": 120,
+          "fps": 120.02400479952911,
+          "status": "playing",
+          "x": -3.5347222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.1999999880791,
+          "frames": 120,
+          "fps": 119.97600480047014,
+          "status": "playing",
+          "x": -3.5347222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 995.4000000059605,
+          "frames": 119,
+          "fps": 119.5499296757961,
+          "status": "playing",
+          "x": -2.534722222222222,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1004.0999999940395,
+          "frames": 121,
+          "fps": 120.50592570532643,
+          "status": "playing",
+          "x": -2.534722222222222,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 995.2000000178814,
+          "frames": 119,
+          "fps": 119.57395498177436,
+          "status": "playing",
+          "x": -3.5347222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1005.5999999940395,
+          "frames": 121,
+          "fps": 120.32617342951194,
+          "status": "playing",
+          "x": -3.5347222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000,
+          "frames": 120,
+          "fps": 120,
+          "status": "playing",
+          "x": -3.5347222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 997.1999999880791,
+          "frames": 119,
+          "fps": 119.33413558104951,
+          "status": "playing",
+          "x": -2.694444444444444,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 997.7000000178814,
+          "frames": 109,
+          "fps": 109.25127793730223,
+          "status": "playing",
+          "x": -2.694444444444444,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1005,
+          "frames": 120,
+          "fps": 119.40298507462687,
+          "status": "playing",
+          "x": -3.5347222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 996.5999999940395,
+          "frames": 119,
+          "fps": 119.4059803338468,
+          "status": "playing",
+          "x": -3.5347222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 998.5999999940395,
+          "frames": 120,
+          "fps": 120.1682355304589,
+          "status": "playing",
+          "x": -3.513888888888889,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.0999999940395,
+          "frames": 120,
+          "fps": 120.10809728827535,
+          "status": "playing",
+          "x": -2.694444444444444,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1005.6000000238419,
+          "frames": 121,
+          "fps": 120.32617342594591,
+          "status": "playing",
+          "x": -2.694444444444444,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.5,
+          "frames": 120,
+          "fps": 119.9400299850075,
+          "status": "playing",
+          "x": -3.5347222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.3999999761581,
+          "frames": 120,
+          "fps": 120.07204322880003,
+          "status": "playing",
+          "x": -3.5347222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.4000000059605,
+          "frames": 120,
+          "fps": 120.07204322521945,
+          "status": "playing",
+          "x": -3.2847222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.0999999940395,
+          "frames": 120,
+          "fps": 119.98800120059512,
+          "status": "playing",
+          "x": -2.694444444444444,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.1000000238419,
+          "frames": 120,
+          "fps": 119.98800119701956,
+          "status": "playing",
+          "x": -2.694444444444444,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 996.8999999761581,
+          "frames": 119,
+          "fps": 119.37004714900793,
+          "status": "playing",
+          "x": -3.5347222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.5,
+          "frames": 120,
+          "fps": 120.0600300150075,
+          "status": "playing",
+          "x": -3.5347222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.6000000238419,
+          "frames": 120,
+          "fps": 120.04801920481977,
+          "status": "playing",
+          "x": -3.076388888888889,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1004.3999999761581,
+          "frames": 121,
+          "fps": 120.46993230074894,
+          "status": "playing",
+          "x": -2.694444444444444,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.7000000178814,
+          "frames": 120,
+          "fps": 120.03601080109392,
+          "status": "playing",
+          "x": -2.694444444444444,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.9000000059605,
+          "frames": 120,
+          "fps": 120.01200119940461,
+          "status": "playing",
+          "x": -3.6944444444444446,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.3999999761581,
+          "frames": 120,
+          "fps": 119.9520191951818,
+          "status": "playing",
+          "x": -3.6944444444444446,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.8000000119209,
+          "frames": 120,
+          "fps": 120.02400479952911,
+          "status": "playing",
+          "x": -2.888888888888889,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 999.5,
+          "frames": 120,
+          "fps": 120.0600300150075,
+          "status": "playing",
+          "x": -2.694444444444444,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 1000.1999999880791,
+          "frames": 120,
+          "fps": 119.97600480047014,
+          "status": "playing",
+          "x": -2.694444444444444,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        },
+        {
+          "ms": 998.1000000238419,
+          "frames": 119,
+          "fps": 119.22653040492678,
+          "status": "playing",
+          "x": -3.5347222222222223,
+          "hearts": 3,
+          "draws": 88,
+          "triangles": 110970
+        }
+      ],
+      "intervalsAtLeast30": 60,
+      "allPlaying": true
+    }
+  ],
+  "errors": [
+    "Failed to read the 'localStorage' property from 'Window': Access is denied for this document."
+  ],
+  "emptyPageFps": 111.75082963456114,
+  "loadTrialsUnderThreeSeconds": 20,
+  "machine": {
+    "os": "Windows 11 Home",
+    "logical_processors": 22,
+    "physical_ram_bytes": 16597598208
+  },
+  "measurement_scope": "Local production build, isolated account HTTP fixtures, default headless Edge refresh flags. Input alternates short walking steps and vertical jumps near spawn. No unit-test/build process active during capture. Not whole-route or all-country rendering certification."
+}

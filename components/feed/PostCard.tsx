@@ -191,14 +191,14 @@ export function PostCard({
         )
       ) : null}
 
-      <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-3 text-stone-400">
+      <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-3 text-stone-600">
         <div className="flex items-center gap-5">
           <LikeButton post={post} accessToken={accessToken} onUpdated={onUpdated} />
           <button
             type="button"
             onClick={() => setCommentsOpen((v) => !v)}
             aria-expanded={commentsOpen}
-            className="flex items-center gap-1.5 text-sm text-stone-400 transition hover:text-stone-600"
+            className="flex items-center gap-1.5 text-sm text-stone-600 transition hover:text-stone-600"
           >
             <span aria-hidden="true">💬</span>
             <span>{post.commentCount}</span>
@@ -206,7 +206,7 @@ export function PostCard({
           <button
             type="button"
             onClick={() => setSharing(true)}
-            className="flex items-center gap-1.5 text-sm text-stone-400 transition hover:text-stone-600"
+            className="flex items-center gap-1.5 text-sm text-stone-600 transition hover:text-stone-600"
           >
             <span aria-hidden="true">↗</span>
             <span>Share</span>

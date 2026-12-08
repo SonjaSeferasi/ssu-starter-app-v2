@@ -15,23 +15,23 @@ describe('SRS-629.1: Game Room dashboard',()=>{
  const text=html.replace(/<[^>]+>/g,' ');
  it('opens with the welcome banner',()=>{
   expect(html).toMatch(/<h1[^>]*>Game Room<\/h1>/);
-  expect(text).toContain('Your next little adventure starts here.');
+  expect(text).toContain('Play, explore, and make your campus adventure your own.');
  });
- it('shows the avatar area, the games area and the streak area in that order',()=>{
-  const avatar=html.indexOf('id="avatar-title"'),games=html.indexOf('id="games-title"'),streak=html.indexOf('id="participation-title"');
-  expect(avatar).toBeGreaterThan(-1);expect(games).toBeGreaterThan(avatar);expect(streak).toBeGreaterThan(games);
+ it('shows game launchers before the avatar and streak areas',()=>{
+  const avatar=html.indexOf('id="avatar-title"'),games=html.indexOf('id="game-launchers"'),streak=html.indexOf('id="participation-title"');
+  expect(games).toBeGreaterThan(-1);expect(avatar).toBeGreaterThan(games);expect(streak).toBeGreaterThan(avatar);
  });
- it('lists exactly the three games, each with one action',()=>{
-  const order=['DormSpace 3D','Jumpyland','World Explorer'].map(name=>html.indexOf(`>${name}</h3>`));
+ it('lists exactly the two games, each with one action',()=>{
+  const order=['World Explorer','DormSpace 3D'].map(name=>html.indexOf(`>${name}</h3>`));
   expect(order.every(position=>position>-1)).toBe(true);expect([...order].sort((a,b)=>a-b)).toEqual(order);
-  expect(html.match(/<article/g)).toHaveLength(3);
-  for(const [action,href] of [['Enter DormSpace','/game-room/dormspace'],['Play Jumpyland','/game-1'],['Explore the World','/world-explorer']])expect(html).toContain(`href="${href}"`),expect(text).toContain(action);
+  expect(html.match(/<article/g)).toHaveLength(2);
+  for(const [action,href] of [['Enter DormSpace','/game-room/dormspace'],['Explore the World','/world-explorer']])expect(html).toContain(`href="${href}"`),expect(text).toContain(action);
  });
- it('keeps the five avatar categories and the save and discard controls',()=>{
+ it('keeps the five avatar categories and automatic saving explanation',()=>{
   for(const tab of ['Hair','Face','Skin','Body','Outfit'])expect(text).toContain(tab);
-  expect(text).toContain('Save Look');expect(text).toContain('Discard changes');
+  expect(text).toContain('Outfit and default-face choices save automatically.');
  });
  it('shows nothing SocialU does not have',()=>{
-  expect(text).not.toMatch(/Wordle|Quiz Clash|Study Sprint|Puzzle Quest|\bXP\b|Lv\.|Weekly Leaderboard|Friends Online/);
+  expect(text).not.toMatch(/Jumpyland|Wordle|Quiz Clash|Study Sprint|Puzzle Quest|\bXP\b|Lv\.|Weekly Leaderboard|Friends Online/);
  });
 });

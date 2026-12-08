@@ -175,3 +175,37 @@
 .themeCheck { position:absolute;right:5px;top:5px;display:grid;place-items:center;width:20px;height:20px;border:2px solid #fffdf5;border-radius:50%;background:var(--space-accent);color:white; }
 
 .hometownPreview { margin:12px 0 0!important;color:#62785d!important;font-size:12px!important; }
+
+/* Editor chrome follows appearance; the preview retains its chosen artwork. */
+.previewTag,.panel > p,.fields h2 small,.help,.stickerResults,.noStickers,.frames button,.covers button,.shelf button,.stickerCategories button { color:#5d6b56; }
+:global(html[data-appearance='dark']) .page.page { background-color:#141b2a; color:#edf2f7; color-scheme:dark; }
+:global(html[data-appearance='dark']) :is(.toolbar,.panel,.tabs,.frameCollection,.stickerSearch,.areaPicker select,.coverUpload) { background:#202b3b; color:#edf2f7; border-color:#53657b; }
+:global(html[data-appearance='dark']) :is(.toolbar > a,.panel h1,.stickerSearch input) { color:#edf2f7; }
+:global(html[data-appearance='dark']) :is(.previewTag,.panel > p,.fields h2 small,.help,.stickerResults,.noStickers,.stickerTools p,.areaPicker) { color:#bcc9d8; }
+:global(html[data-appearance='dark']) :is(.toolbar button,.tabs button,.frames button,.covers button,.shelf button,.stickerTools button,.layouts button,.themeChoices button,.stickerCategories button) { background:#2d3b50; color:#edf2f7; border-color:#53657b; }
+:global(html[data-appearance='dark']) :is(.tabs,.frames,.covers,.layouts,.themeChoices,.stickerCategories) button[aria-pressed=true] { background:var(--space-soft,#294739); color:var(--space-accent,#9ee2bd); border-color:var(--space-accent,#9ee2bd); }
+:global(html[data-appearance='dark']) .toolbar button:last-child { background:#315b48; color:#fff; }
+:global(html[data-appearance='dark']) .shelf button:hover:enabled { background:#354961; border-color:#9ee2bd; }
+:global(html[data-appearance='dark']) :is(.notice,.saveNotice) { background:#294739; color:#c6f6dc; border-color:#62977d; }
+:global(html[data-appearance='dark']) :is(.error,.saveNotice[data-error=true]) { background:#482631; color:#fecaca; border-color:#915260; }
+:global(html[data-appearance='dark']) .hometownPreview { color:#bcc9d8!important; }
+:global(html[data-appearance='dark']) .page :is(button,a,input,select):focus-visible { outline:3px solid #9ee2bd; outline-offset:3px; }
+
+.previewToolbar > span,.previewToolbar small,.previewHelp,.previewIdentity p,.previewIdentity small { color:#5d6b56; }
+:global(html[data-appearance='dark']) :is(.previewIdentity h2,.previewCards h3,.previewStats strong,.previewPosts h3) { color:#edf2f7; }
+:global(html[data-appearance='dark']) :is(.previewIdentity p,.previewIdentity span,.previewIdentity small,.previewToolbar > span,.previewToolbar small,.previewHelp,.panel .mobilePreview,.previewCards p,.previewPosts p) { color:#bcc9d8; }
+:global(html[data-appearance='dark']) :is(.previewIdentity .previewVerified) { background:#294739; color:#c6f6dc; }
+:global(html[data-appearance='dark']) :is(.previewPosts,.previewPosts article,.canvasTools) { background:#202b3b; color:#edf2f7; border-color:#53657b; }
+:global(html[data-appearance='dark']) .canvasTools button { color:#bcc9d8; }
+:global(html[data-appearance='dark']) .canvasTools button:last-child { color:#fecaca; }
+
+/* Keep the empty portrait icon readable in Dark, including illustrated frames. */
+:global(html[data-appearance='dark']) .photo span:has(> svg[aria-label]) {
+  background:#294739;
+  color:#c6f6dc;
+}
+
+/* Pair the light preview's supporting text with its pale card surfaces. */
+:global(html[data-appearance='light']) :is(.previewCards p,.previewPosts p,.previewPosts [role='tab']) {
+  color:#53634c;
+}

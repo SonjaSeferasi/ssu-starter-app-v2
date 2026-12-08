@@ -127,8 +127,10 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .avatar { display: grid; place-items: center; flex-shrink: 0; width: 52px; height: 52px; border-radius: 50%; background: #c0ddcb; color: #28634e; }
 .title { margin: 0; color: #102c30; font-size: 20px; font-weight: 700; }
 .subtitle { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: #536963; font-size: 14px; }
-.dot, .dotLive { width: 8px; height: 8px; border-radius: 50%; background: #9fb3aa; }
-.dotLive { background: #39775e; }
+/* SRS-214.5 (#1516): a DM with a friend who has no visible status and a healthy connection leaves
+   this line with nothing in it, and an empty line should take no room. */
+.subtitle:empty { display: none; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #9fb3aa; }
 .messages { flex: 1; display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 24px; overflow-y: auto; list-style: none; }
 .emptyMessages { margin: auto; color: #536963; font-size: 15px; text-align: center; }
 .message { display: flex; flex-direction: column; align-items: flex-start; }
@@ -204,6 +206,31 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .photoToggle { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; color: #536963; cursor: pointer; }
 .photoToggle:hover { background: #e6efe9; color: #28634e; }
 .photoToggle:focus-within { outline: 3px solid #28634e; outline-offset: 2px; }
+/* SRS-201.22 (#1543): the camera opens in the page, above the composer, instead of handing off to the
+   device's camera app -- which a laptop does not have a hook for. It replaces the composer while it is
+   open so there is one obvious thing to do, and it is never more than two controls. */
+.camera { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid #d3e2da; border-radius: 14px; background: #ffffff; }
+.cameraVideo { width: 100%; max-height: 320px; border-radius: 10px; background: #102c30; object-fit: contain; }
+.cameraNote { margin: 0; color: #536963; font-size: 14px; }
+.cameraError { margin: 0; color: #8a2f2f; font-size: 14px; }
+.cameraActions { display: flex; gap: 10px; }
+.cameraButton { padding: 8px 16px; border: 1px solid #39775e; border-radius: 10px; background: #ffffff; color: #28634e; font-size: 15px; font-weight: 600; cursor: pointer; }
+.cameraButton:hover:not(:disabled) { background: #e6efe9; }
+.cameraButton:disabled { opacity: 0.55; cursor: default; }
+.cameraButton:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
+/* SRS-215.5 (#1552): the recorder sits where the camera does, above the composer. It borrows the camera's
+   buttons and messages deliberately -- two device-permission panels that look unalike would be two things
+   to learn for the same idea. */
+.recorder { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid #d3e2da; border-radius: 14px; background: #ffffff; }
+.recordingNow { display: flex; align-items: center; gap: 8px; margin: 0; color: #8a2f2f; font-size: 15px; font-weight: 600; }
+/* The dot is decoration; the word "Recording" beside it is what a screen reader announces. */
+.recordingDot { width: 10px; height: 10px; border-radius: 50%; background: #c0392b; }
+/* SRS-215.2 (#1549): the elapsed time beside "Recording". Tabular figures so the number does not
+   jitter as the seconds change width. */
+.recordingTime { margin-left: 2px; color: #536963; font-weight: 500; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) { .recordingDot { animation: recordingPulse 1.4s ease-in-out infinite; } }
+@keyframes recordingPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+.voiceReady { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: #536963; font-size: 14px; }
 .chosenPhoto { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 8px 10px; border-left: 3px solid #28634e; border-radius: 8px; background: #eef4f0; }
 .chosenPhotoMark { display: grid; place-items: center; flex-shrink: 0; color: #28634e; }
 .chosenPhotoText { overflow: hidden; min-width: 0; font-size: .84rem; color: #28634e; text-overflow: ellipsis; white-space: nowrap; }
@@ -295,7 +322,7 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 :global([data-navigation='bottom']) .footer { bottom: 85px; }
 .composer:focus-within { border-color: #39775e; box-shadow: 0 0 0 2px #c0ddcb; }
 .input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: #102c30; font: inherit; font-size: 16px; outline: none; }
-.input::placeholder { color: #7d918a; }
+.input::placeholder { color: #536963; }
 /* SRS-201.8 (#797): the emoji button in the message box and the emoji picker that opens above it. */
 .emojiToggle { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; margin-left: -10px; border: 0; border-radius: 50%; background: transparent; color: #536963; cursor: pointer; }
 .emojiToggle:hover, .emojiToggle[aria-expanded='true'] { background: #e6efe9; color: #28634e; }
@@ -388,3 +415,53 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 :global(html[data-appearance='dark']) :is(.findPeople,.quotedWho,.chosenPhotoMark,.chosenPhotoText,.chosenPhotoRemove:hover,.replyBarMark,.replyBarWho,.replyCancel:hover,.retry) { color:#a7f3d0; }
 :global(html[data-appearance='dark']) :is(.header) { border-bottom:1px solid #53657b; background:#202b3b; }
 :global(html[data-appearance='dark']) :is(.readOnlyNotice) { border:1px solid #53657b; }
+
+/* SRS-201.10 (UR-201): the emoji list and the GIF library share one panel, as two tabs. */
+.pickerTabs { display: flex; flex: none; gap: 4px; padding: 3px; border-radius: 999px; background: #e6efe9; }
+.pickerTab { flex: 1; min-height: 32px; padding: 4px 12px; border: 0; border-radius: 999px; background: transparent; color: #536963; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pickerTab:hover { color: #28634e; }
+.pickerTab:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
+.pickerTabOn { background: #ffffff; color: #28634e; box-shadow: 0 1px 3px rgba(16, 44, 48, .18); }
+.pickerTabPanel { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; }
+.gifGrid { display: grid; grid-template-columns: repeat(2, 1fr); flex: 1; min-height: 0; gap: 8px; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.gifOption { display: block; width: 100%; padding: 0; border: 1px solid #d3e2da; border-radius: 10px; background: #f3f8f5; overflow: hidden; cursor: pointer; }
+.gifOption:hover:not(:disabled) { border-color: #39775e; }
+.gifOption:disabled { opacity: .5; cursor: progress; }
+.gifOption:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
+.gifThumb { display: block; width: 100%; height: 84px; object-fit: contain; background: #101822; }
+.pickerUpload { flex: none; margin-top: 8px; min-height: 38px; padding: 8px 12px; border: 1px dashed #b9d2c3; border-radius: 10px; background: transparent; color: #28634e; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pickerUpload:hover:not(:disabled) { background: #e6efe9; }
+.pickerUpload:disabled { opacity: .5; cursor: progress; }
+.pickerUpload:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
+/* SRS-201.11: a GIF sent from the library, shown in the conversation. */
+.gifBubble { display: block; max-width: min(260px, 70vw); border-radius: 14px; }
+:global(html[data-appearance='dark']) .pickerTabs { background: #2d3b50; }
+:global(html[data-appearance='dark']) .pickerTab { color: #bcc9d8; }
+:global(html[data-appearance='dark']) .pickerTabOn { background: #294739; color: #edf2f7; }
+:global(html[data-appearance='dark']) .gifOption { border-color: #53657b; background: #2d3b50; }
+:global(html[data-appearance='dark']) .gifOption:hover:not(:disabled) { border-color: #8fb5a0; }
+:global(html[data-appearance='dark']) .pickerUpload { border-color: #53657b; color: #bcc9d8; }
+:global(html[data-appearance='dark']) .pickerUpload:hover:not(:disabled) { background: #2d3b50; }
+/* SRS-201.21: paste the address of a GIF, under the library and the device upload. */
+.pickerLink { display: flex; flex: none; gap: 8px; }
+.pickerLink .pickerSearch { flex: 1; min-height: 38px; font-size: 14px; }
+.pickerLinkSend { flex: none; min-height: 38px; padding: 8px 14px; border: 0; border-radius: 10px; background: #39775e; color: #ffffff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pickerLinkSend:hover:not(:disabled) { background: #2f6650; }
+.pickerLinkSend:disabled { opacity: .5; cursor: not-allowed; }
+.pickerLinkSend:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
+.pickerError { margin: 0 2px; color: #a32d2d; font-size: 13px; }
+:global(html[data-appearance='dark']) .pickerError { color: #ffb4a8; }
+/* Keep auxiliary message surfaces and sent-message identity consistent with Dark. */
+:global(html[data-appearance='dark']) :is(.quoted,.quotedGone,.replyBar,.chosenPhoto,.readOnlyNotice) { background:#2d3b50; color:#edf2f7; border-color:#62977d; }
+:global(html[data-appearance='dark']) .quotedGone .quotedText { color:#bcc9d8; }
+:global(html[data-appearance='dark']) :is(.input,.pickerSearch)::placeholder { color:#bcc9d8; opacity:1; }
+:global(html[data-appearance='dark']) .bubbleOwn { background:#315b48; color:#fff; }
+:global(html[data-appearance='dark']) .bubble.emojiBubble { background:transparent; }
+:global(html[data-appearance='dark']) .bubbleOwn .photoDeleted { color:#e9f2ec; }
+:global(html[data-appearance='dark']) .conversationConfirmText { color:#edf2f7; }
+:global(html[data-appearance='dark']) :is(.leaveGroup,.conversationDelete) { background:#482631; color:#fecaca; border-color:#915260; }
+:global(html[data-appearance='dark']) :is(.leaveGroup,.conversationDelete):hover:not(:disabled) { background:#60313f; }
+:global(html[data-appearance='dark']) :is(.replyCancel,.chosenPhotoRemove,.photoConfirmCancel):hover { background:#354961; }
+:global(html[data-appearance='dark']) :is(.unreadDot,.tabDot) { background:#9ee2bd; }
+:global(html[data-appearance='dark']) .page :is(button,a,input):focus-visible { outline:3px solid #9ee2bd; outline-offset:3px; }
+

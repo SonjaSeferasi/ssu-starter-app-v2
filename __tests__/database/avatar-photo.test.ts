@@ -22,3 +22,24 @@ it('saves only own photo atomically; keeps it for outfits and removes it for a d
   await db.exec('SET ROLE authenticated');await expect(photo(1)).rejects.toThrow('permission denied');
  } finally {await db.close();}
 },30000);
+
+it('accepts transparent PNGs only for their owner and retains service-only write permissions',async()=>{
+ const db=await createDormDatabase(2);
+ try{
+  await db.exec(readFileSync('supabase/migrations/20261117060000_avatar_photo_faces.sql','utf8'));
+  const migration=readFileSync('supabase/migrations/20261203010000_avatar_photo_transparency.sql','utf8');
+  const before=(await db.query<{definition:string}>("SELECT pg_get_functiondef('public.socialu_avatar_photo(uuid,text,bigint,jsonb)'::regprocedure) definition")).rows[0].definition;
+  await db.exec(migration);
+  const after=(await db.query<{definition:string}>("SELECT pg_get_functiondef('public.socialu_avatar_photo(uuid,text,bigint,jsonb)'::regprocedure) definition")).rows[0].definition;
+  expect(after).toBe(before.replace('\\.jpg$', '\\.(jpg|png)$').replace(/'avatar_face',\s*'image\/jpeg',\s*p_bytes/, "'avatar_face', CASE WHEN p_key LIKE '%.png' THEN 'image/png' ELSE 'image/jpeg' END, p_bytes"));
+  await db.exec(migration); // Deployment is safe to repeat after the hosted patch.
+  expect((await db.query<{definition:string}>("SELECT pg_get_functiondef('public.socialu_avatar_photo(uuid,text,bigint,jsonb)'::regprocedure) definition")).rows[0].definition).toBe(after);
+  for(const student of [1,2])await db.query('SELECT public.socialu_game_room($1,$2)',['read',testUid(student)]);
+  const key=`avatar-face/${testUid(1)}/11111111-1111-4111-8111-111111111111.png`;
+  const save=(student:number,k=key)=>db.query('SELECT public.socialu_avatar_photo($1,$2,$3,$4)',[testUid(student),k,500,JSON.stringify({x:0,y:0,width:1,height:1})]);
+  await save(1);expect((await db.query('SELECT mime_type FROM socialu.media_assets WHERE storage_key=$1',[key])).rows[0]).toEqual({mime_type:'image/png'});
+  await expect(save(2)).rejects.toThrow('Invalid photograph');
+  await save(1,key.replace('.png','.jpg'));expect((await db.query('SELECT mime_type FROM socialu.media_assets WHERE storage_key=$1',[key.replace('.png','.jpg')])).rows[0]).toEqual({mime_type:'image/jpeg'});
+  for(const role of ['anon','authenticated']){await db.exec(`SET ROLE ${role}`);await expect(save(1)).rejects.toThrow('permission denied');await db.exec('RESET ROLE');}
+ }finally{await db.close();}
+},30000);

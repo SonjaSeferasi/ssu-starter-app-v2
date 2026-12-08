@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { mountArrival } from './asia-arrival';
+import { eastArrivals } from './asia-arrival-east-central';
 import {Builder,disposeTree,fbm,hash,matte,random,scatter,vertexMaterial,type Placement} from '../kit/common';
 import {createHeightfield,ridgedRange,mountainColor} from '../kit/landform';
 import {createSkyDome,createCloudBanks} from '../kit/sky';
@@ -55,6 +57,7 @@ export function createEastAsiaEnvironment(code:NewEastAsiaCode):CountryEnvironme
   lighting:{background:t.sky,exposure:code==='KOR'?.98:t.exposure,sun:code==='KOR'?'#ffc18d':t.sun,sunIntensity:code==='KOR'?2.7:3.3,sky:code==='KOR'?'#9eb6df':'#d9edff',ground:'#536147',hemisphere:code==='KOR'?.85:1.25,rim:'#b8d6ec',rimIntensity:.85,pixelRatio:1.15},
   mount(context){
    const {scene,finish,low}=context,root=new T.Group();root.name=`${code}-country-environment`;root.userData={environmentId:t.id,landmark:place.landmark,source:place.source,geography:code,layers:['foreground','gameplay-context','near-background','far-landmark','atmosphere'],decorative:true};scene.add(root);
+   mountArrival(root,context,code,eastArrivals[code]);
    const previousBackground=scene.background,previousFog=scene.fog;scene.background=new T.Color(t.sky);scene.fog=new T.Fog(t.haze,65,235);
    const sky=createSkyDome(root,{zenith:t.sky,horizon:t.haze,glow:t.sun,sun:[-.5,.7,-.8],band:code==='KOR'?'#f2dfc7':t.haze});
    createCloudBanks(root,{finish,low,seed:hash(code),groups:code==='CHN'?14:8,depth:[-48,-110],high:code==='CHN'?[8,23]:[18,31],flat:code==='MNG'?.3:.7,opacity:.78});
@@ -76,7 +79,7 @@ export function createEastAsiaEnvironment(code:NewEastAsiaCode):CountryEnvironme
    }else if(code==='MNG'){
     root.userData.landform='open-rolling-steppe-and-river';
     createHeightfield(root,{name:'orkhon-rolling-pasture',x:finish/2,y:-3.2,z:-49,width:finish+160,depth:90,segments:[low?45:80,low?24:40],height:(u,v)=>Math.sin(u*10+v*3)*.85+Math.sin(v*6)*1.1,color:(h,_s,u,v)=>new T.Color('#94a658').lerp(new T.Color('#b2b969'),fbm(u*22,v*18,71,3)*.7)});
-    for(let i=0;i<4;i++)ger(b,10+i*17,-2.5,-17-(i%2)*9,1.1+(i%2)*.15);
+    for(let i=1;i<4;i++)ger(b,10+i*17,-2.5,-17-(i%2)*9,1.1+(i%2)*.15);
     // Sparse outcrops and grasses preserve the steppe's open horizon.
     const tufts:Placement[]=[],rocks:Placement[]=[];for(let i=0;i<(low?90:180);i++){const x=-12+randomize()*(finish+40),z=-8-randomize()*26;tufts.push({x,y:-2.3,z,scale:.45+randomize()*.5});if(i%10===0)rocks.push({x,y:-2.3,z,scale:[.45+randomize(),.18+randomize()*.25,.5]});}
     plantGrove(root,'golden-tuft',tufts,{low,name:'steppe-grass-islands'});scatter(root,new T.DodecahedronGeometry(1,0),matte('#a39c7f'),rocks,'steppe-eroded-outcrops');

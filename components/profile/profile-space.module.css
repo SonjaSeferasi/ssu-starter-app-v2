@@ -105,3 +105,7 @@
 :global(html[data-appearance='dark']) .noteHeader h2 { color:#edf2f7; }
 :global(html[data-appearance='dark']) :is(.spaceToolbar p,.emptyNotes) { color:#bcc9d8; }
 :global(html[data-appearance='dark']) .savedLookNotice { background:#294739; color:#c6f6dc; border-color:#62977d; }
+
+/* Card finishes retain their texture while using readable dark interface paper. */
+:global(html[data-appearance='dark']) .cardSurface[data-finish] > section { background-color:#202b3b; color:#edf2f7; border-color:#53657b; }
+:global(html[data-appearance='dark']) .cardSurface[data-finish=sticky] > section { background-color:#423b29; border-color:#82744b; }

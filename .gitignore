@@ -3,9 +3,11 @@ node_modules
 .next-review
 .next-asia-phase-a
 .env.local
+.env.rls.local
 .env
 .env.rls-practice.local
 coverage
+/test-results/logout/
 *.tsbuildinfo
 __pycache__/
 /tmp/tools/

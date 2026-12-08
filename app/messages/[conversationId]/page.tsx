@@ -7,10 +7,13 @@ import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 're
 import { useParams } from 'next/navigation';
 import { SessionNotice } from '../../../components/navigation/section-page';
 import { useNavigationSession } from '../../../components/navigation/social-shell';
-import { subscribeToChat, type ChatConversationEvent, type ChatDeletedEvent, type ChatLiveStatus, type ChatMessageEvent, type ChatReactionEvent } from '../../../lib/realtime-client';
+import { subscribeToChat, type ChatConversationEvent, type ChatDeletedEvent, type ChatLiveStatus, type ChatMessageEvent, type ChatReactionEvent, type ChatReadEvent } from '../../../lib/realtime-client';
 import { sortReactions, type ChatReaction } from '../../../lib/chat-reactions';
 import { CHAT_ACTIVITY_EVENT, ConversationListPanel } from '../conversation-list';
-import { EmojiPicker } from '../emoji-picker';
+import { FriendStatus } from '../../../components/presence/friend-status';
+import { MessagePicker } from '../message-picker';
+import { GIF_LIBRARY_SEND_FAILED, libraryGifReference, type LibraryGif } from '../../../lib/chat-gif-library';
+import { GIF_LINK_SEND_FAILED } from '../../../lib/chat-gif-link';
 import { GroupNameForm } from '../group-name';
 import { GroupMemberList } from '../group-members';
 import { InvitePicker } from '../invite-picker';
@@ -18,11 +21,14 @@ import { ReactionChips, ReactionPicker } from '../message-reactions';
 import { SnipePanel } from '../../../components/snipe/snipe-panel';
 import { canSelectForReply, findReplyTarget, keepReplyTarget, replyIndication, replyPreview, replyQuote, toggleReplyTarget, type ReplyTargets } from '../../../lib/chat-reply';
 import { PHOTO_ACCEPT, PHOTO_SEND_FAILED, choosePhoto, describeChosenPhoto, photoError, type ChosenPhoto } from '../../../lib/chat-photo';
+import { MessageCamera } from '../message-camera';
+import { MessageRecorder } from '../message-recorder';
+import { GIF_ACCEPT, GIF_SEND_FAILED, chooseGif, describeChosenGif, gifError } from '../../../lib/chat-gif';
 import { PHOTO_DELETED, PHOTO_DELETE_CONFIRM, PHOTO_UNAVAILABLE, canDeletePhoto, markPhotoDeleted, photoLinkRefreshDelay, photoLinksExpired } from '../../../lib/chat-photo-links';
 import { DELETE_CONVERSATION_CONFIRM, DELETE_CONVERSATION_FAILED, DELETE_CONVERSATION_LABEL, FORMER_MEMBER_NOTICE, canDeleteConversation, isReadOnly } from '../../../lib/chat-former-member';
 import { messageDateTimeAttribute, messageTime, messageTimeFull } from '../../../lib/chat-time';
 import { latestOwnMessageId, messageStatus, type MessageStatusState } from '../../../lib/chat-message-status';
-import { RETRY_LABEL, canActOnMessage, dropLocalMessage, hasFailedToSend, isLocalMessage, localMessageId, markSendFailed, markSending, retainedContent, retryDescription, sendBody, startSending, type SendBody } from '../../../lib/chat-send-status';
+import { RETRY_LABEL, canActOnMessage, dropLocalMessage, hasFailedToSend, isLibraryGifContent, isLocalMessage, localMessageId, markSendFailed, markSending, retainedContent, retryDescription, sendRequest, startSending, type RetainedMessage } from '../../../lib/chat-send-status';
 import { mergeMessages } from '../../../lib/chat-messages';
 import styles from '../messages.module.css';
 
@@ -177,7 +183,9 @@ function Conversation() {
   // leaves open all afternoon. The page asks for fresh links shortly before the ones it holds expire, so the
   // photos never quietly turn into broken images. A conversation with no photos never sets a timer.
   const [photoLinksExpireAt, setPhotoLinksExpireAt] = useState<number | null>(null);
-  const hasPhotos = messages.some((message) => message.kind === 'photo');
+  // SRS-201.15 (#1411): a GIF is signed and refreshed exactly like a photo, so it counts here too --
+  // otherwise a conversation holding only GIFs would never refresh its links and they would all expire.
+  const hasPhotos = messages.some((message) => message.kind === 'photo' || message.kind === 'gif_upload');
   useEffect(() => {
     const delay = photoLinkRefreshDelay(photoLinksExpireAt, Date.now(), hasPhotos);
     if (delay === null) return;
@@ -293,6 +301,17 @@ function Conversation() {
     }
   }
 
+  // SRS-211.10 (#1531): the other student has just read messages of ours, and we are still looking at the
+  // conversation. Before this the receipt only changed when the history was fetched again, so it took
+  // leaving and coming back. The server sends this to the sender alone, and never for a group.
+  function messagesRead(event: ChatReadEvent) {
+    if (event.conversation_id !== conversationId) return;
+    const read = new Set(event.message_ids);
+    // Only a flag flips. Nothing is added, removed or reordered, so a message being read cannot disturb
+    // what is on screen -- and a message we do not hold is simply not there to mark.
+    setMessages((current) => current.map((message) => (read.has(message.id) ? { ...message, read: true } : message)));
+  }
+
   // #319: keep only this conversation's messages; merging by ID stops the send reply and live event both showing.
   function addMessage(message: ChatMessageEvent) {
     // Any sent or received message (in any conversation) refreshes the list's order and previews (#457).
@@ -303,7 +322,7 @@ function Conversation() {
     // SRS-201.7 (#1029): a photo arriving live carries no link -- realtime reaches the browser with no server
     // in between to sign one -- so the history is loaded again to fetch it. The sender's own send already
     // returned a link, so this only runs for photos from other people.
-    if (message.kind === 'photo' && !message.photo_url) setReload((count) => count + 1);
+    if ((message.kind === 'photo' || message.kind === 'gif_upload') && !message.photo_url) setReload((count) => count + 1);
     // SRS-211.1: a member whose name is not loaded yet (for example, someone who just joined) loads the names again.
     if (sendersRef.current && message.sender_id !== meRef.current && !sendersRef.current[message.sender_id]) setReload((count) => count + 1);
   }
@@ -329,7 +348,7 @@ function Conversation() {
     setReactions((current) => ({ ...current, [update.message_id]: update.reactions }));
   }
 
-  useEffect(() => subscribeToChat(addMessage, liveStatus, renamed, invited, reacted, photoDeleted), [conversationId]);
+  useEffect(() => subscribeToChat(addMessage, liveStatus, renamed, invited, reacted, photoDeleted, messagesRead), [conversationId]);
 
 
   // Show the latest message: on open, after the student's own message, and for new messages while they
@@ -388,28 +407,32 @@ function Conversation() {
   // SRS-201.17 (#1370): onQueued runs the moment the message is in the conversation, which is when the
   // message box is cleared. Clearing on success instead would leave a failed message's text in two places
   // at once; clearing before the send starts would empty the box even when the double-send guard refused.
-  async function deliver(
-    body: { text: string; replyTo?: string } | { kind: 'emoji'; emoji: string },
-    onQueued?: () => void,
-  ) {
+  // SRS-201.17 / SRS-201.18 (#1435): deliver takes the retained shape rather than a request body, so the
+  // three kinds the requirements name -- text, emoji and GIF-library -- all reach the server down one
+  // path. A first attempt and a retry then differ only in where the content came from.
+  async function deliver(content: RetainedMessage, onQueued?: () => void) {
     if (sendingRef.current) return false;
     sendingRef.current = true;
     setSending(true);
     setError('');
+    const library = isLibraryGifContent(content);
     // SRS-201.16 (#1368): the message goes into the conversation before the server has been asked, so there
     // is something for a failed status to be attached to. It is dropped when the saved message arrives.
     const pending = startSending({
       localId: localMessageId(localCount.current += 1),
       conversationId,
       senderId: myStudentId,
-      text: 'emoji' in body ? body.emoji : body.text,
-      ...('emoji' in body ? { kind: 'emoji' as const } : {}),
-      ...('replyTo' in body && body.replyTo ? { replyToId: body.replyTo } : {}),
+      // A library GIF carries no text; the schema forbids it. The bubble draws it from the reference.
+      text: library ? '' : content.text,
+      ...(library
+        ? { kind: 'gif_library' as const, gifReference: content.gifReference }
+        : content.kind === 'emoji' ? { kind: 'emoji' as const } : {}),
+      ...(!library && content.replyToId ? { replyToId: content.replyToId } : {}),
     });
     setMessages((current) => mergeMessages(current, [pending]));
     onQueued?.();
     try {
-      return await sendLocalMessage(pending.id, body);
+      return await sendLocalMessage(pending.id, content);
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -420,10 +443,14 @@ function Conversation() {
   // answer for it either way. A first send and a retry are the same call on the same local id, which is what
   // makes "without recreating the message" true: the retry keeps the message's place in the conversation
   // rather than adding a second one below it.
-  async function sendLocalMessage(localId: string, body: SendBody) {
+  async function sendLocalMessage(localId: string, content: RetainedMessage) {
+    // Which route, and what to send: a library GIF goes to the one that writes a reference, everything
+    // else to the messages route. Both answer with the saved message, so the rest of this is the same.
+    const { path, body } = sendRequest(content);
+    const failureMessage = path === 'gif-library' ? GIF_LIBRARY_SEND_FAILED : 'Your message could not be sent. Please try again.';
     try {
       // No sender ID is sent: the server reads the sender from the token.
-      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/messages`, {
+      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${storedAccessToken() ?? ''}` },
         body: JSON.stringify(body),
@@ -431,7 +458,7 @@ function Conversation() {
       const data = await response.json().catch(() => ({}));
       // The conversation is gone from under them; the whole screen is replaced, so the pending copy goes too.
       if (response.status === 404) { setMessages((current) => dropLocalMessage(current, localId)); setHistory('denied'); return false; }
-      if (!response.ok) throw new Error(data.error || 'Your message could not be sent. Please try again.');
+      if (!response.ok) throw new Error(data.error || failureMessage);
       setMessages((current) => dropLocalMessage(current, localId));
       addMessage(data.message);
       setMyStudentId((current) => current ?? data.message.sender_id);
@@ -440,7 +467,7 @@ function Conversation() {
       // SRS-201.16 / SRS-211.5: it stays, marked. The line under the message box says what went wrong;
       // the message itself says which message it was.
       setMessages((current) => markSendFailed(current, localId));
-      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : 'Your message could not be sent. Please try again.');
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : failureMessage);
       return false;
     }
   }
@@ -462,7 +489,7 @@ function Conversation() {
     setError('');
     setMessages((current) => markSending(current, message.id));
     try {
-      await sendLocalMessage(message.id, sendBody(content));
+      await sendLocalMessage(message.id, content);
     } finally {
       retryingRef.current.delete(message.id);
     }
@@ -474,13 +501,17 @@ function Conversation() {
     // own, so a photo and a caption are two messages; anything typed stays in the box and is sent next,
     // rather than being thrown away or quietly attached to something that cannot carry it.
     if (photo) { await sendPhoto(photo); return; }
+    // SRS-201.14 (#1407): the same rule for a chosen GIF. The two are mutually exclusive (see reviewGif),
+    // so only one of these branches can ever be taken, and anything typed stays in the box for the next
+    // message -- the schema gives a GIF message no text of its own.
+    if (gif) { await sendGif(gif); return; }
     if (!text.trim()) return;
     // SRS-209.3 (#992): a chosen message is sent with the reply, so the two are associated (SRS-209.4).
     // SRS-201.17 (#1370): the box and the reply bar are cleared as soon as the message is in the
     // conversation, not when the server answers. What was typed is on the message now -- retainedContent
     // reads it back -- so holding a second copy in the box would only invite the student to lose one of
     // them by typing over it.
-    await deliver(replyingTo ? { text, replyTo: replyingTo } : { text }, () => {
+    await deliver(replyingTo ? { text, replyToId: replyingTo } : { text }, () => {
       setText('');
       setReplyingTo(null);
     });
@@ -495,7 +526,7 @@ function Conversation() {
   }
   function sendEmoji(emoji: string) {
     closePicker();
-    void deliver({ kind: 'emoji', emoji });
+    void deliver({ text: emoji, kind: 'emoji' });
   }
 
   // SRS-210.1 (#802): each message's React button opens the reaction set under it, one message at a time.
@@ -532,6 +563,13 @@ function Conversation() {
   // SRS-201.6 (#1025): the camera is a second input on the same handler. Clearing has to reach both, since a
   // photo taken with the camera is cleared by the same button as one chosen from the device.
   const cameraInput = useRef<HTMLInputElement>(null);
+  // SRS-201.22: the in-page camera, when the browser can open one. The hidden input above stays as the
+  // way out for a browser that cannot.
+  const [cameraOpen, setCameraOpen] = useState(false);
+  // SRS-215.5 (#1552): the recorder, and the recording it produces. Sending it is SRS-215.10; this card
+  // ends with the file in hand, which is why it is only described below rather than attached.
+  const [recorderOpen, setRecorderOpen] = useState(false);
+  const [voice, setVoice] = useState<File | null>(null);
   function clearPhoto() {
     setPhoto(null);
     // Clearing the input's value matters: without it, choosing the same file again fires no change.
@@ -540,11 +578,57 @@ function Conversation() {
     photoInput.current?.focus();
   }
 
+  // SRS-201.12 (#1397, #1399): the GIF the student has chosen to send. A third input beside the photo and
+  // camera ones, with its own state because Send has to know which of the two it is sending.
+  const [gif, setGif] = useState<File | null>(null);
+  const gifInput = useRef<HTMLInputElement>(null);
+  function clearGif() {
+    setGif(null);
+    // Same reason as clearPhoto: without resetting the value, picking the same GIF again fires no change.
+    if (gifInput.current) gifInput.current.value = '';
+    gifInput.current?.focus();
+  }
+
+  // SRS-201.12 (#1399) and SRS-201.13 (#1403): a chosen GIF is kept only when its format is one the
+  // conversation accepts and it is within the size limit. The accept hint below filters what the picker
+  // offers, but a student can still pick "All files", so the refusal has to happen here too. Saying why is
+  // better than silently ignoring the file, and gifError names the format before the size when both are
+  // wrong -- the file is the thing to fix, not its size.
+  function reviewGif(files: FileList | null) {
+    const chosen = chooseGif(files);
+    if (!chosen) { setGif(null); return; }
+    const refusal = gifError(chosen);
+    if (refusal) {
+      setError(refusal);
+      setGif(null);
+      if (gifInput.current) gifInput.current.value = '';
+      return;
+    }
+    setError('');
+    // One message carries one thing: choosing a GIF puts back a photo that was waiting, rather than
+    // leaving two chosen and Send quietly picking one.
+    clearPhotoSelection();
+    setGif(chosen);
+  }
+
+  // Clearing without moving the focus, for when one choice replaces the other.
+  function clearPhotoSelection() {
+    setPhoto(null);
+    if (photoInput.current) photoInput.current.value = '';
+    if (cameraInput.current) cameraInput.current.value = '';
+  }
+  function clearGifSelection() {
+    setGif(null);
+    if (gifInput.current) gifInput.current.value = '';
+  }
+
   // SRS-201.4 (#1015, #1016) and SRS-201.5 (#1018): a chosen file is kept only when its format is one the
   // conversation accepts and it is within the size limit.
   // The accept hint below filters what the picker offers, but a student can still pick "All files", so the
   // refusal has to happen here too. Saying why is better than silently ignoring the file.
-  function reviewPhoto(files: FileList | null) {
+  // SRS-201.22 (#1543): widened from FileList so a frame captured in the page goes through this exact
+  // path. A second validation path for camera photos would be a second set of rules to keep in step.
+  function reviewPhoto(files: ArrayLike<File> | null) {
     const chosen = choosePhoto(files);
     if (!chosen) { setPhoto(null); return; }
     const refusal = photoError(chosen);
@@ -556,6 +640,9 @@ function Conversation() {
       return;
     }
     setError('');
+    // SRS-201.12 (#1399): the mirror of reviewGif -- one message carries one thing, so choosing a photo
+    // puts back a GIF that was waiting.
+    clearGifSelection();
     setPhoto(chosen);
   }
 
@@ -583,6 +670,73 @@ function Conversation() {
       clearPhoto();
     } catch (err) {
       setError(err instanceof Error && !(err instanceof TypeError) ? err.message : PHOTO_SEND_FAILED);
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  }
+
+  // SRS-201.14 (#1405, #1407): send the chosen GIF. Form data rather than JSON, because the file goes as it
+  // is -- a GIF re-encoded in the browser would stop animating, which is the whole point of SRS-201.15. The
+  // server reads the sender from the token, so the form carries nothing but the GIF.
+  // The chosen GIF is only cleared once it has actually been sent, so a failed send keeps it for a retry.
+  // SRS-201.11: send a GIF chosen from the library. It needs no upload and no staging in the composer --
+  // a tap in the panel is the whole decision -- so this goes straight out and closes the panel, the way
+  // sendEmoji does. The reference is the only thing that travels; the file is already in the app.
+  // SRS-201.11: a tap in the GIF tab sends it. It goes through deliver like a text or an emoji, so a
+  // refused library GIF stays in the conversation marked "Not sent" with Retry beside it (SRS-201.17,
+  // SRS-201.18) instead of vanishing behind a line of red text, which is what it used to do (#1435).
+  function sendLibraryGif(gif: LibraryGif) {
+    closePicker();
+    void deliver({ kind: 'gif_library', gifReference: libraryGifReference(gif.id) });
+  }
+
+  // SRS-201.21: send the GIF behind a link the student pasted. The route opens the address, copies the
+  // GIF and saves it exactly as an uploaded one, so what comes back is an ordinary gif_upload message.
+  async function sendGifLink(url: string) {
+    if (sendingRef.current) return;
+    closePicker();
+    sendingRef.current = true;
+    setSending(true);
+    setError('');
+    try {
+      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/gif-links`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${storedAccessToken() ?? ''}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 404) { setHistory('denied'); return; }
+      if (!response.ok) throw new Error(data.error || GIF_LINK_SEND_FAILED);
+      addMessage(data.message);
+      setMyStudentId((current) => current ?? data.message.sender_id);
+    } catch (err) {
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : GIF_LINK_SEND_FAILED);
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  }
+
+  async function sendGif(file: File) {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    setError('');
+    try {
+      const form = new FormData();
+      form.append('gif', file);
+      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/gifs`, {
+        method: 'POST', headers: { Authorization: `Bearer ${storedAccessToken() ?? ''}` }, body: form,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 404) { setHistory('denied'); return; }
+      if (!response.ok) throw new Error(data.error || GIF_SEND_FAILED);
+      addMessage(data.message);
+      setMyStudentId((current) => current ?? data.message.sender_id);
+      clearGif();
+    } catch (err) {
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : GIF_SEND_FAILED);
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -677,12 +831,21 @@ function Conversation() {
                       )}
                       {info.role === 'owner' && <span className={styles.roleBadge}>Owner</span>}
                     </>
-                  : peer ? <Link href={`/students/${encodeURIComponent(peer.username)}`}>{peer.name}</Link> : 'Conversation'}
+                  : peer
+                    ? <Link href={`/students/${encodeURIComponent(peer.username)}`}>{peer.name}</Link>
+                    : 'Conversation'}
               </h2>
             )}
+            {/* SRS-214.5 (#1516): this line carries the friend's status, under their name, where a
+                game name has room to be read. The live connection is named only when it is NOT
+                healthy -- "Live updates on" reported that nothing was wrong, which the arriving
+                messages already said, and it held the one line the status could use. Warnings stay:
+                a connection the student cannot rely on is still something they must be told. */}
             <p className={styles.subtitle}>
-              {info?.kind === 'group' && info.memberCount !== null && <>{info.memberCount} member{info.memberCount === 1 ? '' : 's'} ·</>}
-              <span className={live === 'live' ? styles.dotLive : styles.dot} />{liveLabels[live]}
+              {info?.kind === 'group' && info.memberCount !== null &&
+                <span>{info.memberCount} member{info.memberCount === 1 ? '' : 's'}{live === 'live' ? '' : ' ·'}</span>}
+              <FriendStatus username={peer?.username} kind={info?.kind} />
+              {live !== 'live' && <><span className={styles.dot} />{liveLabels[live]}</>}
             </p>
           </div>
           {canInvite && (
@@ -722,7 +885,7 @@ function Conversation() {
               const mine = isLocalMessage(message) || message.sender_id === myStudentId;
               // SRS-201.9 (#800): an emoji message is shown larger, without a bubble, on the sender's side.
               // SRS-201.6 (#1024): a photo bubble holds the photo itself, so it drops the text padding.
-              const bubble = `${styles.bubble}${mine ? ` ${styles.bubbleOwn}` : ''}${message.kind === 'emoji' ? ` ${styles.emojiBubble}` : ''}${message.kind === 'photo' ? ` ${styles.photoBubble}` : ''}`;
+              const bubble = `${styles.bubble}${mine ? ` ${styles.bubbleOwn}` : ''}${message.kind === 'emoji' ? ` ${styles.emojiBubble}` : ''}${message.kind === 'photo' || message.kind === 'gif_upload' || message.kind === 'gif_library' ? ` ${styles.photoBubble}` : ''}`;
               // SRS-211.1 (#831): every message is read out with its sender's name; in groups the name is also
               // shown above each run of messages from another member.
               const sender = mine ? 'You' : senders[message.sender_id]?.name ?? (info?.kind === 'group' ? 'A member' : peer?.name ?? 'Them');
@@ -758,7 +921,7 @@ function Conversation() {
                       {/* SRS-201.7: a reply to a photo has no text to quote, so the quote names what was
                           answered. The photo itself is already in the conversation just above. */}
                       <span className={styles.quotedText}>
-                        {quoted.kind === 'photo' ? 'Photo' : quoted.kind === 'emoji' ? quoted.text : replyPreview(quoted.text, 60)}
+                        {quoted.kind === 'photo' ? 'Photo' : quoted.kind === 'gif_upload' || quoted.kind === 'gif_library' ? 'GIF' : quoted.kind === 'emoji' ? quoted.text : replyPreview(quoted.text, 60)}
                       </span>
                     </span>
                   )}
@@ -796,7 +959,28 @@ function Conversation() {
                       {/* SRS-201.6 (#1024): the sender sees the photo they just sent, from the signed link the
                           send returned. Everyone else sees that a photo is there until the history gives them
                           a link of their own, which is SRS-201.7 along with refreshing a link that has expired. */}
-                      {message.kind === 'photo'
+                      {/* SRS-201.15 (#1411): a sent GIF, shown from the same signed link a photo uses. Its
+                          own branch rather than joining the photo one: a GIF has no display copy to choose
+                          between, and no delete control -- #1106 added that for photos only, and the route
+                          behind it refuses anything that is not one. It is an <img>, so it animates; a
+                          canvas or a poster frame here would show a still and lose the point of the card. */}
+                      {/* SRS-201.11: a GIF from the library. Its own branch again, and the shortest one:
+                          the reference is a path this app serves, so there is no signed link to wait for,
+                          nothing to refresh and no unavailable state -- if this ever fails to load, the
+                          build has lost a file, which is a deployment problem and not something to tell
+                          the student about in the middle of a conversation. */}
+                      {message.kind === 'gif_library'
+                        ? <img className={styles.gifBubble} src={message.gif_reference}
+                            alt={mine ? 'GIF you sent' : `GIF from ${sender}`} />
+                        : message.kind === 'gif_upload'
+                        ? message.photo_url && !brokenPhotos[message.id]
+                          ? <img className={styles.photoMessage} src={message.photo_url}
+                              alt={mine ? 'GIF you sent' : `GIF from ${sender}`} loading="lazy"
+                              onError={() => photoFailed(message.id)} />
+                          /* The same waiting state a photo uses: the history has not given this student a
+                             link yet, or the one it gave has stopped working. */
+                          : <span className={styles.photoPending}>{brokenPhotos[message.id] ? PHOTO_UNAVAILABLE : 'GIF'}</span>
+                        : message.kind === 'photo'
                         ? message.deleted
                           /* #1106: the message keeps its place so the conversation still reads in order and a
                              reply that answered it still points somewhere, but the photograph is gone. */
@@ -917,7 +1101,14 @@ function Conversation() {
               {historyError} <button type="button" className={styles.retry} onClick={() => setReload((count) => count + 1)}>Try again</button>
             </p>
           )}
-          {picking && <EmojiPicker disabled={sending} onPick={sendEmoji} onClose={closePicker} />}
+          {/* SRS-201.10: one panel for both. onUploadGif reaches the hidden #message-gif input in the
+              composer below, which is still how a GIF is chosen from the device (SRS-201.12). */}
+          {picking && (
+            <MessagePicker disabled={sending} onPickEmoji={sendEmoji} onClose={closePicker}
+              onPickGif={(gif) => void sendLibraryGif(gif)}
+              onSendLink={(url) => void sendGifLink(url)}
+              onUploadGif={() => { closePicker(); gifInput.current?.click(); }} />
+          )}
           {/* SRS-209.2 (#988): while a message is chosen, the composer says which message the reply answers.
               The choice can be abandoned here as well as with Escape. */}
           {replyTarget && (
@@ -944,6 +1135,20 @@ function Conversation() {
               <span className={styles.chosenPhotoText}>{describeChosenPhoto(photo)}</span>
               <button type="button" className={styles.chosenPhotoRemove} onClick={clearPhoto}
                 aria-label="Remove the chosen photo" title="Remove photo">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+              </button>
+            </div>
+          )}
+          {/* SRS-201.12 (#1399): the chosen GIF, shown the same way as a chosen photo so the composer reads
+              the same whichever was picked. Only one of the two can be on screen: see reviewGif. */}
+          {gif && (
+            <div className={styles.chosenPhoto}>
+              <span className={styles.chosenPhotoMark} aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M13 9.5a2.5 2.5 0 1 0 0 5h1.5v-2" /><path d="M8 9.5v5" /></svg>
+              </span>
+              <span className={styles.chosenPhotoText}>{describeChosenGif(gif)}</span>
+              <button type="button" className={styles.chosenPhotoRemove} onClick={clearGif}
+                aria-label="Remove the chosen GIF" title="Remove GIF">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
               </button>
             </div>
@@ -980,9 +1185,33 @@ function Conversation() {
               )}
             </div>
           ) : (
+          <>
+          {/* SRS-201.22: above the composer, so while the camera is open the preview and the shutter are
+              the one obvious thing. A captured frame goes to reviewPhoto -- exactly where a chosen file
+              goes -- so there is one set of rules about what a conversation photo may be. */}
+          {cameraOpen && (
+            <MessageCamera id="message-camera-preview" onClose={() => setCameraOpen(false)}
+              onCapture={(photo) => { setCameraOpen(false); reviewPhoto([photo]); }} />
+          )}
+          {/* SRS-215.5: the recorder opens where the camera does. A device panel belongs beside the
+              composer it is feeding, and two permission panels that looked unalike would be two
+              things to learn for one idea. */}
+          {recorderOpen && (
+            <MessageRecorder id="message-voice-recorder" onClose={() => setRecorderOpen(false)}
+              onRecorded={(recorded) => { setRecorderOpen(false); setVoice(recorded); }} />
+          )}
+          {voice && !recorderOpen && (
+            <p className={styles.voiceReady}>
+              Voice message recorded ({Math.max(1, Math.round(voice.size / 1024))} KB)
+              <button type="button" className={styles.cameraButton} onClick={() => setVoice(null)}>Remove</button>
+            </p>
+          )}
           <form className={styles.composer} onSubmit={send}>
+            {/* SRS-201.10: one button for emoji and GIFs. It used to be the emoji button and the GIF
+                button stood beside it; two icons for "say this without typing" is one too many, and the
+                library needed somewhere to live that was not a fourth icon. */}
             <button ref={emojiButton} type="button" className={styles.emojiToggle} onClick={() => setPicking((open) => !open)}
-              aria-expanded={picking} aria-label="Choose an emoji">
+              aria-expanded={picking} aria-label="Choose an emoji or a GIF" title="Emoji and GIFs">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /><path d="M9 9h.01" /><path d="M15 9h.01" /></svg>
             </button>
             {/* SRS-201.3 (#1013): a hidden file input, opened by the Photo button beside it. The
@@ -998,19 +1227,47 @@ function Conversation() {
                 thing for this button to do rather than an error. What comes back is judged by the same rules. */}
             <input ref={cameraInput} id="message-camera" type="file" accept={PHOTO_ACCEPT} capture="environment"
               className={styles.srOnly} onChange={(event) => reviewPhoto(event.target.files)} disabled={sending} />
-            <label htmlFor="message-camera" className={styles.photoToggle} title="Take a photo">
+            {/* SRS-201.22 (#1543): open a camera in the page where the browser can open one. capture= above
+                only means something to a phone; on a laptop it falls through to the file picker, which is
+                choosing a photo rather than taking one. Where getUserMedia is missing this still clicks
+                that input, so SRS-201.6 is the fallback rather than something removed. */}
+            <button type="button" className={styles.photoToggle} title="Take a photo" disabled={sending}
+              onClick={() => {
+                if (typeof navigator.mediaDevices?.getUserMedia === 'function') { setCameraOpen(true); return; }
+                cameraInput.current?.click();
+              }}>
               <span className={styles.srOnly}>Take a photo</span>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" /><circle cx="12" cy="13" r="3.5" /></svg>
-            </label>
+            </button>
+            {/* SRS-215.5 (#1552): record a voice message. No hidden input behind this one -- unlike a photo
+                there is nothing to fall back to but typing, so the recorder itself says when it cannot
+                open a microphone rather than this button quietly disappearing. */}
+            <button type="button" className={styles.photoToggle} title="Record a voice message" disabled={sending}
+              onClick={() => setRecorderOpen(true)}>
+              <span className={styles.srOnly}>Record a voice message</span>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3" /><path d="M5 10v1a7 7 0 0 0 14 0v-1" /><path d="M12 18v4" /></svg>
+            </button>
+            {/* SRS-201.12 (#1399): a third hidden input for a GIF. accept is image/gif only -- the photo
+                button takes the other formats, and a GIF sent through that one would be stored under the
+                wrong upload context. Sending what is chosen here is SRS-201.14.
+                SRS-201.10: it has no icon of its own any more. "Upload a GIF from this device" inside the
+                GIF tab clicks it, so the input stays here, inside the form, and the panel reaches it
+                through the ref rather than through a label it would have to render twice. */}
+            <input ref={gifInput} id="message-gif" type="file" accept={GIF_ACCEPT} className={styles.srOnly}
+              onChange={(event) => reviewGif(event.target.files)} disabled={sending} />
             <label htmlFor="message-text" className={styles.srOnly}>Message</label>
             <input ref={messageInput} id="message-text" className={styles.input} value={text} onChange={(event) => setText(event.target.value)}
-              placeholder={replyTarget ? `Reply to ${replyTargetSender}…` : photo ? 'Photo ready to send…' : 'Message…'} maxLength={500} autoComplete="off" disabled={sending} />
-            {/* SRS-201.6 (#1024): Send is available for a chosen photo as well as for typed text. */}
-            <button type="submit" className={styles.send} disabled={sending || (!text.trim() && !photo)}
-              aria-label={photo ? 'Send photo' : 'Send message'}>
+              placeholder={replyTarget ? `Reply to ${replyTargetSender}…` : photo ? 'Photo ready to send…' : gif ? 'GIF ready to send…' : 'Message…'} maxLength={500} autoComplete="off" disabled={sending} />
+            {/* SRS-201.6 (#1024): Send is available for a chosen photo as well as for typed text.
+                SRS-201.14 (#1405): and for a chosen GIF. A GIF message carries no text -- the schema
+                forbids it -- so without gif here the button stays disabled with a GIF waiting in the
+                composer, and the only way to send one would be to submit the form some other way. */}
+            <button type="submit" className={styles.send} disabled={sending || (!text.trim() && !photo && !gif)}
+              aria-label={photo ? 'Send photo' : gif ? 'Send GIF' : 'Send message'}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4 20-7Z" /></svg>
             </button>
           </form>
+          </>
           )}
           {error && <p className={styles.error} role="alert">{error}</p>}
         </div>

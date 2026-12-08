@@ -11,6 +11,8 @@ import { forgetInvitation } from '../../components/chat/message-notifications';
 import { FriendPicker } from './friend-picker';
 import { GroupInvitationList, type PendingInvitation } from './group-invitations';
 import styles from './messages.module.css';
+import { FriendStatus } from '../../components/presence/friend-status';
+import { PresenceVisibility } from '../../components/presence/presence-visibility';
 
 export type ConversationSummary = {
   id: string;
@@ -141,6 +143,8 @@ export function ConversationListPanel() {
   return (
     <section className={styles.listPanel} aria-label="Conversations">
       <h1 className={styles.heading}>Messages</h1>
+      {/* SRS-214.4 (#1510): the same preference as Game Room’s, set from where it is read. */}
+      <PresenceVisibility />
       <div className={styles.tabs}>
         <button type="button" className={styles.tab} aria-pressed={tab === 'dms'} onClick={() => { setTab('dms'); setPicking(false); setConfirmingGroup(false); }}>
           DMs{unreadIn('private') && <><span className={styles.tabDot} aria-hidden="true" /><span className={styles.srOnly}> (unread)</span></>}
@@ -217,6 +221,8 @@ export function ConversationListPanel() {
                     <span className={styles.itemName}>
                       <span className={styles.itemNameText}>{name}</span>
                       {conversation.former && <span className={styles.formerBadge}>{FORMER_MEMBER_BADGE}</span>}
+                      {/* SRS-214.2 / SRS-214.3: only a private row, and only when the server says so. */}
+                      <FriendStatus username={conversation.username} kind={conversation.kind} />
                     </span>
                     <span className={styles.itemLine}>
                       <span className={styles.itemPreview}>{preview}</span>

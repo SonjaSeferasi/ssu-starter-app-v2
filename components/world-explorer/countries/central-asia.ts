@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { mountArrival } from './asia-arrival';
+import { centralArrivals } from './asia-arrival-east-central';
 import {centralAsiaPlaces,type CentralAsiaCode} from '../../../lib/world-explorer/central-asia';
 import {Builder,random,v3,vertexMaterial,fbm,type Placement} from '../kit/common';
 import {createHeightfield,ridgedRange,mountainColor} from '../kit/landform';
@@ -53,6 +55,7 @@ export function centralAsiaEnvironment(code:CentralAsiaCode):CountryEnvironment{
  mount(context){
   const {finish,low}=context,r=random(10300+code.charCodeAt(0)),shell=mountShell(context,{id:'central-asia-'+place.iso2.toLowerCase(),name:place.theme+'-environment',background:arid?'#d9c3a8':'#bbd7e0',fog:[arid?'#dcc7aa':'#cfdee1',80,270],sky:{zenith:arid?'#729fb7':'#559ccb',horizon:arid?'#ecd9bc':'#dae8eb',glow:'#fff0d1',sun:[-.6,.55,-.8],glowPower:30},clouds:{groups:arid?7:12,high:[25,43],lowBand:[-14,-11],opacity:.6},layers:['playable-'+place.theme,place.landmark,'regional-landforms','foreground','sky']});
   const {staticRoot,features}=shell;
+  mountArrival(features,context,code,centralArrivals[code]);
   const water=(name:string,x:number,y:number,z:number,w:number,d:number,shallow:string,deep:string)=>{const s=createWaterSurface(features,{name,x,y,z,width:w,depth:d,shallow,deep,segments:low?18:36,flow:[.012,.002]});shell.animate({update:t=>s.update(t)});};
   if(arid){
    const striped=code==='TKM';built(staticRoot,'canyon-floor',b=>b.add(new T.BoxGeometry(finish+150,3,115),striped?'#c2ad8c':'#b08259',[finish/2,-8.5,-57]));

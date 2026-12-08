@@ -1,0 +1,9 @@
+/** Shared before-play and paused-play instructions (SRS-615.1/615.2). */
+export function ExplorerInstructions(){return <div>
+ <h3>Move and jump</h3><p>Hold Left / A or Right / D to move. Release to stop moving sideways; a jump or fall continues. Press Space, Up or W while on a platform to jump. Land on top of platforms, and ride moving platforms before jumping to the next ledge.</p>
+ <p>On a phone or tablet, hold the arrow buttons and tap Jump. You can also turn on Touch controls in Settings when using a mouse or keyboard.</p>
+ <h3>Hearts, hazards and checkpoints</h3><p>Each attempt starts with three hearts. Falls and hazards cost a heart. A lit checkpoint becomes your respawn point for this attempt; it does not restore hearts. When all hearts are gone, choose Try again. Retries are unlimited.</p>
+ <h3>Explore and finish</h3><p>Coins and the three stars are optional. Coins reset for each new attempt. Reach the finish flag to complete the route even if you have not collected everything. Visit discovery markers for country facts. Where a sketch prompt appears, press F or tap it. At a mirror, use the Turn mirror button or E.</p>
+ <h3>Pause and return</h3><p>Press P or Escape, or use Pause. Instructions, the country guide and leaving confirmations pause the adventure. Switching tabs also pauses it. Choose Continue adventure to resume. Closing or refreshing discards an unfinished attempt and its checkpoints; confirmed passport progress remains.</p>
+ <h3>Save your discovery</h3><p>A signed-in explorer saves to their SocialU account. Guests save on this device. If saving cannot be confirmed, keep the result open and choose Retry Saving. Replay and the next destination stay unavailable until saving is confirmed. You can choose Leave Without Saving after reading the warning.</p>
+ </div>;}

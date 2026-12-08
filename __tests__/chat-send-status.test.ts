@@ -18,6 +18,7 @@ import {
   retainedContent,
   retryDescription,
   sendBody,
+  sendRequest,
   sendStatusLabel,
   startSending,
 } from '../lib/chat-send-status';
@@ -267,5 +268,71 @@ describe('retrying', () => {
   it('falls back to the plain label when there is nothing to send', () => {
     expect(retryDescription(saved('41', '2026-11-18T20:28:00.000Z'))).toBe('Retry');
     expect(retryDescription(null)).toBe('Retry');
+  });
+});
+
+// SRS-201.17 / SRS-201.18 (#1435): both requirements name "text, emoji, or GIF-library" messages. The
+// library kind arrived with SRS-201.11 and was not covered: a refused library GIF had no local message to
+// mark, and retainedContent asked for a text it could never have.
+describe('a GIF from the library that has not been sent yet', () => {
+  const localGif = (reference = '/gif-library/confetti.gif') => startSending({
+    localId: localMessageId(9),
+    conversationId: '17',
+    senderId: '7',
+    text: '',
+    kind: 'gif_library',
+    gifReference: reference,
+    now: new Date('2026-12-01T10:00:00.000Z'),
+  });
+
+  it('keeps the reference and no text, because the schema forbids text on one', () => {
+    const pending = localGif();
+    expect(pending.kind).toBe('gif_library');
+    expect(pending.gif_reference).toBe('/gif-library/confetti.gif');
+    expect(pending.text).toBe('');
+    expect(pending.status).toBe('sending');
+  });
+
+  it('is marked Not sent when it is refused, like any other message', () => {
+    const failed = markSendFailed([localGif()], localMessageId(9))[0];
+    expect(sendStatusLabel(failed)).toBe(NOT_SENT_LABEL);
+    expect(hasFailedToSend(failed)).toBe(true);
+  });
+
+  it('retains the reference for a retry', () => {
+    // The old rule needed message.text, so this returned null and there was nothing to retry with.
+    const failed = markSendFailed([localGif()], localMessageId(9))[0];
+    expect(retainedContent(failed)).toEqual({ kind: 'gif_library', gifReference: '/gif-library/confetti.gif' });
+  });
+
+  it('retains nothing when the reference is missing, rather than inventing one', () => {
+    const broken = { ...localGif(), gif_reference: undefined };
+    expect(retainedContent(broken)).toBeNull();
+  });
+
+  it('goes back to the library route, not the messages route', () => {
+    const content = retainedContent(markSendFailed([localGif()], localMessageId(9))[0])!;
+    expect(sendRequest(content)).toEqual({ path: 'gif-library', body: { reference: '/gif-library/confetti.gif' } });
+    // Sent to the messages route it would be refused: that route writes text, emoji and replies only.
+    expect(sendBody(content)).toBeNull();
+  });
+
+  it('names the GIF on the Retry control, since there are no words to quote', () => {
+    const failed = markSendFailed([localGif()], localMessageId(9))[0];
+    expect(retryDescription(failed)).toBe('Send the Congrats GIF again');
+  });
+
+  it('says something sensible for a reference the catalogue no longer has', () => {
+    const failed = markSendFailed([localGif('/gif-library/retired.gif')], localMessageId(9))[0];
+    expect(retryDescription(failed)).toBe('Send that GIF again');
+  });
+
+  it('leaves text and emoji messages routed exactly as before', () => {
+    const text = retainedContent({ id: localMessageId(1), text: 'Running late', status: 'failed' })!;
+    expect(sendRequest(text)).toEqual({ path: 'messages', body: { text: 'Running late' } });
+    const emoji = retainedContent({ id: localMessageId(2), text: '\u{1F44D}', kind: 'emoji', status: 'failed' })!;
+    expect(sendRequest(emoji)).toEqual({ path: 'messages', body: { kind: 'emoji', emoji: '\u{1F44D}' } });
+    const reply = retainedContent({ id: localMessageId(3), text: 'On my way', reply_to_id: '41', status: 'failed' })!;
+    expect(sendRequest(reply)).toEqual({ path: 'messages', body: { text: 'On my way', replyTo: '41' } });
   });
 });

@@ -1,0 +1,119 @@
+{
+  "browser": "158.0.4370.45",
+  "base": "http://127.0.0.1:3040",
+  "profile": {
+    "browser": "Desktop Edge Chromium, headless, default refresh flags",
+    "network": "10 Mbps download/upload, 100 ms latency; API fixtures add 100 ms",
+    "cache": "disabled and cleared for each load trial",
+    "backend": "isolated local API fixture",
+    "releaseAcceptance": false
+  },
+  "loads": [
+    {
+      "trial": 1,
+      "ms": 1397,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 2,
+      "ms": 1271,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 3,
+      "ms": 1266,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 4,
+      "ms": 1247,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 5,
+      "ms": 1272,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 6,
+      "ms": 1254,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 7,
+      "ms": 1253,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 8,
+      "ms": 1238,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 9,
+      "ms": 1263,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 10,
+      "ms": 1260,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 11,
+      "ms": 1272,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 12,
+      "ms": 1257,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 13,
+      "ms": 1252,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 14,
+      "ms": 1214,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 15,
+      "ms": 1257,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 16,
+      "ms": 1261,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 17,
+      "ms": 1240,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 18,
+      "ms": 1252,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 19,
+      "ms": 1248,
+      "withinThreeSeconds": true
+    },
+    {
+      "trial": 20,
+      "ms": 1244,
+      "withinThreeSeconds": true
+    }
+  ],
+  "rendering": [],
+  "errors": [
+    "Failed to read the 'localStorage' property from 'Window': Access is denied for this document."
+  ],
+  "emptyPageFps": 111.45065612040008,
+  "failure": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('canvas[data-ready=\"true\"]')\u001b[22m\n\u001b[2m    - locator resolved to <canvas width=\"1440\" tabindex=\"0\" height=\"1000\" data-ready=\"true\" data-animation=\"idle\" data-country-code=\"JPN\" data-flag-type=\"national\" data-game-state=\"playing\" data-engine=\"three.js r186\" data-level-id=\"jp-level-01\" data-landmark-kind=\"mountain\" data-material-upgrades=\"idle\" data-representation=\"stylized\" data-landmark-name=\"Mount Fuji\" data-development-stage=\"prototype\" data-surface-detail=\"natural-rock-pbr\" data-environment=\"japan-mountain-spring\" aria-label=\"Japan, Cherry Blossom Path. Arrow ke…></canvas>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"world-explorer_playIdentity__IhBoy\">…</div> from <header class=\"world-explorer_playHeader__CbUTr\">…</header> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"world-explorer_playIdentity__IhBoy\">…</div> from <header class=\"world-explorer_playHeader__CbUTr\">…</header> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    55 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div class=\"world-explorer_playIdentity__IhBoy\">…</div> from <header class=\"world-explorer_playHeader__CbUTr\">…</header> subtree intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n"
+}

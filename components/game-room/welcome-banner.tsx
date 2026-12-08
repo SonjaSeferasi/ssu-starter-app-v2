@@ -43,8 +43,7 @@ export function WelcomeBanner() {
     <CampusScenery />
     <div className={styles.bannerCopy}>
       <div className={styles.bannerTitle}><Mascot /><h1>Game Room</h1></div>
-      <p className={styles.bannerTagline}>Your next little adventure starts here.</p>
-      <p className={styles.bannerText}>Play, explore, make your space your own, and grow your daily streak.</p>
+      <p className={styles.bannerText}>Play, explore, and make your campus adventure your own.</p>
     </div>
   </header>;
 }

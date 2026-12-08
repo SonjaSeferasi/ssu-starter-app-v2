@@ -109,11 +109,11 @@ export function CommentSection({
   return (
     <div className="mt-3 space-y-3 border-t border-stone-100 pt-3">
       {loading ? (
-        <p className="text-xs text-stone-400">Loading comments…</p>
+        <p className="text-xs text-stone-600">Loading comments…</p>
       ) : error ? (
         <p className="text-xs text-red-600">{error}</p>
       ) : comments !== null && comments.length === 0 ? (
-        <p className="text-xs text-stone-400">No comments yet. Be the first to say something.</p>
+        <p className="text-xs text-stone-600">No comments yet. Be the first to say something.</p>
       ) : (
         topLevel.map((comment) => (
           <CommentItem

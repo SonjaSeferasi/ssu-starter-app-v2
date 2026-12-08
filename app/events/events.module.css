@@ -89,7 +89,7 @@
 @media (min-width: 640px) { .row { grid-template-columns: 1fr 1fr; } }
 .label { display: grid; gap: 6px; color: #102c30; font-size: 14px; font-weight: 600; }
 .input { width: 100%; padding: 12px 14px; border: 1px solid #d3e2da; border-radius: 10px; background: #ffffff; color: #102c30; font-size: 15px; font-weight: 400; outline: none; transition: border-color .15s, box-shadow .15s; }
-.input::placeholder { color: #8aa098; }
+.input::placeholder { color: #536963; }
 .input:focus { border-color: #39775e; box-shadow: 0 0 0 3px #c0ddcb; }
 textarea.input { resize: none; }
 .formFooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid #e0ebe0; }
@@ -254,7 +254,7 @@ textarea.input { resize: none; }
 :global(html[data-appearance='dark']) :is(.action:hover,.attendee:hover,.candidate:hover,.invitationItem:hover,.secondaryButton:hover,.goingButton:hover,.goingOn:hover,.keepButton:hover) { background:#354961; color:#fff; }
 :global(html[data-appearance='dark']) :is(.alert,.coverError,.cancelledNotice,.cancelledTag) { background:#482631; color:#fecaca; }
 :global(html[data-appearance='dark']) :is(.actionError,.action[aria-pressed="true"]) { color:#fda4af; }
-:global(html[data-appearance='dark']) :is(.input::placeholder) { color:#bcc9d8; }
+:global(html[data-appearance='dark']) .input::placeholder { color:#bcc9d8; }
 :global(html[data-appearance='dark']) :is(.tab[aria-selected="true"]) { color:#c6f6dc; border-color:#9ee2bd; }
 /* Dark appearance for the Cancel button, Cancelled tab and History (UR-404). */
 :global(html[data-appearance='dark']) :is(.cardCancel) { background:#202b3b; border-color:#9b4a55; color:#fecaca; }
@@ -292,3 +292,15 @@ textarea.input { resize: none; }
 :global(html[data-appearance='dark']) :is(.invitationPage > li) { background:#202b3b; border-color:#53657b; }
 :global(html[data-appearance='dark']) :is(.invitationPageItem,.invitationPageTitle) { color:#edf2f7; }
 :global(html[data-appearance='dark']) :is(.inviteDecline,.inviteAccepted) { background:#294739; color:#c6f6dc; }
+
+:global(html[data-appearance='dark']) .tab:hover { color:#fff; }
+:global(html[data-appearance='dark']) .searchInput::placeholder { color:#bcc9d8; }
+:global(html[data-appearance='dark']) :is(.tabs,.week li) { border-color:#53657b; }
+:global(html[data-appearance='dark']) :is(.layout,.formCard,.panel) :is(button,a,input,textarea,select):focus-visible { outline:3px solid #9ee2bd; outline-offset:3px; }
+
+
+/* Invitations page: Attending (accepted) and Awaiting your reply sections. */
+.invitationSection { margin-top: 28px; }
+.invitationSection .invitationPage { margin-top: 12px; }
+.invitationCount { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; margin-left: 10px; padding: 0 8px; border-radius: 999px; background: #dcebe1; color: #1f6b4f; font-size: 14px; font-weight: 800; letter-spacing: 0; vertical-align: middle; }
+:global(html[data-appearance='dark']) .invitationCount { background:#294739; color:#c6f6dc; }

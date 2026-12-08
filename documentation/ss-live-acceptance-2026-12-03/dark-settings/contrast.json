@@ -1,0 +1,32 @@
+[
+  {
+    "path": "/events/create",
+    "pageErrors": [],
+    "contrast": []
+  },
+  {
+    "path": "/notifications",
+    "pageErrors": [],
+    "contrast": []
+  },
+  {
+    "path": "/account/security",
+    "pageErrors": [],
+    "contrast": []
+  },
+  {
+    "path": "/account/login-activity",
+    "pageErrors": [],
+    "contrast": []
+  },
+  {
+    "path": "/profile/settings",
+    "pageErrors": [],
+    "contrast": []
+  },
+  {
+    "path": "/profile/decorate",
+    "pageErrors": [],
+    "contrast": []
+  }
+]

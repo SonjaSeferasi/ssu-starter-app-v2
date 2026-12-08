@@ -107,7 +107,7 @@ export function CommentComposer({
           rows={1}
           autoFocus={autoFocus}
           disabled={posting}
-          className="w-full resize-none rounded-2xl border-0 bg-stone-50 px-3 py-2 text-sm text-stone-800 outline-none placeholder:text-stone-400 focus:ring-2 focus:ring-emerald-200 disabled:opacity-60"
+          className="w-full resize-none rounded-2xl border-0 bg-stone-50 px-3 py-2 text-sm text-stone-800 outline-none placeholder:text-stone-600 focus:ring-2 focus:ring-emerald-200 disabled:opacity-60"
         />
         {mention.open ? (
           <MentionDropdown

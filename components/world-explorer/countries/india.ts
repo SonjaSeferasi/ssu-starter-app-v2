@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { mountArrival } from './asia-arrival';
+import { southArrivals } from './asia-arrival-south';
 import {Builder,batchStatic,disposeTree,ellipsoid,matte,random,standard,vertexMaterial,type Placement} from '../kit/common';
 import {createSkyDome,createCloudBanks} from '../kit/sky';
 import {dressTerrain,createScenicTerrace,type TerrainPreset} from '../kit/terrain';
@@ -85,6 +87,7 @@ export const environment:CountryEnvironment={
  mount(context){
   const {scene,finish,low}=context;let reduced=context.reducedMotion;
   const root=new T.Group();root.name='india-taj-environment';root.userData={environmentId:info.id,decorative:true,layers:['foreground','playable-context','garden-terraces','charbagh-and-gateway','taj-mahal','sky']};scene.add(root);
+  mountArrival(root,context,'IND',southArrivals['IND']);
   const oldBackground=scene.background,oldFog=scene.fog;scene.background=new T.Color('#9ec4e6');scene.fog=new T.Fog('#ecd9c0',70,280);
   const sky=createSkyDome(root,{zenith:'#5f95d4',horizon:'#f7dcb8',band:'#f6cfa0',glow:'#ffd9a0',sun:[.5,.25,-.8],glowPower:18});
   createCloudBanks(root,{finish,low,seed:61,groups:12,opacity:.75,shade:'#f0d6c4',color:'#fff4ea',high:[22,34],flat:.6});
