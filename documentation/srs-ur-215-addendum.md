@@ -11,58 +11,100 @@ this in — and add the traceability rows — only once the team accepts it.
 > As a student, I want to record a short spoken message in a conversation and play back the ones I receive,
 > so that I can say something quickly without typing it.
 
+## A note on the numbering
+
+This started as eighteen clauses. Building the first two showed that six of them could not be built apart
+from a neighbour: you cannot open a microphone without choosing a format, or without saying something when
+it fails, and you cannot limit a recording's length without timing it. Each SRS item gets one branch and
+one pull request, so a clause that cannot stand alone makes that impossible to honour.
+
+Six were therefore combined into the clause they belong to. **The survivors keep their original numbers**
+— renumbering would break every reference already written into commits, pull requests and cards. Gaps in
+the sequence (215.3, 215.6, 215.9, 215.14, 215.16, 215.17) are deliberate and recorded here.
+
+| absorbed | into | because |
+|---|---|---|
+| SRS-215.3, formats | **SRS-215.1** | the policy rows *are* the accepted formats |
+| SRS-215.6, elapsed time | **SRS-215.2** | a duration limit needs a timer to exist |
+| SRS-215.9, no microphone | **SRS-215.5** | you cannot open a device without handling refusal |
+| SRS-215.14, duration · SRS-215.17, one at a time | **SRS-215.13** | one player, one card |
+| SRS-215.16, seek | **SRS-215.15** | you move along the waveform |
+
+Twelve clauses remain.
+
 ---
 
 ## Storage and policy
 
-### SRS-215.1, LP — Store a voice recording under a rule of its own
+### SRS-215.1, LP — Store a voice recording under a rule of its own, in the formats browsers produce
 > When a student sends a voice message, the system shall store the recording under a storage rule of its
-> own, separate from the image upload policy.
+> own, separate from the image upload policy, accepting the recording formats produced by the browsers
+> SocialU supports and refusing any other.
 
-`upload_policies.mime_type` carries `CHECK (mime_type LIKE 'image/%')`, and that table is shared by the
-profile, avatar, post, snipe and chat contexts. Audio cannot be added to it without altering a constraint
-other features depend on. `20261116053034_dormspace_personal_music.sql` set the precedent of a separate
-storage bucket for audio; this clause is worded to allow either answer, but the bucket is the safer one.
+**Built** — GitHub #1548, merged. `20261207120000_chat_voice_storage_policy.sql`.
 
-### SRS-215.2, LP — Limit a voice message's length and size
-> The system shall refuse a recording longer than the permitted duration or larger than the permitted size,
-> and shall tell the student which limit was exceeded.
+`upload_policies.mime_type` carried `CHECK (mime_type LIKE 'image/%')`, and that table is shared by the
+profile, avatar, post, snipe and chat contexts. `media_assets` has a foreign key into it, so audio that is
+not there cannot be a media asset at all — and voice would then need its own ownership check, its own
+signed link and its own deletion, which SRS-215.4 and SRS-215.18 both say not to build. Two CHECKs widened
+instead, additively.
 
-### SRS-215.3, LP — Accept the formats browsers actually produce
-> The system shall accept the recording formats produced by the browsers SocialU supports, and shall refuse
-> any other.
+The formats are the absorbed SRS-215.3: `audio/webm`, `audio/mp4`, `audio/ogg`. MediaRecorder gives
+WebM/Opus in Chrome and Firefox and MP4 in Safari, so naming one would work in one browser and fail in the
+other. The client half — refusing to record anything the policy does not hold — landed with SRS-215.5,
+which is why the two are now one clause. **Still to build:** judging the uploaded bytes server-side, which
+belongs with SRS-215.10's route.
 
-`MediaRecorder` yields `audio/webm;codecs=opus` in Chrome and `audio/mp4` in Safari. A single accepted type
-would work in one browser and fail in the other.
+### SRS-215.2, LP — Show how long a recording has been running, and refuse one that is too long
+> While a recording is being made, the system shall show how long it has been running; and it shall refuse
+> a recording longer than the permitted duration or larger than the permitted size, telling the student
+> which limit was exceeded.
+
+Absorbs the former SRS-215.6. The elapsed time is not decoration: without it a student cannot judge the
+limit until it refuses them, and a microphone with no visible timer is one you can forget is open.
+
+The size ceiling is already set — SRS-215.1 seeded 10 MB — but that bounds abuse rather than describing a
+voice note. Evidence from SRS-215.5 put a few seconds of Opus at 73 KB, so the duration is the limit a
+student will actually meet.
 
 ### SRS-215.4, LP — Withhold a recording from anyone who may not read it
 > The system shall withhold a voice recording from any student who may not read the message carrying it.
 
-The same rule as a conversation photo, through the same `can_read_message` check and signed links.
+The same rule a conversation photo already follows, through the same `can_read_message` check and signed
+links. A former group member keeps what they could already hear and gains nothing recorded after they left
+(SRS-213.6).
 
 ---
 
 ## Recording
 
-### SRS-215.5, LP — Record inside the conversation
-> When a student chooses to record, the system shall capture audio from the device microphone inside Chat,
-> without the student leaving the conversation.
+### SRS-215.5, LP — Record inside the conversation, and say so when no microphone can be opened
+> When a student chooses to record, the system shall capture audio from the device microphone inside Chat
+> without the student leaving the conversation; and where a microphone cannot be opened it shall say so and
+> leave the other ways of sending a message unaffected.
 
-### SRS-215.6, LP — Show the elapsed recording time
-> While a recording is being made, the system shall show how long it has been running.
+**Built** — GitHub #1552, merged. `app/messages/message-recorder.tsx`, `lib/chat-voice.ts`.
+
+Absorbs the former SRS-215.9. Refused permission, no device, an insecure connection, a browser without
+`MediaRecorder` — each says what happened and names typing, because unlike a photo there is no file picker
+to fall back to.
+
+The format is chosen before the microphone opens: turning a device on to then discover nothing can be
+stored is worse to use and worse for privacy.
 
 ### SRS-215.7, LP — Discard a recording without sending it
 > The system shall let a student discard a recording without sending it.
+
+A recording that can only be sent is one nobody will start. Discarding must also release the microphone
+and leave nothing uploaded.
 
 ### SRS-215.8, LP — Release the microphone
 > The system shall release the microphone when a recording ends, is discarded, or the student leaves the
 > conversation.
 
-A microphone left open is the same class of trust failure as a camera left on, and less visible.
-
-### SRS-215.9, LP — Say so when no microphone can be opened
-> Where a microphone cannot be opened, the system shall say so and shall leave the other ways of sending a
-> message unaffected.
+**Partly built** by SRS-215.5, which releases on unmount and releases a stream that arrives after the
+recorder was closed. Discard and navigation remain. A microphone left open is the same class of trust
+failure as a camera left on, and less visible: many machines show no indicator at all.
 
 ---
 
@@ -71,7 +113,9 @@ A microphone left open is the same class of trust failure as a camera left on, a
 ### SRS-215.10, LP — Send a recorded voice message
 > The system shall send a recorded voice message to the conversation as a message of its own kind.
 
-`messages.kind` is a CHECK constraint re-created each time a kind is added; nine files branch on it.
+`messages.kind` is a CHECK constraint re-created each time a kind is added; nine files branch on it. The
+closest precedent, `gif_library`, touched 8 files and about 410 lines across a send migration and a history
+migration. The server half of SRS-215.1 — judging the uploaded bytes against the policy — belongs here.
 
 ### SRS-215.11, LP — Return voice messages in the history
 > The system shall return voice messages in the conversation history, in the same order and under the same
@@ -81,29 +125,32 @@ A microphone left open is the same class of trust failure as a camera left on, a
 > The system shall describe a voice message in the Messages list and in notifications without revealing its
 > contents.
 
+A voice message has no text to show, so it needs a description — and that description must not be a
+transcript, which would put the contents somewhere the recipient never chose to play them.
+
 ---
 
 ## Playback
 
-### SRS-215.13, LP — Play and pause a voice message
-> The system shall let a student play a voice message they may read, and pause it.
+### SRS-215.13, LP — Play a voice message
+> The system shall let a student play a voice message they may read and pause it, shall show its duration
+> before it is played, and shall play no more than one at a time.
 
-### SRS-215.14, LP — Show the duration before it is played
-> The system shall show a voice message's duration before it is played.
+Absorbs the former SRS-215.14 and SRS-215.17. The duration has to travel with the message: reading it from
+the file would mean downloading the whole recording first, which defeats the point of showing it. Two
+recordings talking over each other is not a preference but unusable, so starting one stops the other.
 
-### SRS-215.15, LP — Show the shape of the recording
-> The system shall show the shape of the recording and the position reached during playback.
+### SRS-215.15, LP — Show the shape of the recording, and move along it
+> The system shall show the shape of the recording and the position reached during playback, and shall let
+> a student move to a point in it.
 
-The expensive clause. Drawing it needs peak amplitudes: computed once when the message is recorded and
-stored with it, or decoded by every recipient on playback. The first needs somewhere to keep them and gives
-both people the same picture; the second needs no schema change and makes every play download and decode
-the whole recording first.
+Absorbs the former SRS-215.16 — you seek along the waveform, so they are one control.
 
-### SRS-215.16, LP — Move to a point in a voice message
-> The system shall let a student move to a point in a voice message.
-
-### SRS-215.17, LP — Play one at a time
-> The system shall play no more than one voice message at a time.
+**The expensive clause of UR-215, and the one to drop first if the sprint is tight.** Drawing a waveform
+needs peak amplitudes: computed once when the message is recorded and stored with it, or decoded by every
+recipient on playback. The first needs somewhere to keep them and gives both people the same picture; the
+second needs no schema change but makes every play download and decode the whole recording first. Without
+this clause the player falls back to a plain progress bar, which is smaller but not nothing.
 
 ---
 
@@ -112,10 +159,14 @@ the whole recording first.
 ### SRS-215.18, LP — Delete a voice message you sent
 > The system shall let a sender delete a voice message they sent, on the same terms as a photo.
 
+SRS-201.8 already deletes a photo and leaves a tombstone the recipient sees. Audio should follow it rather
+than invent its own terms — and a recording is the kind of thing a sender is most likely to want back.
+
 ---
 
 ## Not in this addendum
 
 Voice *chat* in a room is UR-531 (Darrin), whose SRS-531.1 to SRS-531.6 exist as proposed text with no
-implementation. These are messages, not a live call, and share no code — but both are called "voice", so
-the two should be kept distinct when either is folded into the approved SRS.
+implementation, tracked on GitHub #1153 and #1156 to #1163. These are messages, not a live call, and share
+no code — but both are called "voice", so the two should be kept distinct when either is folded into the
+approved SRS.
