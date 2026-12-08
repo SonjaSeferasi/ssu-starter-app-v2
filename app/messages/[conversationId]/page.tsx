@@ -22,6 +22,7 @@ import { SnipePanel } from '../../../components/snipe/snipe-panel';
 import { canSelectForReply, findReplyTarget, keepReplyTarget, replyIndication, replyPreview, replyQuote, toggleReplyTarget, type ReplyTargets } from '../../../lib/chat-reply';
 import { PHOTO_ACCEPT, PHOTO_SEND_FAILED, choosePhoto, describeChosenPhoto, photoError, type ChosenPhoto } from '../../../lib/chat-photo';
 import { MessageCamera } from '../message-camera';
+import { MessageRecorder } from '../message-recorder';
 import { GIF_ACCEPT, GIF_SEND_FAILED, chooseGif, describeChosenGif, gifError } from '../../../lib/chat-gif';
 import { PHOTO_DELETED, PHOTO_DELETE_CONFIRM, PHOTO_UNAVAILABLE, canDeletePhoto, markPhotoDeleted, photoLinkRefreshDelay, photoLinksExpired } from '../../../lib/chat-photo-links';
 import { DELETE_CONVERSATION_CONFIRM, DELETE_CONVERSATION_FAILED, DELETE_CONVERSATION_LABEL, FORMER_MEMBER_NOTICE, canDeleteConversation, isReadOnly } from '../../../lib/chat-former-member';
@@ -565,6 +566,10 @@ function Conversation() {
   // SRS-201.22: the in-page camera, when the browser can open one. The hidden input above stays as the
   // way out for a browser that cannot.
   const [cameraOpen, setCameraOpen] = useState(false);
+  // SRS-215.5 (#1552): the recorder, and the recording it produces. Sending it is SRS-215.10; this card
+  // ends with the file in hand, which is why it is only described below rather than attached.
+  const [recorderOpen, setRecorderOpen] = useState(false);
+  const [voice, setVoice] = useState<File | null>(null);
   function clearPhoto() {
     setPhoto(null);
     // Clearing the input's value matters: without it, choosing the same file again fires no change.
@@ -1188,6 +1193,19 @@ function Conversation() {
             <MessageCamera id="message-camera-preview" onClose={() => setCameraOpen(false)}
               onCapture={(photo) => { setCameraOpen(false); reviewPhoto([photo]); }} />
           )}
+          {/* SRS-215.5: the recorder opens where the camera does. A device panel belongs beside the
+              composer it is feeding, and two permission panels that looked unalike would be two
+              things to learn for one idea. */}
+          {recorderOpen && (
+            <MessageRecorder id="message-voice-recorder" onClose={() => setRecorderOpen(false)}
+              onRecorded={(recorded) => { setRecorderOpen(false); setVoice(recorded); }} />
+          )}
+          {voice && !recorderOpen && (
+            <p className={styles.voiceReady}>
+              Voice message recorded ({Math.max(1, Math.round(voice.size / 1024))} KB)
+              <button type="button" className={styles.cameraButton} onClick={() => setVoice(null)}>Remove</button>
+            </p>
+          )}
           <form className={styles.composer} onSubmit={send}>
             {/* SRS-201.10: one button for emoji and GIFs. It used to be the emoji button and the GIF
                 button stood beside it; two icons for "say this without typing" is one too many, and the
@@ -1220,6 +1238,14 @@ function Conversation() {
               }}>
               <span className={styles.srOnly}>Take a photo</span>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" /><circle cx="12" cy="13" r="3.5" /></svg>
+            </button>
+            {/* SRS-215.5 (#1552): record a voice message. No hidden input behind this one -- unlike a photo
+                there is nothing to fall back to but typing, so the recorder itself says when it cannot
+                open a microphone rather than this button quietly disappearing. */}
+            <button type="button" className={styles.photoToggle} title="Record a voice message" disabled={sending}
+              onClick={() => setRecorderOpen(true)}>
+              <span className={styles.srOnly}>Record a voice message</span>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3" /><path d="M5 10v1a7 7 0 0 0 14 0v-1" /><path d="M12 18v4" /></svg>
             </button>
             {/* SRS-201.12 (#1399): a third hidden input for a GIF. accept is image/gif only -- the photo
                 button takes the other formats, and a GIF sent through that one would be stored under the
