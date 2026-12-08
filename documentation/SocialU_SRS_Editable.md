@@ -4876,6 +4876,9 @@ When a student submits a Snipe, the system shall require exactly one readable ph
 
 Traces to: UR-510.
 
+
+Acceptance clarification: students may choose a photograph or capture one using the Snipe camera. Camera denial or failure keeps photograph selection available; closing the camera releases its tracks. Existing camera implementation is tracked by #1021.
+
 ##### SRS-510.3, DP — Invalid photograph feedback.
 
 When an uploaded file fails the photograph validation policy, the system shall reject submission with the applicable validation reason.
@@ -5014,6 +5017,9 @@ When an originally tagged participant withdraws sharing permission after publica
 
 Traces to: UR-511.
 
+
+Acceptance clarification: an original participant can reach account-level sharing permissions and withdraw even after leaving the group or losing friendship. Losing ordinary group access must not remove this withdrawal path. See #969.
+
 ##### SRS-511.13, DP — Terminal response rejection.
 
 When a response is submitted for a request that is no longer Pending, the system shall reject the response except for the separate published-removal action.
@@ -5031,6 +5037,9 @@ User requirement: As a student, I want Snipe approval requests and their current
 When the submitter or an authorized tagged student opens the conversation, the system shall display that request's current status in their private Snipe view.
 
 Traces to: UR-512.
+
+
+Acceptance clarification: bounded cursor pages must keep older visible requests reachable. While viewing older pages, automatic list refresh pauses; returning to newest requests resumes it. See #974–#976.
 
 ##### SRS-512.2, DP — Other member invisibility.
 
@@ -5592,6 +5601,9 @@ When the shared participation feature confirms a Game 1 attempt start, an accept
 
 Traces to: UR-526.
 
+
+Acceptance clarification: successful authorized entry to the default 3D DormHall, its floor directory, or an authorized dorm room qualifies. Door lookup, denied/failed entry, and opening the Game Room menu do not qualify. Daily credit is shared with UR-613 and remains once per saved-zone day.
+
 ##### SRS-526.2, DP — Exclude login-only activity.
 
 When a student signs in without qualifying participation, the system shall grant no daily participation reward for that sign-in.
@@ -5684,7 +5696,7 @@ Traces to: UR-526.
 
 ##### SRS-526.17, DP — Award a shared-streak milestone.
 
-When qualifying participation first raises a shared streak instance to 7, 14, or 30 qualifying days, the system shall credit the agreed bonus for that milestone.
+When qualifying participation first raises a shared streak instance to 7, 14, or 30 qualifying days after milestone awards are enabled, the system shall credit 50, 100, or 250 points respectively, without changing historical transactions or backfilling earlier thresholds.
 
 Traces to: UR-526.
 
@@ -5810,7 +5822,7 @@ Traces to: UR-528.
 
 ##### SRS-528.5, DP — Milestone rules display.
 
-When a student opens milestone information, the system shall display the 7, 14, and 30 qualifying-day thresholds with their agreed bonus amounts.
+When a student opens milestone information, the system shall display 7 qualifying days / 50 bonus points, 14 / 100, and 30 / 250, including which thresholds were awarded on the current streak.
 
 Traces to: UR-528.
 
@@ -6033,6 +6045,9 @@ Traces to: UR-532. GitHub: [#1248](https://github.com/SonjaSeferasi/ssu-starter-
 User requirement: As a student, I want each completed Jumpyland level to add 25 points to my account so I can buy dorm furniture.
 
 <a id="srs-533.1"></a>
+
+Release clarification, 8 December 2026: Jumpyland remains available at `/game-1` as a legacy completion-points route. World Explorer is the featured Game Room adventure and qualifies for the shared daily reward; its progress saves do not imply Jumpyland completion points. Starting a legacy Jumpyland run continues to use the existing shared daily participation allowance; it does not grant a second daily reward. This clarification does not add Jumpyland to the featured Game Room cards.
+
 ##### SRS-533.1, DP — Award 25 points for each completed Jumpyland level.
 When a signed-in student saves a completed started attempt of Jumpyland level 1, 2, or 3, the system shall atomically record its completion and credit exactly 25 shared points once for that attempt. A newly completed replay is eligible; duplicate save requests are not new completions. Invalid/foreign/unstarted attempts and implausibly immediate completions within ten seconds of starting are rejected. No old completions are backfilled.
 
@@ -8645,7 +8660,7 @@ TBD means a team decision is still required. These are explicit dependencies, no
 | Decision | Owner | Required decision | Traces |
 | --- | --- | --- | --- |
 | B-01 | DP | Snipe points per positively identified target; no extra daily photographer cap. Approved by DP on 29 October 2026 for the Snipe implementation: 25 shared points per verified friend (an originally tagged friend whose identity answer is Yes at publication), credited once to the photographer only; no photographer-wide daily cap (see documentation/snipe-rewards.md). This records DP's approval only; team review is not recorded, and other reward amounts and catalog prices stay open except the 25-point Jumpyland completion rule approved by DP on 16 November 2026 (UR-533). | SRS-525.2; SRS-525.6; UR-528 |
-| B-02 | DP + SS | Daily participation amount and separate 7/14/30-day milestone amounts. | SRS-526.5; SRS-526.17; SRS-528.5 |
+| B-02 | DP + SS | Daily participation: 10 points. Milestone bonuses approved by DP on 8 December 2026: 50 at 7, 100 at 14, and 250 at 30 qualifying days, once per account/streak/threshold. Existing ledger entries remain unchanged; historical thresholds are not backfilled on activation. | SRS-526.5; SRS-526.17; SRS-528.5 |
 | B-03 | DP + SS | DP approved 25 shared points per completed Jumpyland attempt on 16 November 2026, including completed replays; no coin conversion or reduced replay reward applies. A started authenticated attempt and valid completion record are required. More advanced server-authoritative gameplay proof and any optional Wordle reward remain separate decisions. | SRS-520.3 to SRS-520.5; UR-533 |
 | B-04 | DP | Catalog entries, point prices, eligibility, and initial/purchasable wall and floor appearances. 4 November 2026: the DormSpace furniture prices listed in SRS-522.12 are provisional, adjustable implementation defaults, not a decision; wall and floor appearances stay free; the price decision and other catalog decisions remain open. | UR-500; UR-522; UR-529 |
 | B-05 | DP | Room dimensions, protected cells, item footprints, allowed surfaces and overlap compatibility. 4 November 2026: the earlier "fixed orientations" item is obsolete; floor items turn in quarter turns per revised SRS-500.7. | SRS-500.2; SRS-500.8 to SRS-500.10; SRS-529.7 |
@@ -8663,7 +8678,7 @@ TBD means a team decision is still required. These are explicit dependencies, no
 | B-17 | DP | Decided 16 November 2026: each dorm owner uploads one personal MP3, up to 20 MiB, and listeners control their own playback. A built-in catalog and synchronized playhead are deferred. | UR-530 |
 | B-18 | DP + team | Select voice infrastructure, hall capacity, browser support, revocation bounds, and block/report handling. Confirm these before acceptance testing. | UR-531 |
 
-Out of scope: achievement trophies, alternate dorm layouts, furniture rotation, live multiplayer dorm synchronization, Snipe feed/profile publication, Snipe friend-group leaderboards or voting, real-money points, refunds, duplicate ownership of the same catalog item, university transfers and post/event drafts.
+Out of scope: achievement trophies, alternate dorm layouts, Snipe feed/profile publication, Snipe friend-group leaderboards or voting, real-money points, refunds, duplicate ownership of the same catalog item, university transfers and post/event drafts.
 
 <a id="appendix-c"></a>
 
