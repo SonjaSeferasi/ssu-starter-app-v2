@@ -155,15 +155,22 @@ describe('SRS-215.2 where the limits are enforced', () => {
       .toBeLessThan(timer.indexOf('recorder.current.stop()'));
   });
 
-  it('judges the size before handing anything to the composer', () => {
+  it('judges the size before the recording can be kept', () => {
+    // SRS-215.7 made every finished recording wait for a decision, so the thing that must not happen
+    // before the size check is setPending, not the hand-back.
     expect(onstop).toContain('oversized(recorded.size)');
     expect(onstop.indexOf('oversized(recorded.size)'))
-      .toBeLessThan(onstop.indexOf('handlers.current.onRecorded(file)'));
+      .toBeLessThan(onstop.indexOf('setPending(file)'));
+    expect(onstop, 'an oversized recording returns rather than becoming keepable')
+      .toMatch(/oversized\(recorded\.size\)\) \{ setError\(limitMessage\('size'\)\); return; \}/);
   });
 
   it('keeps the panel up when the limit cut the recording, because that is how the student is told', () => {
     expect(onstop).toContain("setNote(limitMessage('duration'))");
-    expect(source).toContain('onClick={() => handlers.current.onRecorded(capped)}');
+    // The Keep it control is drawn by SRS-215.7's recorderActions from the pending recording, and
+    // keep() is the only code in this component that hands a file to the composer.
+    expect(source).toMatch(/function keep\(\) \{\s*\n\s*if \(pending\) handlers\.current\.onRecorded\(pending\);/);
+    expect(source).toContain("keep: 'Keep it'");
   });
 
   it('hides the ticking number from assistive technology, and names the limit once instead', () => {
