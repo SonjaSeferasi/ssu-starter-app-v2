@@ -207,20 +207,27 @@ export function DormSpace3DGame() {
   // SRS-522 shared points HUD: only ever a balance the server returned for this account (shop catalog
   // or a purchase outcome). Nothing is shown until the first response; there is no default value.
   const [points, setPoints] = useState<number | null>(null);
+  const [pointsStale, setPointsStale] = useState(false);
   const pointsReadSequence = useRef(0);
   useEffect(() => {
     let active = true;
     const refresh = () => {
       if (document.visibilityState === 'hidden') return;
       const seq = ++pointsReadSequence.current;
-      void apiShopSource.catalog().then(result => { if (active && seq === pointsReadSequence.current && result.ok) setPoints(result.catalog.balance); });
+      void apiShopSource.catalog().then(result => { if (active && seq === pointsReadSequence.current) { if (result.ok) { setPoints(result.catalog.balance); setPointsStale(false); } else setPointsStale(true); } });
     };
+    const resetPoints = () => { pointsReadSequence.current++; setPoints(null); setPointsStale(false); refresh(); };
+    const storage = (event: StorageEvent) => { if (!event.key || event.key === 'access_token') resetPoints(); };
+    window.addEventListener('socialu-session-changed', resetPoints);
+    window.addEventListener('storage', storage);
     refresh();
     window.addEventListener('focus', refresh);
     window.addEventListener('socialu-points-changed', refresh);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       active = false;
+      window.removeEventListener('socialu-session-changed', resetPoints);
+      window.removeEventListener('storage', storage);
       window.removeEventListener('focus', refresh);
       window.removeEventListener('socialu-points-changed', refresh);
       document.removeEventListener('visibilitychange', refresh);
@@ -232,9 +239,10 @@ export function DormSpace3DGame() {
       const seq = ++pointsReadSequence.current;
       const result = await apiShopSource.catalog();
       if (result.ok && seq === pointsReadSequence.current) {
-        setPoints(result.catalog.balance);
+        setPoints(result.catalog.balance); setPointsStale(false);
         requestThumbnails(result.catalog.offers.filter(o => o.surface && o.width && o.height).map(o => ({ key: o.previewKey, width: o.width!, height: o.height!, surface: o.surface! })));
       }
+      if (!result.ok && seq === pointsReadSequence.current) setPointsStale(true);
       return result;
     },
   }), [requestThumbnails]);
@@ -242,7 +250,7 @@ export function DormSpace3DGame() {
   const viewRef = useRef(view); viewRef.current = view;
   const purchased = useCallback((_owned: string[], balance: number) => {
     pointsReadSequence.current++;
-    setPoints(balance);
+    setPoints(balance); setPointsStale(false);
     window.dispatchEvent(new Event('socialu-points-changed'));
     // SRS-522.8 / SRS-529.6: refresh owned inventory without a reset so the item can be placed now.
     const current = viewRef.current;
@@ -261,11 +269,12 @@ export function DormSpace3DGame() {
     <div className={styles.game} data-dormspace-version="3d">
       <div className={styles.toolbar}>
         <h2>DormSpace</h2>
-        {points !== null ? <span className={styles.chip} data-dormspace-points={points}>Shared points: {points.toLocaleString()}</span> : null}
+        {points !== null ? <span className={styles.chip} data-dormspace-points={points}>Shared points: {points.toLocaleString()}{pointsStale ? ' · last confirmed' : ''}</span> : <span className={styles.chip}>Shared points: {pointsStale ? 'unavailable' : 'loading…'}</span>}
         <Link className={styles.button} href="/game-1">Earn points in Jumpyland</Link>
         <Link className={styles.button} href="/game-room">Edit Game Room avatar</Link>
         <button type="button" className={styles.button} aria-pressed={shopOpen} onClick={() => setShopOpen(open => !open)}>Furniture shop</button>
         <button type="button" className={styles.button} disabled={busy} onClick={() => void openRoom(null)}>My room</button>
+        <Link className={styles.button} href="/game-room/points">Points history</Link>
         <DormSpaceSettings />
         {view.kind === 'room' ? <MusicPanel key={`${view.dorm.owner}:${live.connectionId}`} owner={view.dorm.owner} connectionId={live.connectionId} /> : null}
       </div>
