@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { createRequire } from 'node:module';
 import type { ReactNode } from 'react';
 const { renderToStaticMarkup } = createRequire(import.meta.url)('react-dom/server') as { renderToStaticMarkup(node: ReactNode): string };
-import { InvitationList, attendingInvitations, awaitingInvitations, shownInvitations, type MyInvitation } from '../components/events/MyInvitations';
+import { InvitationList, attendingInvitations, awaitingInvitations, shownInvitations, upcomingInvitations, type MyInvitation } from '../components/events/MyInvitations';
 import { RsvpInvitation } from '../components/events/RsvpInvitation';
 
 const future = new Date(Date.now() + 2 * 86400000).toISOString();
@@ -80,5 +80,12 @@ describe('Invitations page: Attending lists every invitation the student accepte
 
   it('explains an empty Attending list', () => {
     expect(render([], { emptyText: 'You haven’t accepted any yet.' })).toContain('You haven’t accepted any yet.');
+  });
+});
+
+describe('Invitations page: only upcoming events', () => {
+  it('leaves out events that have already started', () => {
+    const list = [invitation('1', 'Next week', 'pending'), invitation('2', 'Last year', 'attending', { starts_at: '2020-01-01T10:00:00Z', invited: true })];
+    expect(upcomingInvitations(list).map((i) => i.title)).toEqual(['Next week']);
   });
 });

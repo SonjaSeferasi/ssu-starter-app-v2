@@ -28,6 +28,10 @@ export const isAttending = (invitation: MyInvitation) => invitation.rsvp === 'at
 export const attendingInvitations = (invitations: MyInvitation[]) => invitations.filter(isAttending);
 export const awaitingInvitations = (invitations: MyInvitation[]) => shownInvitations(invitations).filter((invitation) => !isAttending(invitation));
 
+// The Invitations page lists only events that haven't started yet.
+export const upcomingInvitations = (invitations: MyInvitation[], now = Date.now()) =>
+  invitations.filter((invitation) => Date.parse(invitation.starts_at) > now);
+
 const canAnswer = (invitation: MyInvitation) => invitation.status !== 'cancelled' && Date.parse(invitation.starts_at) > Date.now();
 
 // Accept (attending) or decline (not_attending) as the signed-in student; returns the saved answer.
