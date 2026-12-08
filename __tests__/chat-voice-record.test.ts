@@ -110,15 +110,14 @@ describe('SRS-215.5 the recorder itself', () => {
     expect(guard).toBeGreaterThan(-1);
     expect(guard, 'the format check must come first').toBeLessThan(open);
   });
-
-  it('releases a stream that arrives after the recorder was closed', () => {
-    expect(recorder).toContain('if (canceled) { stopStream(microphone); return; }');
-  });
-
-  it('releases the microphone when it goes away', () => {
+  it('releases the microphone on the way out, which SRS-215.8 (#1555) now owns', () => {
+    // These two assertions used to read stopStream(microphone) and stopStream(opened) -- two of the
+    // four hand-rolled releases SRS-215.8 replaced with one function. Every path is covered properly
+    // in chat-voice-release-mic.test.ts; what this card still needs to know is that the component it
+    // shipped does not leave the microphone on.
+    expect(recorder).toContain('releaseMicrophone(null, microphone)');
     const cleanup = recorder.slice(recorder.indexOf('return () => {'));
-    expect(cleanup).toContain('stopStream(opened)');
-    expect(cleanup).toContain("recorder.current?.state === 'recording'");
+    expect(cleanup).toContain('releaseMicrophone(recorder.current, stream.current);');
   });
 
   it('refuses to hand back an empty recording', () => {
