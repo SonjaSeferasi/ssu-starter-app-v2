@@ -4,6 +4,7 @@ node_modules
 .next-asia-phase-a
 .env.local
 .env
+.env.rls-practice.local
 coverage
 *.tsbuildinfo
 __pycache__/
