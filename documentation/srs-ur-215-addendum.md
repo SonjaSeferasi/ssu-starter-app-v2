@@ -60,12 +60,27 @@ belongs with SRS-215.10's route.
 > a recording longer than the permitted duration or larger than the permitted size, telling the student
 > which limit was exceeded.
 
+**Built** — GitHub #1549, merged. `lib/chat-voice.ts`, `app/messages/message-recorder.tsx`.
+
 Absorbs the former SRS-215.6. The elapsed time is not decoration: without it a student cannot judge the
 limit until it refuses them, and a microphone with no visible timer is one you can forget is open.
 
+Two limits, enforced two ways, because they fail differently. The duration is refused by never producing
+a recording longer than it — at 2:00 the recorder stops itself. The size can only be known after
+encoding, so it is judged on the finished blob. Each says which limit it was.
+
+The clock reads `Date.now()` from the start rather than counting ticks: a background tab throttles
+`setInterval` to once a second or worse, and a counted clock would under-report the length of exactly
+the recording the limit exists to stop.
+
+When the cap stops a recording the panel stays up and offers **Keep it**. Handing the file straight back
+would close the recorder, and a message nobody can read does not satisfy *telling* the student which
+limit was exceeded.
+
 The size ceiling is already set — SRS-215.1 seeded 10 MB — but that bounds abuse rather than describing a
 voice note. Evidence from SRS-215.5 put a few seconds of Opus at 73 KB, so the duration is the limit a
-student will actually meet.
+student will actually meet. `VOICE_MAX_BYTES` is asserted against that migration rather than written
+twice, so the recorder cannot drift into refusing what the database would accept.
 
 ### SRS-215.4, LP — Withhold a recording from anyone who may not read it
 > The system shall withhold a voice recording from any student who may not read the message carrying it.
