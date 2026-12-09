@@ -24,6 +24,7 @@ import { PHOTO_ACCEPT, PHOTO_SEND_FAILED, choosePhoto, describeChosenPhoto, phot
 import { MessageCamera } from '../message-camera';
 import { MessageRecorder } from '../message-recorder';
 import { GIF_ACCEPT, GIF_SEND_FAILED, chooseGif, describeChosenGif, gifError } from '../../../lib/chat-gif';
+import { VOICE_SEND_FAILED } from '../../../lib/chat-voice';
 import { PHOTO_DELETED, PHOTO_DELETE_CONFIRM, PHOTO_UNAVAILABLE, canDeletePhoto, markPhotoDeleted, photoLinkRefreshDelay, photoLinksExpired } from '../../../lib/chat-photo-links';
 import { DELETE_CONVERSATION_CONFIRM, DELETE_CONVERSATION_FAILED, DELETE_CONVERSATION_LABEL, FORMER_MEMBER_NOTICE, canDeleteConversation, isReadOnly } from '../../../lib/chat-former-member';
 import { messageDateTimeAttribute, messageTime, messageTimeFull } from '../../../lib/chat-time';
@@ -505,6 +506,10 @@ function Conversation() {
     // so only one of these branches can ever be taken, and anything typed stays in the box for the next
     // message -- the schema gives a GIF message no text of its own.
     if (gif) { await sendGif(gif); return; }
+    // SRS-215.10 (#1557): and the same rule again for a recording. The widened messages CHECK puts voice in
+    // the arm that carries an asset and no text, so a recording and a caption are two messages exactly as a
+    // photo and a caption are -- anything typed stays in the box and is sent next.
+    if (voice) { await sendVoice(voice); return; }
     if (!text.trim()) return;
     // SRS-209.3 (#992): a chosen message is sent with the reply, so the two are associated (SRS-209.4).
     // SRS-201.17 (#1370): the box and the reply bar are cleared as soon as the message is in the
@@ -737,6 +742,36 @@ function Conversation() {
       clearGif();
     } catch (err) {
       setError(err instanceof Error && !(err instanceof TypeError) ? err.message : GIF_SEND_FAILED);
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  }
+
+  // SRS-215.10 (#1557): send the recording waiting in the composer. The same shape as sendGif, because the
+  // two are the same job -- an uploaded file that becomes a media asset and a message of its own kind.
+  //
+  // The recording is cleared only after the server has taken it. A failed send leaves it in the composer:
+  // it cannot be recorded again, so throwing it away on an error would lose the thing the student made.
+  async function sendVoice(file: File) {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    setError('');
+    try {
+      const form = new FormData();
+      form.append('voice', file);
+      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/voice`, {
+        method: 'POST', headers: { Authorization: `Bearer ${storedAccessToken() ?? ''}` }, body: form,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 404) { setHistory('denied'); return; }
+      if (!response.ok) throw new Error(data.error || VOICE_SEND_FAILED);
+      addMessage(data.message);
+      setMyStudentId((current) => current ?? data.message.sender_id);
+      setVoice(null);
+    } catch (err) {
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : VOICE_SEND_FAILED);
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -980,6 +1015,13 @@ function Conversation() {
                           /* The same waiting state a photo uses: the history has not given this student a
                              link yet, or the one it gave has stopped working. */
                           : <span className={styles.photoPending}>{brokenPhotos[message.id] ? PHOTO_UNAVAILABLE : 'GIF'}</span>
+                        /* SRS-215.10 (#1557): the sender sees the message they just sent. Without this
+                           branch a voice message falls through to the text below and draws an empty
+                           bubble, because the schema gives it no text. This is deliberately only a label:
+                           returning voice messages to everyone else is SRS-215.11, the duration beside it
+                           is SRS-215.13, and the player and waveform are SRS-215.13 and SRS-215.15. */
+                        : message.kind === 'voice'
+                        ? <span className={styles.photoPending}>Voice message</span>
                         : message.kind === 'photo'
                         ? message.deleted
                           /* #1106: the message keeps its place so the conversation still reads in order and a
@@ -1257,13 +1299,15 @@ function Conversation() {
               onChange={(event) => reviewGif(event.target.files)} disabled={sending} />
             <label htmlFor="message-text" className={styles.srOnly}>Message</label>
             <input ref={messageInput} id="message-text" className={styles.input} value={text} onChange={(event) => setText(event.target.value)}
-              placeholder={replyTarget ? `Reply to ${replyTargetSender}…` : photo ? 'Photo ready to send…' : gif ? 'GIF ready to send…' : 'Message…'} maxLength={500} autoComplete="off" disabled={sending} />
+              placeholder={replyTarget ? `Reply to ${replyTargetSender}…` : photo ? 'Photo ready to send…' : gif ? 'GIF ready to send…' : voice ? 'Voice message ready to send…' : 'Message…'} maxLength={500} autoComplete="off" disabled={sending} />
             {/* SRS-201.6 (#1024): Send is available for a chosen photo as well as for typed text.
                 SRS-201.14 (#1405): and for a chosen GIF. A GIF message carries no text -- the schema
                 forbids it -- so without gif here the button stays disabled with a GIF waiting in the
-                composer, and the only way to send one would be to submit the form some other way. */}
-            <button type="submit" className={styles.send} disabled={sending || (!text.trim() && !photo && !gif)}
-              aria-label={photo ? 'Send photo' : gif ? 'Send GIF' : 'Send message'}>
+                composer, and the only way to send one would be to submit the form some other way.
+                SRS-215.10 (#1557): and for a recording, for exactly the same reason. Since #1552 a kept
+                recording has sat in the composer with no way to send it; this is the arm that ends that. */}
+            <button type="submit" className={styles.send} disabled={sending || (!text.trim() && !photo && !gif && !voice)}
+              aria-label={photo ? 'Send photo' : gif ? 'Send GIF' : voice ? 'Send voice message' : 'Send message'}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4 20-7Z" /></svg>
             </button>
           </form>
