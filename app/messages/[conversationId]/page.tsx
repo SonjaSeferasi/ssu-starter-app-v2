@@ -1015,6 +1015,13 @@ function Conversation() {
                           /* The same waiting state a photo uses: the history has not given this student a
                              link yet, or the one it gave has stopped working. */
                           : <span className={styles.photoPending}>{brokenPhotos[message.id] ? PHOTO_UNAVAILABLE : 'GIF'}</span>
+                        /* SRS-215.10 (#1557): the sender sees the message they just sent. Without this
+                           branch a voice message falls through to the text below and draws an empty
+                           bubble, because the schema gives it no text. This is deliberately only a label:
+                           returning voice messages to everyone else is SRS-215.11, the duration beside it
+                           is SRS-215.13, and the player and waveform are SRS-215.13 and SRS-215.15. */
+                        : message.kind === 'voice'
+                        ? <span className={styles.photoPending}>Voice message</span>
                         : message.kind === 'photo'
                         ? message.deleted
                           /* #1106: the message keeps its place so the conversation still reads in order and a

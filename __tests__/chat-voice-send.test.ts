@@ -187,6 +187,14 @@ describe('the composer, as written', () => {
     expect(clear, 'and only after the server has taken it').toBeGreaterThan(refused);
   });
 
+  it('draws the message it just sent rather than an empty bubble', () => {
+    // A voice message carries no text, so without a branch of its own it falls through to the text
+    // rendering and draws nothing at all -- in the sender's own conversation, immediately after sending.
+    const branch = composer.indexOf("message.kind === 'voice'");
+    expect(branch, 'the message list must know the kind this card creates').toBeGreaterThan(-1);
+    expect(composer.slice(branch, branch + 200)).toContain('Voice message');
+  });
+
   it('guards against a double press with the same ref every other send uses', () => {
     const body = composer.slice(composer.indexOf('async function sendVoice('), composer.indexOf('async function sendVoice(') + 1200);
     expect(body).toContain('if (sendingRef.current) return;');
