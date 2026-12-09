@@ -177,6 +177,31 @@ migrations, and it is why those are two clauses rather than one.
 > The system shall return voice messages in the conversation history, in the same order and under the same
 > access rules as every other message.
 
+**Built** — GitHub #1558, merged. `20261209140000_chat_voice_in_history.sql`.
+
+One line, and no second path. The argument for this clause was that a separate history query for audio
+would be a second place to get the former-member window (SRS-213.6) and the participant checks right, and
+two places drift. It turned out there was nothing to resist: the former-member window lives *inside*
+`socialu_conversation_messages`, as do the read status, the reply quotes, the sender photos and the
+deleted-photo flag. Adding `voice` to the kinds that function returns puts voice under all of them at
+once, which is what "the same access rules as every other message" means.
+
+The function is patched through `pg_get_functiondef` and `replace` rather than restated, the idiom
+SRS-201.15 and SRS-201.11 used before it. It has been redefined by eight migrations and patched by two
+more; writing the body out here would freeze today's version into the file and quietly undo whatever
+lands between writing it and applying it.
+
+**Deliberately not here:** the signed audio link. A voice message comes back with its kind and its asset
+id and does not join the `photos` map, so no URL is signed. Playing a recording is SRS-215.13 and
+withholding one from someone who may not read it is SRS-215.4 — both want saying properly rather than
+falling out of a line changed here.
+
+**A gap this card did not create and did not close:** `socialu_conversation_list`'s preview and
+`socialu_message_notifications` each filter kinds of their own, so a voice message makes no Messages-list
+preview and raises no notification. Neither does a photo or an uploaded GIF — `chat-photo-bugs.test.ts`
+has documented that as a confirmed bug since #1409. Fixing it for voice alone would leave the others
+broken and hide the real defect, so it stays one problem, reported once.
+
 ### SRS-215.12, LP — Describe a voice message without revealing it
 > The system shall describe a voice message in the Messages list and in notifications without revealing its
 > contents.
