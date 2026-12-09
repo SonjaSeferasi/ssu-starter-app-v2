@@ -202,9 +202,26 @@ describe('the composer, as written', () => {
 });
 
 describe('the migration, as written', () => {
-  it('adds voice to both constraints that mention the kind', () => {
-    expect(migration).toContain("kind IN ('text','emoji','photo','gif_upload','gif_library','voice','request')");
-    expect(migration).toContain("kind IN ('photo','gif_upload','voice') AND asset_id IS NOT NULL AND text_content IS NULL");
+  it('widens the constraints by adding to them, never by rewriting them', () => {
+    // The first version wrote both rules out in full and refused unless what it found matched. Applied to
+    // the real project it refused, rolled back, and left the feature unusable. Whatever the rules say now
+    // must survive, so the migration must not contain a kind list of its own to put in their place.
+    // The executable part only: the header comment quotes the constraint as it stands today, which is the
+    // thing being widened and is worth reading. What must not exist is a kind list the migration WRITES.
+    const statements = migration.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n');
+    expect(statements, 'a hardcoded kind list would discard whatever is actually there')
+      .not.toMatch(/CHECK \(kind IN \(/);
+    expect(migration).toContain('CHECK ((%s) OR %s)');
+    expect(migration).toContain("kind = ''voice'' AND asset_id IS NOT NULL AND text_content IS NULL");
+  });
+
+  it('stops rather than reporting success when it widened nothing', () => {
+    // Silently widening nothing is the one outcome worse than failing: the migration would report success
+    // and every send would then fail against a constraint that still refuses voice.
+    // "already" is what keeps a re-run safe: widening nothing because it is all done is success, widening
+    // nothing because there was nothing to widen is not, and the two look identical without it.
+    expect(migration).toContain('IF widened = 0 AND already = 0 THEN');
+    expect(migration).toMatch(/RAISE EXCEPTION 'SRS-215\.10: found no messages constraint to widen/);
   });
 
   it('requires the asset to be the sender own chat_voice upload', () => {

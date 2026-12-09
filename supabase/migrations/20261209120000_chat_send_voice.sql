@@ -49,8 +49,26 @@
 BEGIN;
 
 -- 1. The two constraints that decide whether a voice message may exist at all.
+-- ADDITIVE, and deliberately ignorant of what the rules currently say.
+--
+-- The first version of this migration replaced both constraints with definitions written out in full
+-- here, and refused to proceed unless what it found matched supabase/schema.sql word for word. That is
+-- safe but useless: applied to the real project it found a rule it did not recognise, refused, and rolled
+-- the whole transaction back -- so nothing landed and the feature could not be used at all.
+--
+-- This version never writes a rule of its own. It takes whatever definition is there, wraps it, and ORs in
+-- the one case voice needs. Whatever else the constraint says -- a kind added since, an arm somebody
+-- tightened -- is carried through untouched, because it is still the same text. Two properties follow, and
+-- the PGlite test asserts both against a deliberately drifted constraint:
+--
+--   a row that was legal before is still legal, since the original expression is still there unchanged;
+--   a voice row is legal, since the new arm admits it.
+--
+-- pg_get_constraintdef returns 'CHECK (<expr>)', so <expr> is everything from character 8 to the last
+-- character but one. Rebuilding as 'CHECK ((<expr>) OR <voice>)' keeps the original parenthesised and
+-- intact rather than reformatted.
 DO $widen$
-DECLARE c RECORD; widened INTEGER := 0;
+DECLARE c RECORD; expr TEXT; addition TEXT; widened INTEGER := 0; already INTEGER := 0;
 BEGIN
   FOR c IN
     SELECT con.conname, pg_catalog.pg_get_constraintdef(con.oid) AS def
@@ -59,39 +77,33 @@ BEGIN
       JOIN pg_catalog.pg_namespace ns ON ns.oid = rel.relnamespace
      WHERE ns.nspname = 'socialu' AND rel.relname = 'messages' AND con.contype = 'c'
   LOOP
-    CONTINUE WHEN c.def NOT LIKE '%gif_library%' OR c.def LIKE '%voice%';
+    -- Only the rules that decide on the kind.
+    CONTINUE WHEN c.def NOT LIKE '%kind%';
+    -- Already done on an earlier run. Counted rather than ignored, so a re-run can tell the difference
+    -- between "this is already widened" and "there was nothing here to widen", which is the check below.
+    IF c.def LIKE '%voice%' THEN already := already + 1; CONTINUE; END IF;
+    CONTINUE WHEN c.def NOT LIKE 'CHECK (%)';
 
-    -- The content rule is the one that also names the content columns; the kind list never mentions them.
+    -- The content rule is the one that also names the content columns; a kind list never mentions them.
+    -- A voice message carries an asset and nothing else, so a recording and a caption are two messages,
+    -- exactly as a photo and a caption are. The composer honours that by leaving what was typed in the box.
     IF c.def LIKE '%asset_id%' THEN
-      IF NOT (c.def LIKE '%text_content%' AND c.def LIKE '%gif_reference%'
-              AND c.def LIKE '%accepted_request_id%' AND c.def LIKE '%gif_upload%') THEN
-        RAISE EXCEPTION 'SRS-215.10: messages content check is not the expected one, refusing to replace it: %', c.def;
-      END IF;
-      EXECUTE pg_catalog.format('ALTER TABLE socialu.messages DROP CONSTRAINT %I', c.conname);
-      -- 'voice' joins the arm that already describes a message carrying an asset and nothing else. A voice
-      -- message therefore cannot carry text: a recording and a caption are two messages, exactly as a photo
-      -- and a caption are. That is the schema's rule, not this migration's, and the composer honours it by
-      -- leaving anything typed in the box.
-      EXECUTE pg_catalog.format($add$ALTER TABLE socialu.messages ADD CONSTRAINT %I
-        CHECK ((kind IN ('text','emoji') AND text_content IS NOT NULL AND btrim(text_content) <> '' AND asset_id IS NULL AND gif_reference IS NULL AND accepted_request_id IS NULL)
-            OR (kind IN ('photo','gif_upload','voice') AND asset_id IS NOT NULL AND text_content IS NULL AND gif_reference IS NULL AND accepted_request_id IS NULL)
-            OR (kind = 'gif_library' AND gif_reference IS NOT NULL AND btrim(gif_reference) <> '' AND asset_id IS NULL AND text_content IS NULL AND accepted_request_id IS NULL)
-            OR (kind = 'request' AND accepted_request_id IS NOT NULL AND text_content IS NULL AND asset_id IS NULL AND gif_reference IS NULL))$add$, c.conname);
-      widened := widened + 1;
-
-    -- The kind list itself.
+      addition := '(kind = ''voice'' AND asset_id IS NOT NULL AND text_content IS NULL'
+               || ' AND gif_reference IS NULL AND accepted_request_id IS NULL)';
     ELSE
-      IF NOT (c.def LIKE '%text%' AND c.def LIKE '%emoji%' AND c.def LIKE '%photo%'
-              AND c.def LIKE '%gif_upload%' AND c.def LIKE '%request%') THEN
-        RAISE EXCEPTION 'SRS-215.10: messages kind check is not the expected one, refusing to replace it: %', c.def;
-      END IF;
-      EXECUTE pg_catalog.format('ALTER TABLE socialu.messages DROP CONSTRAINT %I', c.conname);
-      EXECUTE pg_catalog.format($add$ALTER TABLE socialu.messages ADD CONSTRAINT %I
-        CHECK (kind IN ('text','emoji','photo','gif_upload','gif_library','voice','request'))$add$, c.conname);
-      widened := widened + 1;
+      addition := 'kind = ''voice''';
     END IF;
+
+    expr := substring(c.def from 8 for length(c.def) - 8);
+    EXECUTE pg_catalog.format('ALTER TABLE socialu.messages DROP CONSTRAINT %I', c.conname);
+    EXECUTE pg_catalog.format('ALTER TABLE socialu.messages ADD CONSTRAINT %I CHECK ((%s) OR %s)',
+      c.conname, expr, addition);
+    widened := widened + 1;
   END LOOP;
-  RAISE NOTICE 'SRS-215.10: widened % constraint(s) on socialu.messages', widened;
+  IF widened = 0 AND already = 0 THEN
+    RAISE EXCEPTION 'SRS-215.10: found no messages constraint to widen, so a voice message could not be written. Nothing has been changed.';
+  END IF;
+  RAISE NOTICE 'SRS-215.10: widened % constraint(s) on socialu.messages (% already had voice)', widened, already;
 END;
 $widen$;
 

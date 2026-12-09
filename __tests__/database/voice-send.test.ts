@@ -217,6 +217,43 @@ it('refuses a send that names no stored object', async () => {
   } finally { await db.close(); }
 }, 60000);
 
+it('keeps a constraint that has drifted from schema.sql, and still lets voice in', async () => {
+  // The reason this migration adds to the rules instead of rewriting them. On 2026-12-09 the first version
+  // was applied to the real project, found a `messages` rule it did not recognise, refused, and rolled the
+  // whole transaction back -- so socialu_send_voice was never created and every send answered 503.
+  //
+  // Here the drift is deliberate and specific: a rule nothing in this repository writes, forbidding a
+  // message from replying to itself across kinds. If the migration replaced the constraint with its own
+  // text, this rule would vanish silently, which is the failure worth preventing -- a dropped rule is
+  // invisible until something illegal gets written months later.
+  const {db,dm,studentId}=await freshDb({applyCard:false});
+  try {
+    const c=await dm(1,2);
+    const me=await studentId(1);
+    const content=(await db.query<any>("SELECT conname FROM pg_constraint WHERE conrelid='socialu.messages'::regclass AND contype='c' AND pg_get_constraintdef(oid) LIKE '%asset_id%' AND pg_get_constraintdef(oid) LIKE '%gif_library%'")).rows[0].conname;
+    await db.query(`ALTER TABLE socialu.messages DROP CONSTRAINT ${content}`);
+    await db.exec(`ALTER TABLE socialu.messages ADD CONSTRAINT ${content} CHECK (
+       ((kind IN ('text','emoji') AND text_content IS NOT NULL AND btrim(text_content) <> '' AND asset_id IS NULL AND gif_reference IS NULL AND accepted_request_id IS NULL)
+     OR (kind IN ('photo','gif_upload') AND asset_id IS NOT NULL AND text_content IS NULL AND gif_reference IS NULL AND accepted_request_id IS NULL)
+     OR (kind = 'gif_library' AND gif_reference IS NOT NULL AND btrim(gif_reference) <> '' AND asset_id IS NULL AND text_content IS NULL AND accepted_request_id IS NULL)
+     OR (kind = 'request' AND accepted_request_id IS NOT NULL AND text_content IS NULL AND asset_id IS NULL AND gif_reference IS NULL))
+     AND (kind <> 'emoji' OR reply_to_id IS NULL))`);
+
+    // The migration must apply against this, not refuse it.
+    await db.exec(readFileSync(root+'/supabase/migrations/'+THIS_CARD,'utf8'));
+
+    const asset=(await db.query<any>("INSERT INTO socialu.media_assets(owner_id,storage_key,upload_context,mime_type,byte_count) VALUES($1,'chat_voice/a/1/v.webm','chat_voice','audio/webm',73000) RETURNING asset_id",[me])).rows[0].asset_id;
+    const written=await db.query<any>("INSERT INTO socialu.messages(conversation_id,sender_id,kind,asset_id,status,sent_at) VALUES($1,$2,'voice',$3,'sent',now()) RETURNING kind",[c,me,asset]);
+    assert.equal(written.rows[0].kind,'voice','voice must be admitted through the drifted rule');
+
+    // And the drift is still enforced: this is the rule that would have disappeared.
+    const text=(await db.query<any>("INSERT INTO socialu.messages(conversation_id,sender_id,kind,text_content,status,sent_at) VALUES($1,$2,'text','hello','sent',now()) RETURNING message_id",[c,me])).rows[0].message_id;
+    await assert.rejects(
+      db.query("INSERT INTO socialu.messages(conversation_id,sender_id,kind,text_content,reply_to_id,status,sent_at) VALUES($1,$2,'emoji','🙂',$3,'sent',now())",[c,me,text]),
+      /violates check constraint/, 'the rule this repository never wrote must survive the widening');
+  } finally { await db.close(); }
+}, 60000);
+
 it('can be applied twice', async () => {
   const {db}=await freshDb();
   try {
