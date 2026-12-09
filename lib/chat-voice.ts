@@ -156,3 +156,22 @@ export function limitMessage(limit: VoiceLimit): string {
   }
   return `That recording is too large to send (${VOICE_MAX_MB} MB limit). Record a shorter one, or ${VOICE_FALLBACK}.`;
 }
+
+// SRS-215.7 (#1554): a recording that can only be sent is one nobody will start.
+//
+// Which controls the recorder offers is the whole of this clause, so it is a function rather than four
+// conditions spread through the JSX. Written this way the rule can be asserted across every state at
+// once -- there is a way to throw a recording away whenever there is a recording to throw away -- rather
+// than read off one state at a time and hoped about for the others.
+export type RecorderAction = 'stop' | 'keep' | 'discard' | 'close';
+
+export function recorderActions(
+  { recording, pending, failed }: { recording: boolean; pending: boolean; failed: boolean },
+): RecorderAction[] {
+  // Nothing was captured, so there is nothing to discard and nothing to keep. Offering Discard here
+  // would ask the student to throw away something that does not exist.
+  if (failed) return ['close'];
+  if (recording) return ['stop', 'discard'];
+  if (pending) return ['keep', 'discard'];
+  return ['close'];
+}

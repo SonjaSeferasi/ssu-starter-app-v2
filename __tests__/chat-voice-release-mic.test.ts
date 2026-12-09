@@ -154,9 +154,13 @@ describe('SRS-215.8 where the recorder releases from', () => {
 
   it('reaches the callbacks through a ref rather than through the props', () => {
     expect(source).toContain('const handlers = useRef({ onRecorded, onClose });');
-    expect(effect).toContain('handlers.current.onRecorded(');
-    const withoutRef = effect.split('handlers.current.onRecorded').join('');
+    expect(source).toContain('handlers.current.onRecorded(');
+    // SRS-215.7 moved the hand-back out of the effect and into keep(), so this asserts the thing that
+    // actually matters: nothing inside the microphone effect may close over either prop, because that
+    // is what used to drag them into its dependency list.
+    const withoutRef = effect.split('handlers.current').join('');
     expect(withoutRef, 'the effect must not close over the onRecorded prop').not.toContain('onRecorded');
+    expect(withoutRef, 'nor over onClose').not.toContain('onClose');
   });
 
   it('releases when the student leaves the conversation, handing nothing back', () => {
@@ -165,11 +169,12 @@ describe('SRS-215.8 where the recorder releases from', () => {
   });
 
   it('releases when the recording is discarded, rather than waiting for unmount', () => {
-    // Unmount happens to cover this today. It stops covering it the moment SRS-215.6's timer or
-    // SRS-215.7's discard keep this component mounted, so the Close button releases for itself.
+    // Unmount used to cover this. It stopped covering it when SRS-215.7 kept the panel mounted after
+    // a stop, which is exactly the case this was written in anticipation of.
     expect(discard).toContain('releaseMicrophone(recorder.current, stream.current);');
     expect(discard).toContain('handlers.current.onClose();');
-    expect(source).toContain('onClick={discard}>Close<');
+    // Both the Discard control and the Close control run it: they are the same act under two names.
+    expect(source).toMatch(/\{ stop, keep, discard, close: discard \}/);
   });
 
   it('hands back on exactly one path, the recording that ended', () => {
