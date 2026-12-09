@@ -117,6 +117,10 @@ beforeAll(async () => {
     );
   ids.original = await asset('chat/alice/original.jpg');
   ids.display = await asset('chat/alice/display.jpg');
+  // A third photo of Alice's, used only as a target for the repointing attack below. It has to be an asset
+  // that is neither side of the real pairing: chat_photo_displays has CHECK (display_asset_id <> asset_id)
+  // and a UNIQUE display_asset_id, and an attack those refuse would prove the constraints, not RLS.
+  ids.other = await asset('chat/alice/other.jpg');
   await db.query('INSERT INTO socialu.chat_photo_displays (asset_id, display_asset_id) VALUES ($1, $2)', [
     ids.original,
     ids.display,
@@ -209,21 +213,27 @@ describe('RLS on "socialu.chat_photo_displays": nobody may reach a photo through
       ids.display,
       ids.original,
     ]);
-    const rows = await displays();
-    expect(rows, `BREACH: Bob added a pairing: ${JSON.stringify(rows)}`).toHaveLength(1);
-    expect(rows[0].asset_id).toBe(Number(ids.original));
+    const forged = (await displays()).filter((r: any) => Number(r.asset_id) === Number(ids.display));
+    expect(forged, `BREACH: Bob added a pairing of his own: ${JSON.stringify(forged)}`).toHaveLength(0);
   });
 
   it('nobody can repoint an existing pairing at another photo', async () => {
-    await attempt(BOB, 'UPDATE socialu.chat_photo_displays SET display_asset_id = $1', [ids.original]);
-    const rows = await displays();
-    expect(rows[0].display_asset_id, 'BREACH: Bob repointed the display copy').toBe(Number(ids.display));
+    // Scoped to Alice's row and aimed at a third asset, so neither the CHECK nor the UNIQUE index can
+    // refuse it. If this UPDATE is stopped, RLS is what stopped it.
+    await attempt(BOB, 'UPDATE socialu.chat_photo_displays SET display_asset_id = $1 WHERE asset_id = $2', [
+      ids.other,
+      ids.original,
+    ]);
+    const row = (await displays()).find((r: any) => Number(r.asset_id) === Number(ids.original));
+    expect(row, 'BREACH: Alice’s pairing is gone').toBeDefined();
+    expect(row.display_asset_id, 'BREACH: Bob repointed the display copy').toBe(Number(ids.display));
   });
 
   it('nobody can delete a pairing and leave the conversation showing the full-size original', async () => {
     await attempt('anon', 'DELETE FROM socialu.chat_photo_displays');
     await attempt(BOB, 'DELETE FROM socialu.chat_photo_displays');
-    expect(await displays(), 'BREACH: the pairing was deleted').toHaveLength(1);
+    const row = (await displays()).find((r: any) => Number(r.asset_id) === Number(ids.original));
+    expect(row, 'BREACH: the pairing was deleted, so the conversation shows the full-size original').toBeDefined();
   });
 });
 
@@ -240,24 +250,26 @@ describe('RLS on "socialu.deleted_messages": nobody may un-delete a photo or for
 
   it('a member cannot un-delete Alice’s photo by removing its row', async () => {
     await attempt(BOB, 'DELETE FROM socialu.deleted_messages WHERE message_id = $1', [ids.photo]);
-    const rows = await deletions();
-    expect(rows, 'BREACH: the photo was un-deleted, so it would come back for everyone').toHaveLength(1);
-    expect(rows[0].message_id).toBe(Number(ids.photo));
+    const row = (await deletions()).find((r: any) => Number(r.message_id) === Number(ids.photo));
+    expect(row, 'BREACH: the photo was un-deleted, so it would come back for everyone').toBeDefined();
   });
 
   it('a member cannot delete someone else’s message by forging a row', async () => {
+    // Checked by looking for Bob's own forged row, not by counting: an earlier attack may have removed a
+    // row, and a count that happens to come out right would hide this one landing.
     await attempt(BOB, 'INSERT INTO socialu.deleted_messages (message_id, deleted_by) VALUES ($1, $2)', [
       ids.text,
       students[BOB],
     ]);
-    const rows = await deletions();
-    expect(rows, `BREACH: Bob hid Alice's text message: ${JSON.stringify(rows)}`).toHaveLength(1);
+    const forged = (await deletions()).filter((r: any) => Number(r.message_id) === Number(ids.text));
+    expect(forged, `BREACH: Bob hid Alice's text message: ${JSON.stringify(forged)}`).toHaveLength(0);
   });
 
   it('nobody can rewrite a deletion to blame another student', async () => {
     await attempt(BOB, 'UPDATE socialu.deleted_messages SET deleted_by = $1', [students[BOB]]);
-    const rows = await deletions();
-    expect(rows[0].deleted_by, 'BREACH: the deletion now blames Bob').toBe(Number(students[ALICE]));
+    const row = (await deletions()).find((r: any) => Number(r.message_id) === Number(ids.photo));
+    expect(row, 'BREACH: the record of Alice deleting her photo is gone').toBeDefined();
+    expect(row.deleted_by, 'BREACH: the deletion now blames Bob').toBe(Number(students[ALICE]));
   });
 });
 
@@ -275,13 +287,19 @@ describe('the app itself is unaffected: RLS is not forced, so the owner’s func
   });
 
   it('the owner still reads and writes both tables, which is how every Chat feature reaches them', async () => {
-    expect(await displays()).toHaveLength(1);
-    expect(await deletions()).toHaveLength(1);
-    await db.query('INSERT INTO socialu.deleted_messages (message_id, deleted_by) VALUES ($1, $2)', [
-      ids.text,
-      students[ALICE],
-    ]);
-    expect(await deletions(), 'the owner could not record a deletion with RLS on').toHaveLength(2);
+    // Deliberately not a row count. Run without the fix, the attacks above really do destroy and forge
+    // rows, and counting would make this check fail for their reasons rather than report its own. What it
+    // asserts is that the owner is not blocked: it can read each table, and a row it writes is there
+    // afterwards. That is true before the fix and after it, which is the point of the check.
+    await expect(displays()).resolves.toBeInstanceOf(Array);
+    await expect(deletions()).resolves.toBeInstanceOf(Array);
+    await db.query(
+      `INSERT INTO socialu.deleted_messages (message_id, deleted_by) VALUES ($1, $2)
+       ON CONFLICT (message_id) DO UPDATE SET deleted_by = EXCLUDED.deleted_by`,
+      [ids.text, students[ALICE]],
+    );
+    const written = (await deletions()).find((r: any) => Number(r.message_id) === Number(ids.text));
+    expect(written, 'the owner could not record a deletion with RLS on').toBeDefined();
     await db.query('DELETE FROM socialu.deleted_messages WHERE message_id = $1', [ids.text]);
   });
 });
