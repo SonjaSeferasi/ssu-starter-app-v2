@@ -74,6 +74,10 @@ export async function chatOperation(fn: string, args: Record<string, string>) {
     // SRS-201.11: a library GIF that the database does not recognise. The page can only offer what it
     // ships, so this means a stale tab or a request made by hand -- either way, choose again.
     if (error.code === 'SCF05') throw new AccountError('Choose a GIF from the library.', 400);
+    // SRS-215.10 (#1557): sending a recording. Its own codes for the same reason the GIF ones are not the
+    // photo ones -- a student who recorded something should never be told about a file they did not choose.
+    if (error.code === 'SCV01') throw new AccountError('That recording cannot be sent in a conversation.', 400);
+    if (error.code === 'SCV02') throw new AccountError('Your voice message could not be stored. Please try again.', 503);
     // #1106: deleting a photo you sent. SCD01 names the rule rather than hiding behind "not available",
     // because the student can see the message perfectly well -- it just is not theirs.
     if (error.code === 'SCD01') throw new AccountError('You can only delete photos you sent.', 403);

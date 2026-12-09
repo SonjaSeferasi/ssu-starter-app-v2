@@ -149,9 +149,29 @@ a ref and that effect depends on nothing.
 ### SRS-215.10, LP — Send a recorded voice message
 > The system shall send a recorded voice message to the conversation as a message of its own kind.
 
-`messages.kind` is a CHECK constraint re-created each time a kind is added; nine files branch on it. The
-closest precedent, `gif_library`, touched 8 files and about 410 lines across a send migration and a history
-migration. The server half of SRS-215.1 — judging the uploaded bytes against the policy — belongs here.
+**Built** — GitHub #1557, merged. `20261209120000_chat_send_voice.sql`, `app/api/conversations/[id]/voice/route.ts`, `lib/chat-voice.ts`, `app/messages/[conversationId]/page.tsx`.
+
+The first clause in UR-215 that changes the schema. Everything before it worked beside `messages`: #1548
+widened `upload_policies` so audio could be a media asset, and #1552, #1549, #1555 and #1554 built the
+recorder. None of them could write a message, because `voice` was not a kind `messages` accepted — so a
+recording reached the composer and stopped there, with Send disabled behind it.
+
+Both constraints that mention the kind were widened, and `voice` joined the arm that already described a
+message carrying an asset and nothing else. That is what makes a voice message textless: a recording and a
+caption are two messages, exactly as a photo and a caption are, and the composer honours it by leaving
+whatever was typed in the box to be sent next.
+
+The recording is judged three times, and each check exists because the one before it can be lied to: the
+recorder refuses what is too long or too large, the route applies those same rules to what actually arrived
+and reads the container header, and `socialu_send_voice` refuses a format or size the `chat_voice` policy
+does not hold as the row is written. That last one is the server half of SRS-215.1, and the only one that
+cannot be skipped by making the request by hand. Storage sits between the second and third, so an upload the
+database then refuses is removed rather than left in the bucket.
+
+**Still to build:** reading voice messages back. `socialu_conversation_messages` still selects
+`msg.kind IN ('text','emoji','photo')`, so a sent recording is written and broadcast and then absent on
+reload — SRS-215.11. That seam is the same one `gif_upload` went through between its send and history
+migrations, and it is why those are two clauses rather than one.
 
 ### SRS-215.11, LP — Return voice messages in the history
 > The system shall return voice messages in the conversation history, in the same order and under the same

@@ -175,3 +175,81 @@ export function recorderActions(
   if (pending) return ['keep', 'discard'];
   return ['close'];
 }
+
+// SRS-215.10 (#1557): sending the recording. Rules rather than work, so they live beside the ones the
+// recorder already uses and are covered by the same kind of test. lib/chat-gif.ts does this for GIFs.
+
+// What a stored type is saved as. The extension is cosmetic to the database -- media_assets stores the
+// MIME type, and that is what everything judges -- but an object named .webm is one a person can open when
+// they go looking in the bucket, and that is worth the four lines.
+const VOICE_EXTENSIONS: Record<string, string> = {
+  'audio/webm': 'webm',
+  'audio/mp4': 'm4a',
+  'audio/ogg': 'ogg',
+};
+
+export function voiceExtension(storedType: string): string {
+  return VOICE_EXTENSIONS[storedVoiceType(storedType)] ?? 'webm';
+}
+
+// Where a conversation recording is stored. The sender and the conversation are in the path so an object
+// can be traced back to the message that references it, and the random part makes one upload unable to
+// overwrite another -- media_assets.storage_key is UNIQUE, so a collision would refuse a legitimate send.
+// The context is the first segment, matching chat_gif/ and chat_photo/ before it.
+export function voiceStorageKey(
+  ownerId: string, conversationId: string, unique: string, storedType: string,
+): string {
+  return `chat_voice/${ownerId}/${conversationId}/${unique}.${voiceExtension(storedType)}`;
+}
+
+export const VOICE_FORMAT_REJECTED =
+  'That recording is in a format SocialU cannot send. Record it again, or type your message instead.';
+// media_assets has CHECK (byte_count > 0), so an empty file could never be stored. Saying so here is
+// kinder than letting the upload fail later with a database message.
+export const VOICE_EMPTY = 'That recording is empty. Record it again.';
+
+export function isStoredVoiceType(type: string | null | undefined): boolean {
+  return VOICE_STORED_TYPES.includes(storedVoiceType(type ?? '') as never);
+}
+
+// Why a recording cannot be sent, or null when it may be. Format before size, so a file failing both is
+// named by what it is rather than by how big it is -- the more useful thing to fix. The upload route
+// applies this same function to what actually arrived, so the page and the server cannot disagree.
+export function voiceError(voice: { type: string; size: number } | null | undefined): string | null {
+  if (!voice) return null;
+  if (!isStoredVoiceType(voice.type)) return VOICE_FORMAT_REJECTED;
+  if (!Number.isFinite(voice.size) || voice.size <= 0) return VOICE_EMPTY;
+  return oversized(voice.size) ? limitMessage('size') : null;
+}
+
+// The container the bytes actually are, or null. A file reported as audio/webm is a claim about a name as
+// much as about a file, so the route reads the first bytes -- the cheapest honest check, and one that
+// touches none of the audio.
+//
+//   WebM/Matroska  1A 45 DF A3   the EBML header
+//   Ogg            'OggS'
+//   MP4            'ftyp' at offset 4, after the 4-byte box length
+export function voiceBytesType(bytes: ArrayLike<number> | null | undefined): string | null {
+  if (!bytes || bytes.length < 8) return null;
+  const at = (i: number) => String.fromCharCode(bytes[i]);
+  if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return 'audio/webm';
+  if (at(0) + at(1) + at(2) + at(3) === 'OggS') return 'audio/ogg';
+  if (at(4) + at(5) + at(6) + at(7) === 'ftyp') return 'audio/mp4';
+  return null;
+}
+
+// The bytes must be a container we store, AND the one that was declared. Accepting a WebM that announced
+// itself as MP4 would store a row whose mime_type describes something the object is not, and the player
+// SRS-215.13 builds would be handed a file it cannot read.
+export function isVoiceBytes(
+  bytes: ArrayLike<number> | null | undefined, declaredType: string,
+): boolean {
+  const actual = voiceBytesType(bytes);
+  return actual !== null && actual === storedVoiceType(declaredType);
+}
+
+export const VOICE_BYTES_REJECTED = 'That recording could not be read. Record it again.';
+
+// What the student is told when the recording was fine but could not be sent. The format and size refusals
+// name what to fix; this one does not pretend to, because nothing about the recording is wrong.
+export const VOICE_SEND_FAILED = 'Your voice message could not be sent. Please try again.';
