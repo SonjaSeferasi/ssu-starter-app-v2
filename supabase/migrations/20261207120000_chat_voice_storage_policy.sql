@@ -64,7 +64,9 @@ BEGIN
 END;
 $widen$;
 
--- The formats MediaRecorder actually produces, and nothing else (SRS-215.3 judges the bytes).
+-- The formats MediaRecorder actually produces, and nothing else. Written when the formats were a clause
+-- of their own; that clause was the former SRS-215.3 and is now part of SRS-215.1. Judging the uploaded
+-- bytes against this list is server-side work and belongs with SRS-215.10's route.
 -- 10 MB bounds abuse rather than describing a voice note: a minute of Opus is well under a megabyte.
 -- SRS-215.2 limits the DURATION, which is the limit a student will actually meet.
 INSERT INTO socialu.upload_policies(upload_context, mime_type, max_bytes) VALUES

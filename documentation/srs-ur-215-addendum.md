@@ -110,8 +110,20 @@ stored is worse to use and worse for privacy.
 ### SRS-215.7, LP — Discard a recording without sending it
 > The system shall let a student discard a recording without sending it.
 
+**Built** — GitHub #1554, merged. `lib/chat-voice.ts`, `app/messages/message-recorder.tsx`.
+
 A recording that can only be sent is one nobody will start. Discarding must also release the microphone
 and leave nothing uploaded.
+
+Stopping used to hand the file straight to the composer, where **Remove** was the only way back — the
+recording was attached before the student had decided they wanted it. A voice note is not a photo you can
+check at a glance; you only learn what you said by hearing it, so the decision has to come after the
+recording ends and before anything reaches the message. Every finished recording now waits in the panel
+behind **Keep it** and **Discard**, and `recorderActions` decides which buttons a state offers, so the
+guarantee that no state hides Discard while a recording exists is asserted rather than assumed.
+
+This also absorbed the bespoke case SRS-215.2 had left behind: a recording cut off at the duration limit
+had its own Keep it button, and is now simply a pending recording carrying a note.
 
 ### SRS-215.8, LP — Release the microphone
 > The system shall release the microphone when a recording ends, is discarded, or the student leaves the
