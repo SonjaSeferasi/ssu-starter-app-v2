@@ -186,12 +186,18 @@ describe('SRS-201.14 the composer can actually send a chosen GIF', () => {
   // forbids it -- so with the button disabled there was no way to send one by hand at all.
   const page = readFileSync(process.cwd() + '/app/messages/[conversationId]/page.tsx', 'utf8');
 
+  // These name the guarantee rather than the line. The disabled rule gains an arm every time the composer
+  // learns to send something new -- SRS-215.10 added voice -- and an exact-text assertion would fail on a
+  // change that keeps GIFs working perfectly, while still passing if someone removed the gif arm and
+  // rewrote the line some other way. What must stay true is that a chosen GIF alone arms the button.
   it('enables Send when a GIF is chosen and nothing is typed', () => {
-    expect(page).toContain("disabled={sending || (!text.trim() && !photo && !gif)}");
+    const condition = page.slice(page.indexOf('disabled={sending || ('));
+    expect(condition.slice(0, condition.indexOf('}') + 1), 'a chosen GIF must arm Send on its own')
+      .toContain('!gif');
   });
 
   it('names the GIF on the button and in the placeholder', () => {
-    expect(page).toContain("gif ? 'Send GIF' : 'Send message'");
-    expect(page).toContain("gif ? 'GIF ready to send…' : 'Message…'");
+    expect(page).toContain("gif ? 'Send GIF'");
+    expect(page).toContain("gif ? 'GIF ready to send…'");
   });
 });
