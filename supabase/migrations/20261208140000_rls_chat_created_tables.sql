@@ -1,0 +1,36 @@
+-- RLS, LP: enable Row Level Security on the two tables Chat created.
+--
+--   socialu.chat_photo_displays  (20261103120000_chat_send_photo.sql, SRS-201.6)
+--   socialu.deleted_messages     (20261104120000_chat_delete_photo.sql, SRS-201.9)
+--
+-- These are the only two tables in my area that were created without RLS. The third,
+-- socialu.online_presence_sessions (20261203120000_online_presence.sql), enables it in the migration that
+-- creates it, and socialu.messages got RLS with policies in 20261119130000_messages_rls.sql (#1384).
+--
+-- Design: ENABLE ROW LEVEL SECURITY with ZERO policies on both tables. That is deliberate.
+--
+-- 1. Neither table is ever read or written from the browser. Both are reached only from
+--    SECURITY DEFINER functions owned by the schema owner -- socialu_send_photo and socialu_delete_photo
+--    write them, and the history, list and notification functions read them -- and a SECURITY DEFINER
+--    function runs as its owner, which RLS does not apply to. No FORCE ROW LEVEL SECURITY is set here, so
+--    the owner keeps that exemption and every existing Chat feature behaves exactly as before.
+-- 2. A policy permissive enough to be useful would leak. chat_photo_displays maps an original photo asset
+--    to its smaller display copy, and deleted_messages records who deleted which message. Deciding whether
+--    a caller may see one of those rows means knowing whether they could read the message the asset belongs
+--    to, which is socialu.can_read_message -- a function that selects FROM socialu.messages. A policy on
+--    these tables that called it would work, but it would duplicate the rule already enforced one level up,
+--    in the functions that are the only way in. Two copies of a visibility rule drift apart; one does not.
+-- 3. So this is defence in depth, not a fix for a hole that is open today. The socialu schema is not in the
+--    project's exposed-schemas list, the schema carries REVOKE ALL ... FROM PUBLIC from its first migration,
+--    and both of these tables carry their own REVOKE ALL ... FROM PUBLIC, anon, authenticated from the
+--    migration that created them. RLS is the second lock, the one that still holds if the schema is ever
+--    exposed or a grant is ever added by mistake. With no policy, the answer to anon and authenticated is
+--    nothing at all.
+--
+-- Additive and idempotent: ALTER TABLE ... ENABLE ROW LEVEL SECURITY is a no-op on a table that already has
+-- it, so this is safe to re-run and safe to apply after any later chat migration.
+--
+-- Verified by __tests__/security/chat-created-tables.rls.test.ts.
+
+ALTER TABLE socialu.chat_photo_displays ENABLE ROW LEVEL SECURITY;
+ALTER TABLE socialu.deleted_messages ENABLE ROW LEVEL SECURITY;
