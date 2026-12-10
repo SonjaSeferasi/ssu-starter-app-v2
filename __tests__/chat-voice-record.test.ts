@@ -136,9 +136,20 @@ describe('SRS-215.5 the composer', () => {
     expect(page).toContain('onClose={() => setRecorderOpen(false)}');
   });
 
-  it('keeps the recording rather than sending it, which is SRS-215.10', () => {
-    expect(page).toContain('setVoice(recorded)');
-    // No send path for voice yet: this card ends with the file in hand.
-    expect(page).not.toMatch(/voice.*\/api\/conversations/);
+  it('puts the recording in the composer rather than straight into the conversation', () => {
+    // SRS-215.5's guarantee, and still true: the recorder hands the file to the composer and stops.
+    // What it holds has grown -- SRS-215.13 added the duration beside the file -- so this names the
+    // hand-off rather than the shape of the state.
+    expect(page).toMatch(/onRecorded=\{\(recorded, durationMs\) => \{[^}]*setVoice\(/);
+    expect(page).toContain('setRecorderOpen(false)');
+  });
+
+  // The second half of this used to assert there was no send path at all: "this card ends with the file
+  // in hand". That stopped being true at SRS-215.10 (#1557) and the assertion kept passing only because
+  // its regex could not match across lines. Sending now exists and is tested in chat-voice-send; what
+  // belongs here is that the recorder is not the thing doing it.
+  it('leaves sending to the composer, not to the recorder', () => {
+    expect(recorder, 'the panel must not talk to the network')
+      .not.toContain('/api/conversations');
   });
 });

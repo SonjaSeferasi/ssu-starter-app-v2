@@ -7,8 +7,15 @@ import { PHOTO_LINK_TTL_MS, photoKeyToShow, photoLinksExpireAt } from './chat-ph
 
 const MEDIA_BUCKET = 'media';
 
-type HistoryPhoto = { storage_key: string; mime_type?: string; display_storage_key?: string | null };
-type HistoryMessage = { id: string; kind?: string; photo_url?: string | null; voice_url?: string | null };
+type HistoryPhoto = {
+  storage_key: string; mime_type?: string; display_storage_key?: string | null;
+  // SRS-215.13 (#1560): how long the recording runs, stored beside the object it describes.
+  duration_ms?: number | null;
+};
+type HistoryMessage = {
+  id: string; kind?: string; photo_url?: string | null; voice_url?: string | null;
+  duration_ms?: number | null;
+};
 type History = { messages?: HistoryMessage[]; photos?: Record<string, HistoryPhoto> };
 
 // Add a signed link to each photo message, and say when those links stop working.
@@ -53,8 +60,14 @@ export async function withPhotoUrls<T extends History>(history: T): Promise<T> {
     // that is the whole point of the clause, rather than a second way in -- but calling an audio link
     // photo_url would make every reader of the page check the kind to know what they had. The route that
     // returns a just-sent recording already calls it voice_url (#1557), so the history agrees with it.
-    if (message.kind === 'voice') message.voice_url = url;
-    else message.photo_url = url;
+    if (message.kind === 'voice') {
+      message.voice_url = url;
+      // SRS-215.13 (#1560): the duration is stored on the asset, so the history carries it in this map
+      // rather than on the message. It is put on the message here because that is what the page reads,
+      // and because socialu_send_voice already names it `duration_ms` on the message it broadcasts --
+      // a recording should not describe itself one way when it arrives and another on reload.
+      message.duration_ms = photos[message.id]?.duration_ms ?? null;
+    } else message.photo_url = url;
   }
   // The page refreshes shortly before this, so the links it is holding never expire while it is open.
   return { ...history, photo_links_expire_at: photoLinksExpireAt(Date.now()) };

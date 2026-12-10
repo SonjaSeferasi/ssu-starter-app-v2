@@ -169,7 +169,10 @@ describe('SRS-215.2 where the limits are enforced', () => {
     expect(onstop).toContain("setNote(limitMessage('duration'))");
     // The Keep it control is drawn by SRS-215.7's recorderActions from the pending recording, and
     // keep() is the only code in this component that hands a file to the composer.
-    expect(source).toMatch(/function keep\(\) \{\s*\n\s*if \(pending\) handlers\.current\.onRecorded\(pending\);/);
+    // The guarantee rather than the call's exact shape: keep() hands the pending recording back, and
+    // only when there is one. SRS-215.13 added the duration as a second argument, which changes the
+    // line without changing any of that.
+    expect(source).toMatch(/function keep\(\) \{\s*\n\s*if \(pending\) handlers\.current\.onRecorded\(pending\b/);
     expect(source).toContain("keep: 'Keep it'");
   });
 

@@ -33,7 +33,10 @@ const ACTION_LABELS: Record<RecorderAction, string> = {
 };
 
 export function MessageRecorder({ id, onRecorded, onClose }:
-  { id: string; onRecorded: (voice: File) => void; onClose: () => void }) {
+  // SRS-215.13 (#1560): the duration goes with the file. This panel is the only place that knows it --
+  // it timed the recording for SRS-215.2's clock -- and the encoder does not write it into the WebM, so
+  // if it is not handed over here it cannot be recovered without downloading the whole recording back.
+  { id: string; onRecorded: (voice: File, durationMs: number) => void; onClose: () => void }) {
   const stream = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -158,7 +161,7 @@ export function MessageRecorder({ id, onRecorded, onClose }:
   // SRS-215.7: the recording the student decided to keep, and the only path out of this panel that
   // carries a file with it.
   function keep() {
-    if (pending) handlers.current.onRecorded(pending);
+    if (pending) handlers.current.onRecorded(pending, recordedMs);
   }
 
   // SRS-215.7 and SRS-215.8: throw the recording away and give the microphone back. onRecorded is

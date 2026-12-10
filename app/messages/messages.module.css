@@ -465,3 +465,22 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 :global(html[data-appearance='dark']) :is(.unreadDot,.tabDot) { background:#9ee2bd; }
 :global(html[data-appearance='dark']) .page :is(button,a,input):focus-visible { outline:3px solid #9ee2bd; outline-offset:3px; }
 
+
+/* SRS-215.13 (#1560): the player on a voice message. A row rather than a block, because a recording is
+   a short thing and a conversation holds many of them -- a tall card per message would push the rest of
+   the conversation off the screen. */
+.voiceMessage { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+/* 36px, because this is a touch target as well as a button: below about 32 it becomes hard to hit on a
+   phone, and a recording is the kind of thing people play while walking. */
+.voicePlay {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+  border: 1px solid #2f6b4f; background: #ffffff; color: #2f6b4f;
+  font-size: 13px; line-height: 1; display: flex; align-items: center; justify-content: center;
+}
+.voicePlay:disabled { cursor: default; opacity: .55; }
+/* The sender's own bubble is dark green, so the control inverts rather than disappearing into it. */
+.bubbleOwn .voicePlay { border-color: #e9f2ec; background: transparent; color: #e9f2ec; }
+/* Tabular figures so the number does not jiggle as the seconds change, the same reason the recording
+   clock uses them. */
+.voiceDuration { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.bubbleOwn .voiceDuration { color: #e9f2ec; }

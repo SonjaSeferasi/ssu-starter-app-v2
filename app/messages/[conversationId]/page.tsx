@@ -24,7 +24,9 @@ import { PHOTO_ACCEPT, PHOTO_SEND_FAILED, choosePhoto, describeChosenPhoto, phot
 import { MessageCamera } from '../message-camera';
 import { MessageRecorder } from '../message-recorder';
 import { GIF_ACCEPT, GIF_SEND_FAILED, chooseGif, describeChosenGif, gifError } from '../../../lib/chat-gif';
-import { VOICE_SEND_FAILED } from '../../../lib/chat-voice';
+import {
+  VOICE_SEND_FAILED, togglePlaying, voiceDurationLabel, voicePlayLabel,
+} from '../../../lib/chat-voice';
 import { PHOTO_DELETED, PHOTO_DELETE_CONFIRM, PHOTO_UNAVAILABLE, canDeletePhoto, markPhotoDeleted, photoLinkRefreshDelay, photoLinksExpired } from '../../../lib/chat-photo-links';
 import { DELETE_CONVERSATION_CONFIRM, DELETE_CONVERSATION_FAILED, DELETE_CONVERSATION_LABEL, FORMER_MEMBER_NOTICE, canDeleteConversation, isReadOnly } from '../../../lib/chat-former-member';
 import { messageDateTimeAttribute, messageTime, messageTimeFull } from '../../../lib/chat-time';
@@ -574,7 +576,31 @@ function Conversation() {
   // SRS-215.5 (#1552): the recorder, and the recording it produces. Sending it is SRS-215.10; this card
   // ends with the file in hand, which is why it is only described below rather than attached.
   const [recorderOpen, setRecorderOpen] = useState(false);
-  const [voice, setVoice] = useState<File | null>(null);
+  // SRS-215.13 (#1560): the duration travels with the file rather than beside it. Two pieces of state
+  // that must agree is two pieces of state that can disagree, and the recorder is the only thing that
+  // ever knows how long a recording ran.
+  const [voice, setVoice] = useState<{ file: File; durationMs: number } | null>(null);
+
+  // SRS-215.13 (#1560): which recording is playing, and the elements to say it to. One piece of state
+  // for the whole conversation rather than one per message, because "no more than one at a time" is a
+  // fact about the conversation -- held per message, two of them could both believe they were playing.
+  const [playingVoice, setPlayingVoice] = useState<string | null>(null);
+  const voiceAudio = useRef<Record<string, HTMLAudioElement | null>>({});
+  useEffect(() => {
+    for (const [id, element] of Object.entries(voiceAudio.current)) {
+      if (!element) continue;
+      if (id === playingVoice) {
+        // Refused playback is not an error to report: the student pressed play, the browser declined
+        // (an expired link, a codec it will not take), and the control going back to ▶ says so.
+        void element.play().catch(() => setPlayingVoice((current) => (current === id ? null : current)));
+      } else if (!element.paused) {
+        element.pause();
+        // Back to the start, so pressing it again replays rather than resuming something abandoned
+        // half way through when another recording took over.
+        element.currentTime = 0;
+      }
+    }
+  }, [playingVoice]);
   function clearPhoto() {
     setPhoto(null);
     // Clearing the input's value matters: without it, choosing the same file again fires no change.
@@ -753,14 +779,17 @@ function Conversation() {
   //
   // The recording is cleared only after the server has taken it. A failed send leaves it in the composer:
   // it cannot be recorded again, so throwing it away on an error would lose the thing the student made.
-  async function sendVoice(file: File) {
+  async function sendVoice(recorded: { file: File; durationMs: number }) {
     if (sendingRef.current) return;
     sendingRef.current = true;
     setSending(true);
     setError('');
     try {
       const form = new FormData();
-      form.append('voice', file);
+      form.append('voice', recorded.file);
+      // SRS-215.13 (#1560): the recorder's own clock. The encoder leaves no duration in the WebM, so
+      // this is the only chance to record one without downloading the whole file back to measure it.
+      form.append('duration', String(recorded.durationMs));
       const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/voice`, {
         method: 'POST', headers: { Authorization: `Bearer ${storedAccessToken() ?? ''}` }, body: form,
       });
@@ -1015,13 +1044,33 @@ function Conversation() {
                           /* The same waiting state a photo uses: the history has not given this student a
                              link yet, or the one it gave has stopped working. */
                           : <span className={styles.photoPending}>{brokenPhotos[message.id] ? PHOTO_UNAVAILABLE : 'GIF'}</span>
-                        /* SRS-215.10 (#1557): the sender sees the message they just sent. Without this
-                           branch a voice message falls through to the text below and draws an empty
-                           bubble, because the schema gives it no text. This is deliberately only a label:
-                           returning voice messages to everyone else is SRS-215.11, the duration beside it
-                           is SRS-215.13, and the player and waveform are SRS-215.13 and SRS-215.15. */
+                        /* SRS-215.13 (#1560): play it, pause it, and say how long it runs before anyone
+                           presses anything. The waveform and seeking are SRS-215.15.
+                           A recording with no link is still shown rather than hidden -- knowing a voice
+                           message is there, and who sent it, is worth more than an empty gap, which is
+                           the same choice the photo path makes. */
                         : message.kind === 'voice'
-                        ? <span className={styles.photoPending}>Voice message</span>
+                        ? <span className={styles.voiceMessage}>
+                            <button type="button" className={styles.voicePlay} disabled={!message.voice_url}
+                              aria-label={voicePlayLabel(playingVoice === message.id, voiceDurationLabel(message.duration_ms))}
+                              onClick={() => setPlayingVoice((current) => togglePlaying(current, message.id))}>
+                              <span aria-hidden="true">{playingVoice === message.id ? '❚❚' : '▶'}</span>
+                            </button>
+                            {/* The duration, or the words when there is none. Every recording sent before
+                                this card has no stored duration, and inventing 0:00 for them would be a
+                                lie about a message somebody can hear. */}
+                            <span className={styles.voiceDuration}>
+                              {voiceDurationLabel(message.duration_ms) || 'Voice message'}
+                            </span>
+                            {message.voice_url && (
+                              /* preload="none": a conversation can hold many recordings and none of them
+                                 should be fetched until someone asks. The signed link (SRS-215.4) is what
+                                 makes this element able to fetch at all. */
+                              <audio preload="none" src={message.voice_url}
+                                ref={(element) => { voiceAudio.current[message.id] = element; }}
+                                onEnded={() => setPlayingVoice((current) => (current === message.id ? null : current))} />
+                            )}
+                          </span>
                         : message.kind === 'photo'
                         ? message.deleted
                           /* #1106: the message keeps its place so the conversation still reads in order and a
@@ -1240,11 +1289,14 @@ function Conversation() {
               things to learn for one idea. */}
           {recorderOpen && (
             <MessageRecorder id="message-voice-recorder" onClose={() => setRecorderOpen(false)}
-              onRecorded={(recorded) => { setRecorderOpen(false); setVoice(recorded); }} />
+              onRecorded={(recorded, durationMs) => { setRecorderOpen(false); setVoice({ file: recorded, durationMs }); }} />
           )}
           {voice && !recorderOpen && (
             <p className={styles.voiceReady}>
-              Voice message recorded ({Math.max(1, Math.round(voice.size / 1024))} KB)
+              {/* SRS-215.13 (#1560): the length, not just the weight. A student judges a recording by
+                  how long it is; kilobytes were all the composer could say before the duration was
+                  carried, and they are still worth saying because the size limit is in megabytes. */}
+              Voice message recorded ({voiceDurationLabel(voice.durationMs) || `${Math.max(1, Math.round(voice.file.size / 1024))} KB`})
               <button type="button" className={styles.cameraButton} onClick={() => setVoice(null)}>Remove</button>
             </p>
           )}
