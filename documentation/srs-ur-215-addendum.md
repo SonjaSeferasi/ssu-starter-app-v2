@@ -236,9 +236,32 @@ transcript, which would put the contents somewhere the recipient never chose to 
 > The system shall let a student play a voice message they may read and pause it, shall show its duration
 > before it is played, and shall play no more than one at a time.
 
+**Built** — GitHub #1560, merged. `20261210120000_chat_voice_duration.sql`, `app/messages/[conversationId]/page.tsx`, `lib/chat-voice.ts`.
+
 Absorbs the former SRS-215.14 and SRS-215.17. The duration has to travel with the message: reading it from
 the file would mean downloading the whole recording first, which defeats the point of showing it. Two
 recordings talking over each other is not a preference but unusable, so starting one stops the other.
+
+Playing and pausing needed no schema. The duration did, and the reason is worth recording: MediaRecorder
+writes WebM with no duration in its header — the encoder does not know the length until it stops and never
+goes back to fill it in — so a browser handed that file reports `Infinity` until the whole recording has
+been downloaded and scanned. "Show the duration before it is played" and "read it from the file" are
+therefore opposites. The sender already knows the number, because SRS-215.2 timed the recording to draw
+the clock, so it travels with the message and is stored on `media_assets` beside `byte_count`.
+
+Nullable on purpose. Every recording sent before this card has none, and that is a fact about them rather
+than an error: the player says "Voice message" instead of inventing `0:00` for a message somebody can
+hear. The column is a **label, not a limit** — it comes from the sender's own clock and a handwritten
+request could lie about it. Nothing is decided by it; the byte ceiling (SRS-215.1) and the recorder
+stopping itself (SRS-215.2) are what actually bound a recording, which is why it is allowed to be a claim.
+
+One recording at a time falls out of holding a single answer to *which* is playing, for the whole
+conversation, rather than a flag on each message. Starting the second is the same act as stopping the
+first, so there is no state in which two are sounding. Pressing the one that is playing pauses it; a
+recording that is interrupted returns to its start rather than resuming somewhere nobody chose.
+
+Audio is fetched with `preload="none"`: a conversation can hold many recordings, and none should be
+downloaded until somebody asks for one.
 
 ### SRS-215.15, LP — Show the shape of the recording, and move along it
 > The system shall show the shape of the recording and the position reached during playback, and shall let

@@ -192,7 +192,11 @@ describe('the composer, as written', () => {
     // rendering and draws nothing at all -- in the sender's own conversation, immediately after sending.
     const branch = composer.indexOf("message.kind === 'voice'");
     expect(branch, 'the message list must know the kind this card creates').toBeGreaterThan(-1);
-    expect(composer.slice(branch, branch + 200)).toContain('Voice message');
+    // Bounded by the next kind rather than by a character count: SRS-215.13 grew this branch into a
+    // player, and a fixed-length slice measures how much has been written since, not what it says.
+    const voiceBranch = composer.slice(branch, composer.indexOf("message.kind === 'photo'", branch));
+    expect(voiceBranch, 'the words a reader sees when the recording has no length to show')
+      .toContain('Voice message');
   });
 
   it('guards against a double press with the same ref every other send uses', () => {

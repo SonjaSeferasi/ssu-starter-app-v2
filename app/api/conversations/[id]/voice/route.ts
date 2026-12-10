@@ -1,7 +1,8 @@
 import { AccountError, accountClient, accountResponse, verifiedUser } from '../../../../../lib/socialu-account';
 import { chatOperation, conversationIdParam } from '../../../../../lib/chat-access';
 import {
-  VOICE_BYTES_REJECTED, isVoiceBytes, storedVoiceType, voiceError, voiceStorageKey,
+  VOICE_BYTES_REJECTED, isVoiceBytes, storedVoiceType, voiceDurationFromForm, voiceError,
+  voiceStorageKey,
 } from '../../../../../lib/chat-voice';
 import { resolveMediaUrl } from '../../../../../lib/media';
 export const dynamic = 'force-dynamic';
@@ -70,6 +71,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       message = await chatOperation('socialu_send_voice', {
         p_auth_id: user.id, p_conversation_id: conversationId,
         p_storage_key: storageKey, p_mime_type: mimeType, p_byte_count: String(bytes.byteLength),
+        // SRS-215.13 (#1560): how long the recorder said it ran, so the message can be labelled before
+        // anyone downloads it. A label rather than a limit -- dropped if absent or nonsense, never a
+        // reason to refuse a recording that is otherwise fine.
+        p_duration_ms: voiceDurationFromForm(form.get('duration')),
       });
     } catch (error) {
       // Nothing references this object: the message and the asset row are written in one transaction, so

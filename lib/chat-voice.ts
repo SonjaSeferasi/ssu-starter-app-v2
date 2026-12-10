@@ -253,3 +253,41 @@ export const VOICE_BYTES_REJECTED = 'That recording could not be read. Record it
 // What the student is told when the recording was fine but could not be sent. The format and size refusals
 // name what to fix; this one does not pretend to, because nothing about the recording is wrong.
 export const VOICE_SEND_FAILED = 'Your voice message could not be sent. Please try again.';
+
+// SRS-215.13 (#1560): playing a recording. Three clauses in one card -- play and pause, show the
+// duration before it is played (the former SRS-215.14), and play no more than one at a time (the former
+// SRS-215.17) -- and the last two are rules rather than work, so they live here where a test can reach
+// them. The <audio> element itself does not exist under vitest's node environment.
+
+// Which recording is playing after a press. Both absorbed clauses fall out of this one line: pressing
+// the one that is playing pauses it, and pressing any other starts that one, which by construction stops
+// whatever was playing. Two recordings talking over each other is not a preference, it is unusable.
+export function togglePlaying(current: string | null, pressed: string): string | null {
+  return current === pressed ? null : pressed;
+}
+
+// What the message says before anyone presses anything. Empty when the duration is unknown -- every
+// recording sent before #1560 has none, and a player that invented "0:00" for them would be lying about
+// a message somebody can hear. formatElapsed is SRS-215.2's clock, reused so a recording reads the same
+// length while it is being made and afterwards.
+export function voiceDurationLabel(durationMs: number | null | undefined): string {
+  if (typeof durationMs !== 'number' || !Number.isFinite(durationMs) || durationMs <= 0) return '';
+  return formatElapsed(durationMs);
+}
+
+// What the sender's clock claims, as the route reads it off a form. A duration is a label: it grants no
+// access and bounds nothing -- the byte ceiling (#1548) and the recorder stopping itself (#1549) are
+// what actually limit a recording -- so a missing or nonsense value is dropped rather than refused. The
+// recording is the message; its label is not worth losing it over.
+export function voiceDurationFromForm(value: unknown): number | null {
+  const ms = typeof value === 'string' || typeof value === 'number' ? Number(value) : Number.NaN;
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+  return Math.round(ms);
+}
+
+// What a screen reader is told, and what the button means at this moment. A play control that only says
+// "play" when it is about to pause is the commonest thing to get wrong here.
+export function voicePlayLabel(playing: boolean, duration: string): string {
+  const what = playing ? 'Pause voice message' : 'Play voice message';
+  return duration ? `${what}, ${duration}` : what;
+}

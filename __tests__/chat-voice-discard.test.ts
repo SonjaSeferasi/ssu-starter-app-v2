@@ -112,7 +112,9 @@ describe('SRS-215.7 discarding reaches the composer with nothing', () => {
   });
 
   it('hands a file back from exactly one place, and only when one is waiting', () => {
-    expect(keep).toContain('if (pending) handlers.current.onRecorded(pending);');
+    // Guarded on `pending`, so nothing is handed back when nothing is waiting. The arguments after it
+    // are not this card's business -- SRS-215.13 added the duration -- so they are left unnamed here.
+    expect(keep).toMatch(/if \(pending\) handlers\.current\.onRecorded\(pending\b/);
     const handBacks = [...source.matchAll(/handlers\.current\.onRecorded\(/g)];
     expect(handBacks, 'one hand-back, in keep()').toHaveLength(1);
   });
