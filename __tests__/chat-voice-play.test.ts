@@ -118,9 +118,16 @@ describe('the page, as written', () => {
   });
 
   it('draws a recording that has no link, rather than hiding it', () => {
-    const branch = page.slice(page.indexOf("message.kind === 'voice'"));
-    expect(branch.slice(0, 1400)).toContain('disabled={!message.voice_url}');
-    expect(branch.slice(0, 1400)).toContain("|| 'Voice message'");
+    // SRS-215.18 (#1565) put the deleted tombstone at the top of this branch, which pushed the player past
+    // the fixed 1400-character window this used to read. Slice the branch by its real boundary instead --
+    // a magic length silently stops testing the thing it names as soon as the branch grows.
+    const start = page.indexOf("message.kind === 'voice'");
+    const end = page.indexOf(": message.kind === 'photo'", start);
+    expect(start, 'the voice branch must exist').toBeGreaterThan(-1);
+    expect(end, 'the voice branch must end at the photo branch').toBeGreaterThan(start);
+    const branch = page.slice(start, end);
+    expect(branch).toContain('disabled={!message.voice_url}');
+    expect(branch).toContain("|| 'Voice message'");
   });
 
   it('sends the duration with the recording', () => {

@@ -80,8 +80,12 @@ describe('SRS-201.15 the conversation shows the GIF', () => {
     // the LAST one, which is the render branch. It used to anchor on `{message.kind === 'gif_upload'`
     // with its opening brace; SRS-201.11 put the library branch in front of it, so the brace now belongs
     // to that one and the upload branch reads `: message.kind === 'gif_upload'`.
+    // SRS-215.18 (#1565): this ended at the photo branch, but the voice branch sits between the two -- so
+    // the slice was never just the GIF branch, and passed only because voice had no delete control to
+    // find. It now does, on its own recordings. Ending at the voice branch is the honest boundary; the
+    // guarantee this test names is unchanged, and voice-delete.test.ts covers the voice control itself.
     const start = page.lastIndexOf("message.kind === 'gif_upload'");
-    const end = page.indexOf(": message.kind === 'photo'", start);
+    const end = page.indexOf(": message.kind === 'voice'", start);
     const gifBranch = start >= 0 && end > start ? page.slice(start, end) : '';
     expect(gifBranch, 'the gif branch was not found in the page').not.toBe('');
     expect(gifBranch).not.toContain('canDeletePhoto');
