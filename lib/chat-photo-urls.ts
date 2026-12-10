@@ -8,7 +8,8 @@ import { PHOTO_LINK_TTL_MS, photoKeyToShow, photoLinksExpireAt } from './chat-ph
 const MEDIA_BUCKET = 'media';
 
 type HistoryPhoto = { storage_key: string; mime_type?: string; display_storage_key?: string | null };
-type History = { messages?: { id: string; photo_url?: string | null }[]; photos?: Record<string, HistoryPhoto> };
+type HistoryMessage = { id: string; kind?: string; photo_url?: string | null; voice_url?: string | null };
+type History = { messages?: HistoryMessage[]; photos?: Record<string, HistoryPhoto> };
 
 // Add a signed link to each photo message, and say when those links stop working.
 //
@@ -46,7 +47,14 @@ export async function withPhotoUrls<T extends History>(history: T): Promise<T> {
 
   for (const message of history.messages) {
     const key = wanted.get(message.id);
-    if (key) message.photo_url = signed.get(key) ?? null;
+    if (!key) continue;
+    const url = signed.get(key) ?? null;
+    // SRS-215.4 (#1551): one signer, two names. A recording travels the same governed path as a photo --
+    // that is the whole point of the clause, rather than a second way in -- but calling an audio link
+    // photo_url would make every reader of the page check the kind to know what they had. The route that
+    // returns a just-sent recording already calls it voice_url (#1557), so the history agrees with it.
+    if (message.kind === 'voice') message.voice_url = url;
+    else message.photo_url = url;
   }
   // The page refreshes shortly before this, so the links it is holding never expire while it is open.
   return { ...history, photo_links_expire_at: photoLinksExpireAt(Date.now()) };

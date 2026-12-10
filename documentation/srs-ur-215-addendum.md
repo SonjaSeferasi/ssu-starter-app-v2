@@ -85,9 +85,28 @@ twice, so the recorder cannot drift into refusing what the database would accept
 ### SRS-215.4, LP — Withhold a recording from anyone who may not read it
 > The system shall withhold a voice recording from any student who may not read the message carrying it.
 
+**Built** — GitHub #1551, merged. `20261209160000_chat_voice_access.sql`, `lib/chat-photo-urls.ts`.
+
 The same rule a conversation photo already follows, through the same `can_read_message` check and signed
 links. A former group member keeps what they could already hear and gains nothing recorded after they left
 (SRS-213.6).
+
+Building it showed the clause is about which path the audio travels, not about adding a refusal. The
+refusal already existed and was never voice's: `socialu_conversation_messages` returns only messages this
+student may read, so anything absent from that answer is already withheld. What was missing was the other
+half — a voice message came back with its asset id and nothing a browser could fetch, because the storage
+key never left the database.
+
+So the work was to deliver it down the one path that is already governed. That function builds a `photos`
+map from messages it has decided the student may read; `lib/chat-photo-urls.ts` signs those keys with the
+service credentials and returns links that expire. A key not in the map is never signed, and a message not
+returned has no entry — the access rule and the delivery are the same mechanism. Adding `voice` to the map
+gives a recording a signed link under exactly a photograph's rule, rather than opening a second way in
+that would have to be kept in step. #1409 made that choice for GIFs for the same reason.
+
+One honest wrinkle: the signer now sets `voice_url` rather than `photo_url` for a recording. One signer,
+two names — calling an audio link `photo_url` would make every reader of the page check the kind to know
+what it had, and the route that returns a just-sent recording (#1557) already calls it `voice_url`.
 
 ---
 
