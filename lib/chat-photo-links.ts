@@ -98,9 +98,15 @@ export const PHOTO_DELETE_CONFIRM = 'Delete this photo for everyone? This cannot
 
 // Drop a photo's link the moment it is deleted, so it leaves the screen rather than lingering on a signed URL
 // that keeps working for up to an hour.
-export function markPhotoDeleted<T extends { id: string; deleted?: boolean; photo_url?: string | null }>(
+// SRS-215.18 (#1565): renamed from markPhotoDeleted and widened to drop a voice link too. The live
+// 'message_deleted' broadcast carries an id and a conversation, not a kind, so the handler that receives it
+// cannot know which sort of link to drop -- it has to drop whichever one the message is holding. Behaviour
+// for photos is unchanged.
+export function markMediaDeleted<
+  T extends { id: string; deleted?: boolean; photo_url?: string | null; voice_url?: string | null },
+>(
   messages: readonly T[],
   messageId: string,
 ): T[] {
-  return messages.map((m) => (m.id === messageId ? { ...m, deleted: true, photo_url: null } : m));
+  return messages.map((m) => (m.id === messageId ? { ...m, deleted: true, photo_url: null, voice_url: null } : m));
 }
