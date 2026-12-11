@@ -1,5 +1,6 @@
 import { accountClient, accountResponse, verifiedUser } from '../../../lib/socialu-account';
 import { chatOperation } from '../../../lib/chat-access';
+import type { PreviewKind } from '../../../lib/chat-preview';
 import { resolveMediaUrl } from '../../../lib/media';
 export const dynamic = 'force-dynamic';
 
@@ -9,8 +10,10 @@ type RawMessageNotification = {
   name: string | null;
   sender: { username: string; name: string; photo_key: string | null };
   // #1217 (SRS-212.9): a photo message has no text_content; message_kind tells the page what to show.
+  // SRS-215.12 (#1559): a voice message has none either, and is named rather than quoted. PreviewKind is
+  // shared with the component that does the naming so the two cannot drift apart.
   text: string | null;
-  message_kind: 'text' | 'emoji' | 'photo';
+  message_kind: PreviewKind;
   unread_count: number;
   sent_at: string;
 };
