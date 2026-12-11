@@ -14,7 +14,7 @@
    treatment. Padding moves inside so the header can run edge to edge under the rounded corners. */
 .listPanel { padding: 0; overflow: hidden; border-radius: 28px; background: #ffffff; }
 .panelHeader { padding: 18px 18px 16px; background: #0f4b31; color: #ffffff; }
-.panelBody { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 10px 10px 14px; }
+.panelBody { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 10px 10px 14px; overflow-x: hidden; }
 /* The Messages list stays pinned beside the conversation and scrolls on its own: the heading, tabs and New group
    button stay put while only the conversations scroll, separately from the chat history (wide screens). */
 .listPanel { position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 360px; }
@@ -34,7 +34,10 @@
 .conversationItem:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
 .itemAvatar { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; background: #c0ddcb; color: #28634e; font-size: 19px; font-weight: 700; }
 .conversationItem[aria-current='page'] .itemAvatar { background: #f8fbf8; }
-.itemText { display: grid; gap: 3px; flex: 1; min-width: 0; }
+/* SRS-216.1 (#1655): a grid item's min-width is auto, so without minmax(0, 1fr) the preview sets the row's
+   width from its own text and the whole list scrolls sideways. Invisible at 300px; at the 240px the panel
+   takes between 768 and 1080 it put a scrollbar under the rows and cut the timestamp off. */
+.itemText { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; flex: 1; min-width: 0; }
 .itemName { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 16px; font-weight: 700; }
 /* The name truncates; the "Past group" mark beside it never does, so it cannot be half-read. */
 .itemNameText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -43,7 +46,7 @@
    background, 6.3:1 -- above the 4.5:1 this size of text needs. */
 .formerBadge { flex-shrink: 0; padding: 2px 9px; border-radius: 999px; background: #dfe7e3; color: #40564f; font-size: 11px; font-weight: 700; letter-spacing: .02em; }
 .itemLine { display: flex; align-items: baseline; gap: 8px; color: #536963; font-size: 14px; }
-.itemPreview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.itemPreview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .itemTime { flex-shrink: 0; margin-left: auto; font-size: 12px; }
 /* SRS-212.4 (#329): unread conversations show a dot and a bold name and preview; tabs show a dot too. */
 .unreadDot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: #39775e; }
