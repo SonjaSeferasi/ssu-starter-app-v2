@@ -266,7 +266,7 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    never even asks, which is indistinguishable from being broken. This cannot be suppressed, and it
    is visible proof the click landed. line-height is restored because .photoBubble sets it to 0. */
 .photoConfirm { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: rgba(16, 44, 48, .82); line-height: 1.45; }
-.photoConfirmText { margin: 0; color: #ffffff; font-size: .9rem; font-weight: 600; text-align: center; text-wrap: balance; }
+.photoConfirmText { display: block; margin: 0; color: #ffffff; font-size: .9rem; font-weight: 600; text-align: center; text-wrap: balance; }
 .photoConfirmActions { display: flex; gap: 10px; }
 .photoConfirmCancel, .photoConfirmDelete, .voiceConfirmCancel, .voiceConfirmDelete { min-height: 36px; padding: 8px 16px; border: 0; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .photoConfirmCancel, .voiceConfirmCancel { background: #e6efe9; color: #102c30; }

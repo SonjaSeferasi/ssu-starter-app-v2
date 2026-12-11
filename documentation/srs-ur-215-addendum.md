@@ -217,16 +217,37 @@ falling out of a line changed here.
 
 **A gap this card did not create and did not close:** `socialu_conversation_list`'s preview and
 `socialu_message_notifications` each filter kinds of their own, so a voice message makes no Messages-list
-preview and raises no notification. Neither does a photo or an uploaded GIF — `chat-photo-bugs.test.ts`
-has documented that as a confirmed bug since #1409. Fixing it for voice alone would leave the others
-broken and hide the real defect, so it stays one problem, reported once.
+preview and raises no notification. SRS-215.12 closes that.
+
+*(Corrected after the fact: this paragraph first claimed photos were missing from those lists too. They
+are not — `20261112120000_chat_photo_in_list_and_notifications` added them. Uploaded and library GIFs
+are the ones still absent, and that belongs to UR-201 rather than here.)*
 
 ### SRS-215.12, LP — Describe a voice message without revealing it
 > The system shall describe a voice message in the Messages list and in notifications without revealing its
 > contents.
 
+**Built** — GitHub #1559, merged. `20261210140000_chat_voice_in_previews.sql`, `lib/chat-preview.ts`.
+
 A voice message has no text to show, so it needs a description — and that description must not be a
 transcript, which would put the contents somewhere the recipient never chose to play them.
+
+Two surfaces with the same omission: `socialu_conversation_list` picks the line for the Messages list and
+`socialu_message_notifications` picks the bell, and both chose the message with `kind IN ('text', 'emoji',
+'photo')`. A conversation whose latest message was a recording therefore read as though the last thing
+said was whatever came before it, and the bell stayed silent. The unread *count* never filtered kinds, so
+such a conversation could show an unread badge with no preview explaining it.
+
+The second half of the clause is the one that shaped the work. A recording is the only kind of message
+whose contents cannot be taken in by accident — you have to choose to play it — so a preview containing
+words would undo that for anyone glancing at the screen, and the bell appears on a lock screen. The
+database returns the kind and `lib/chat-preview.ts` says "Voice message". Nothing reads the audio, and
+nothing could: it is in private storage behind a signed link, and there is no transcription in this
+project at all.
+
+**Still missing, and not voice's to fix:** uploaded and library GIFs appear in neither list. They were
+never added when SRS-201.14 and SRS-201.11 landed. That belongs to UR-201, where someone can decide what
+a GIF preview should say; doing it quietly inside a voice card would hide a real gap.
 
 ---
 
