@@ -140,7 +140,9 @@ describe('SRS-215.5 the composer', () => {
     // SRS-215.5's guarantee, and still true: the recorder hands the file to the composer and stops.
     // What it holds has grown -- SRS-215.13 added the duration beside the file -- so this names the
     // hand-off rather than the shape of the state.
-    expect(page).toMatch(/onRecorded=\{\(recorded, durationMs\) => \{[^}]*setVoice\(/);
+    // ...and SRS-215.15 added the waveform after it, so this tolerates further arguments rather than
+    // breaking every time the hand-off carries one more thing.
+    expect(page).toMatch(/onRecorded=\{\(recorded, durationMs[^)]*\) => \{[^}]*setVoice\(/);
     expect(page).toContain('setRecorderOpen(false)');
   });
 

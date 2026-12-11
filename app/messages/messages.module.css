@@ -484,3 +484,21 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    clock uses them. */
 .voiceDuration { font-size: .9rem; font-variant-numeric: tabular-nums; }
 .bubbleOwn .voiceDuration { color: #e9f2ec; }
+
+/* SRS-215.15 (#1562): the shape of the recording, which is also the way to move along it.
+   flex: 1 so the waveform takes the room left between the play button and the duration -- a fixed width
+   would leave a short message with a stretched picture and a long one with a cramped stripe. */
+.voiceShape { flex: 1; display: flex; align-items: center; gap: 2px; min-width: 70px; height: 28px; cursor: pointer; touch-action: none; }
+.voiceShape:focus-visible { outline: 3px solid #28634e; outline-offset: 3px; border-radius: 4px; }
+.bubbleOwn .voiceShape:focus-visible { outline-color: #e9f2ec; }
+/* Each bar is one stored peak. min-height in the markup keeps a silent moment visible as a line rather
+   than a gap, so the waveform reads as a continuous recording. */
+.voiceBar { flex: 1; min-width: 2px; border-radius: 1px; background: #bcd6c6; transition: background .1s linear; }
+.voiceBarPlayed { background: #2f6b4f; }
+.bubbleOwn .voiceBar { background: #4f8f6d; }
+.bubbleOwn .voiceBarPlayed { background: #ffffff; }
+/* A recording from before this card has no stored shape. A plain bar, rather than a fake waveform. */
+.voicePlain { flex: 1; height: 4px; border-radius: 999px; background: #bcd6c6; overflow: hidden; }
+.voicePlainFill { display: block; height: 100%; background: #2f6b4f; }
+.bubbleOwn .voicePlain { background: #4f8f6d; }
+.bubbleOwn .voicePlainFill { background: #ffffff; }

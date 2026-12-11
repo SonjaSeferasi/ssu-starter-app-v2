@@ -25,7 +25,7 @@ import type { ChatReaction } from './chat-reactions';
 // id and no text; unlike it, nothing is broadcast that can be shown, because a recording needs a signed
 // link and a player. The sender's own page draws a label from this event; everyone else gets the message
 // when SRS-215.11 returns it in the history.
-export type ChatMessageEvent = { id: string; conversation_id: string; sender_id: string; text: string; sent_at: string; kind?: 'emoji' | 'photo' | 'gif_upload' | 'gif_library' | 'voice'; gif_reference?: string; reply_to_id?: string | null; asset_id?: string; photo_url?: string | null; voice_url?: string | null; duration_ms?: number | null; deleted?: boolean; read?: boolean | null };
+export type ChatMessageEvent = { id: string; conversation_id: string; sender_id: string; text: string; sent_at: string; kind?: 'emoji' | 'photo' | 'gif_upload' | 'gif_library' | 'voice'; gif_reference?: string; reply_to_id?: string | null; asset_id?: string; photo_url?: string | null; voice_url?: string | null; duration_ms?: number | null; peaks?: number[] | null; deleted?: boolean; read?: boolean | null };
 // SRS-202.6 (#844): sent to each current member when a group is named or renamed.
 // #1106: sent to each current participant when the sender deletes their photo, so it leaves their screen
 // instead of lingering on a signed link that keeps working for up to an hour.

@@ -269,11 +269,42 @@ downloaded until somebody asks for one.
 
 Absorbs the former SRS-215.16 — you seek along the waveform, so they are one control.
 
-**The expensive clause of UR-215, and the one to drop first if the sprint is tight.** Drawing a waveform
-needs peak amplitudes: computed once when the message is recorded and stored with it, or decoded by every
-recipient on playback. The first needs somewhere to keep them and gives both people the same picture; the
-second needs no schema change but makes every play download and decode the whole recording first. Without
-this clause the player falls back to a plain progress bar, which is smaller but not nothing.
+**Built** — GitHub #1562, merged. `20261211120000_chat_voice_waveform.sql`, `lib/chat-voice.ts`,
+`app/messages/message-recorder.tsx`.
+
+**The expensive clause of UR-215, and the one to drop first if the sprint is tight.** Built last, for that
+reason, once everything else worked.
+
+**The decision the card asked for: stored, not decoded.** Drawing a waveform needs peak amplitudes, and
+decoding them on playback would make every play download the whole recording before anything appears —
+which is exactly the fetch SRS-215.13's `preload="none"` exists to avoid, and it would happen on every
+recipient's device rather than once on the sender's. It would also let two browsers draw the same
+recording differently. So the sender computes them while the microphone is already open, and they travel
+with the message.
+
+An `AnalyserNode` listens alongside the encoder — connected to the analyser and nothing else, because
+wiring it to the destination would play the microphone back through the speakers while the student is
+talking into it. It is torn down on all four paths that release the microphone, for the same reason
+SRS-215.8 releases it there.
+
+What is stored is up to 64 numbers, 0–100, on `media_assets` beside `duration_ms`. Not the audio: you
+cannot reconstruct speech from 64 amplitude buckets any more than you can from the length. The peak of
+each slice, not the average — averaging flattens speech into a smudge — normalised so the loudest bar is
+full height, which is what makes a quietly recorded message legible.
+
+Like the duration, the numbers come from the sender's device and nothing verifies them. A shape that is
+missing, too long or out of range is dropped and the recording is still sent: a wrong picture is a far
+smaller harm than a lost message. Recordings from before this card have no shape and cannot be given one
+without the download this clause declined, so they draw a plain bar.
+
+**Absorbs the former SRS-215.16.** The waveform is the seek control: pointer to scrub, and `role="slider"`
+with arrow keys, Home and End, because a 14-pixel bar is not a reasonable thing to ask everyone to hit.
+
+**One real limit, worth knowing.** Seeking sets the drawn position immediately, but only moves the audio
+once the element knows its length. A WebM from `MediaRecorder` carries no duration in its header, so a
+browser reports `Infinity` until it holds the whole file — and the stored `duration_ms` cannot stand in,
+because it labels the message rather than telling the decoder where the bytes for that moment are. In
+practice the file arrives quickly and the limit passes; it is still a limit.
 
 ---
 

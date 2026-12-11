@@ -26,6 +26,7 @@ import { MessageRecorder } from '../message-recorder';
 import { GIF_ACCEPT, GIF_SEND_FAILED, chooseGif, describeChosenGif, gifError } from '../../../lib/chat-gif';
 import {
   VOICE_SEND_FAILED, togglePlaying, voiceDurationLabel, voicePlayLabel,
+  WAVEFORM_BARS, barPlayed, hasWaveform, peaksForSend, playedFraction, seekFraction, seekTime,
 } from '../../../lib/chat-voice';
 import { PHOTO_DELETED, PHOTO_DELETE_CONFIRM, PHOTO_UNAVAILABLE, canDeletePhoto, markPhotoDeleted, photoLinkRefreshDelay, photoLinksExpired } from '../../../lib/chat-photo-links';
 import { DELETE_CONVERSATION_CONFIRM, DELETE_CONVERSATION_FAILED, DELETE_CONVERSATION_LABEL, FORMER_MEMBER_NOTICE, canDeleteConversation, isReadOnly } from '../../../lib/chat-former-member';
@@ -579,12 +580,17 @@ function Conversation() {
   // SRS-215.13 (#1560): the duration travels with the file rather than beside it. Two pieces of state
   // that must agree is two pieces of state that can disagree, and the recorder is the only thing that
   // ever knows how long a recording ran.
-  const [voice, setVoice] = useState<{ file: File; durationMs: number } | null>(null);
+  const [voice, setVoice] = useState<{ file: File; durationMs: number; peaks: number[] } | null>(null);
 
   // SRS-215.13 (#1560): which recording is playing, and the elements to say it to. One piece of state
   // for the whole conversation rather than one per message, because "no more than one at a time" is a
   // fact about the conversation -- held per message, two of them could both believe they were playing.
   const [playingVoice, setPlayingVoice] = useState<string | null>(null);
+  // SRS-215.15: how far through each recording playback has reached, as a fraction. Kept per message
+  // rather than only for the one playing, so a recording that was seeked before being played draws its
+  // playhead where the student put it.
+  const [voiceAt, setVoiceAt] = useState<Record<string, number>>({});
+  const voiceShape = useRef<Record<string, HTMLSpanElement | null>>({});
   const voiceAudio = useRef<Record<string, HTMLAudioElement | null>>({});
   useEffect(() => {
     for (const [id, element] of Object.entries(voiceAudio.current)) {
@@ -598,9 +604,49 @@ function Conversation() {
         // Back to the start, so pressing it again replays rather than resuming something abandoned
         // half way through when another recording took over.
         element.currentTime = 0;
+        // SRS-215.15: and the drawn playhead goes back with it, or the waveform would keep claiming a
+        // position the audio no longer holds.
+        setVoiceAt((current) => (current[id] ? { ...current, [id]: 0 } : current));
       }
     }
   }, [playingVoice]);
+  // SRS-215.15: move to a point in the recording.
+  //
+  // The drawn position is set either way, because that is what the student just asked for and it must
+  // answer immediately. currentTime is only set when the element knows its length: a WebM recorded by
+  // MediaRecorder carries no duration in its header, so a browser reports Infinity until it has the
+  // whole file, and assigning currentTime against that throws. The stored duration_ms cannot stand in --
+  // it labels the message, it does not tell the decoder where the bytes for that moment are.
+  function moveVoiceTo(id: string, fraction: number) {
+    setVoiceAt((current) => ({ ...current, [id]: fraction }));
+    const audio = voiceAudio.current[id];
+    if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+    audio.currentTime = seekTime(fraction, audio.duration);
+  }
+
+  function seekVoice(id: string, event: { clientX: number }) {
+    const element = voiceShape.current[id];
+    if (!element) return;
+    const rect = element.getBoundingClientRect();
+    moveVoiceTo(id, seekFraction(event.clientX, rect.left, rect.width));
+  }
+
+  // Arrow keys, Home and End, because a 14-pixel bar is not a reasonable thing to ask everyone to hit
+  // and a slider that only answers a pointer is a slider only some people have.
+  function nudgeVoice(id: string, event: { key: string; preventDefault: () => void }) {
+    const at = voiceAt[id] ?? 0;
+    const step = 0.05;
+    const to =
+      event.key === 'ArrowRight' || event.key === 'ArrowUp' ? at + step
+      : event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? at - step
+      : event.key === 'Home' ? 0
+      : event.key === 'End' ? 1
+      : null;
+    if (to === null) return;
+    event.preventDefault();
+    moveVoiceTo(id, Math.min(1, Math.max(0, to)));
+  }
+
   function clearPhoto() {
     setPhoto(null);
     // Clearing the input's value matters: without it, choosing the same file again fires no change.
@@ -779,7 +825,7 @@ function Conversation() {
   //
   // The recording is cleared only after the server has taken it. A failed send leaves it in the composer:
   // it cannot be recorded again, so throwing it away on an error would lose the thing the student made.
-  async function sendVoice(recorded: { file: File; durationMs: number }) {
+  async function sendVoice(recorded: { file: File; durationMs: number; peaks: number[] }) {
     if (sendingRef.current) return;
     sendingRef.current = true;
     setSending(true);
@@ -790,6 +836,8 @@ function Conversation() {
       // SRS-215.13 (#1560): the recorder's own clock. The encoder leaves no duration in the WebM, so
       // this is the only chance to record one without downloading the whole file back to measure it.
       form.append('duration', String(recorded.durationMs));
+      // SRS-215.15: empty when the browser could not listen, which the server reads as no waveform.
+      form.append('peaks', peaksForSend(recorded.peaks));
       const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/voice`, {
         method: 'POST', headers: { Authorization: `Bearer ${storedAccessToken() ?? ''}` }, body: form,
       });
@@ -1056,6 +1104,41 @@ function Conversation() {
                               onClick={() => setPlayingVoice((current) => togglePlaying(current, message.id))}>
                               <span aria-hidden="true">{playingVoice === message.id ? '❚❚' : '▶'}</span>
                             </button>
+                            {/* SRS-215.15: the shape, and the way to move along it. A slider rather than
+                                decoration -- it carries the value, takes arrow keys, and is what a screen
+                                reader announces, so seeking does not depend on being able to aim at a
+                                14-pixel bar. The bars inside are aria-hidden: they are the picture, and
+                                reading out forty numbers would tell nobody anything. */}
+                            <span
+                              className={styles.voiceShape}
+                              role="slider"
+                              tabIndex={message.voice_url ? 0 : -1}
+                              aria-label="Position in this voice message"
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-valuenow={Math.round((voiceAt[message.id] ?? 0) * 100)}
+                              aria-valuetext={voiceDurationLabel(
+                                Math.round((voiceAt[message.id] ?? 0) * (message.duration_ms ?? 0)),
+                              ) || 'the start'}
+                              ref={(element) => { voiceShape.current[message.id] = element; }}
+                              onPointerDown={(event) => seekVoice(message.id, event)}
+                              onPointerMove={(event) => { if (event.buttons === 1) seekVoice(message.id, event); }}
+                              onKeyDown={(event) => nudgeVoice(message.id, event)}>
+                              {hasWaveform(message.peaks)
+                                ? (message.peaks ?? []).map((peak, index) => (
+                                    <span key={index} aria-hidden="true"
+                                      className={`${styles.voiceBar}${barPlayed(index, (message.peaks ?? []).length, voiceAt[message.id] ?? 0) ? ` ${styles.voiceBarPlayed}` : ''}`}
+                                      style={{ height: `${Math.max(8, peak)}%` }} />
+                                  ))
+                                /* A recording sent before this card has no stored shape, and the only way
+                                   to make one now would be to download and decode it -- the very fetch
+                                   SRS-215.13 declined. A plain bar says where you are without lying about
+                                   what the recording sounds like. */
+                                : <span aria-hidden="true" className={styles.voicePlain}>
+                                    <span className={styles.voicePlainFill}
+                                      style={{ width: `${(voiceAt[message.id] ?? 0) * 100}%` }} />
+                                  </span>}
+                            </span>
                             {/* The duration, or the words when there is none. Every recording sent before
                                 this card has no stored duration, and inventing 0:00 for them would be a
                                 lie about a message somebody can hear. */}
@@ -1068,7 +1151,14 @@ function Conversation() {
                                  makes this element able to fetch at all. */
                               <audio preload="none" src={message.voice_url}
                                 ref={(element) => { voiceAudio.current[message.id] = element; }}
-                                onEnded={() => setPlayingVoice((current) => (current === message.id ? null : current))} />
+                                onTimeUpdate={(event) => {
+                                  const el = event.currentTarget;
+                                  setVoiceAt((current) => ({ ...current, [message.id]: playedFraction(el.currentTime, el.duration) }));
+                                }}
+                                onEnded={() => {
+                                  setVoiceAt((current) => ({ ...current, [message.id]: 0 }));
+                                  setPlayingVoice((current) => (current === message.id ? null : current));
+                                }} />
                             )}
                           </span>
                         : message.kind === 'photo'
@@ -1289,7 +1379,7 @@ function Conversation() {
               things to learn for one idea. */}
           {recorderOpen && (
             <MessageRecorder id="message-voice-recorder" onClose={() => setRecorderOpen(false)}
-              onRecorded={(recorded, durationMs) => { setRecorderOpen(false); setVoice({ file: recorded, durationMs }); }} />
+              onRecorded={(recorded, durationMs, peaks) => { setRecorderOpen(false); setVoice({ file: recorded, durationMs, peaks }); }} />
           )}
           {voice && !recorderOpen && (
             <p className={styles.voiceReady}>

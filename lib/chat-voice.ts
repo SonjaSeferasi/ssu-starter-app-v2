@@ -291,3 +291,148 @@ export function voicePlayLabel(playing: boolean, duration: string): string {
   const what = playing ? 'Pause voice message' : 'Play voice message';
   return duration ? `${what}, ${duration}` : what;
 }
+
+// SRS-215.15 (#1562): the shape of the recording, and moving along it.
+//
+// How many bars a waveform has, whatever the recording's length. A fixed count is what makes a two-second
+// message and a two-minute one look like the same control rather than two different widgets, and it is
+// what keeps the stored array small: 40 numbers, not one per sample.
+export const WAVEFORM_BARS = 40;
+
+// Reduce the amplitudes collected while recording to the bars that are stored and drawn.
+//
+// Taking the PEAK of each slice rather than the average, because a waveform is meant to show where the
+// loud parts are; averaging flattens speech into a uniform smudge. Normalised so the loudest bar is 100,
+// which is what makes a quietly recorded message legible instead of a flat line -- the picture is about
+// the shape of this recording, not how it compares to anyone else's.
+export function samplesToPeaks(samples: readonly number[], bars = WAVEFORM_BARS): number[] {
+  const usable = samples.filter((s) => typeof s === 'number' && Number.isFinite(s) && s >= 0);
+  if (!usable.length || bars < 1) return [];
+
+  const slices: number[] = [];
+  for (let i = 0; i < bars; i += 1) {
+    const from = Math.floor((i * usable.length) / bars);
+    const to = Math.max(from + 1, Math.floor(((i + 1) * usable.length) / bars));
+    let peak = 0;
+    for (let j = from; j < to && j < usable.length; j += 1) peak = Math.max(peak, usable[j]);
+    slices.push(peak);
+  }
+
+  const loudest = Math.max(...slices);
+  // Silence stays silence. Normalising it would turn the noise floor into a full-height waveform and
+  // promise sound that is not there.
+  if (loudest <= 0) return slices.map(() => 0);
+  return slices.map((p) => Math.min(100, Math.max(0, Math.round((p / loudest) * 100))));
+}
+
+// The form carries the bars as text, like the duration. Anything that is not a short list of whole
+// numbers in 0-100 becomes nothing, and the message is still sent: the database makes the same bargain
+// for the same reason, and the player falls back to a plain bar.
+export function peaksFromForm(value: unknown): number[] | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const parts = value.split(',');
+  if (parts.length > 64) return null;
+  const peaks: number[] = [];
+  for (const part of parts) {
+    const n = Number(part);
+    if (!Number.isInteger(n) || n < 0 || n > 100) return null;
+    peaks.push(n);
+  }
+  return peaks.length ? peaks : null;
+}
+
+export function peaksForSend(peaks: readonly number[] | null | undefined): string {
+  return Array.isArray(peaks) && peaks.length ? peaks.join(',') : '';
+}
+
+// A recording sent before this card has no shape stored, and nothing can recover one without downloading
+// and decoding the audio -- which is the thing SRS-215.13 declined to do. Those get a plain bar.
+export function hasWaveform(peaks: readonly number[] | null | undefined): boolean {
+  return Array.isArray(peaks) && peaks.length > 0;
+}
+
+// Where along the recording a pointer landed, as a fraction of its length. Clamped, because a drag that
+// leaves the waveform must stop at its ends rather than seeking past them.
+export function seekFraction(clientX: number, left: number, width: number): number {
+  if (!Number.isFinite(clientX) || !Number.isFinite(left) || !Number.isFinite(width) || width <= 0) return 0;
+  return Math.min(1, Math.max(0, (clientX - left) / width));
+}
+
+// How far through the recording playback has reached, for drawing. Guards the state the <audio> element
+// actually reports: duration is NaN before metadata loads and Infinity for a WebM whose header carries no
+// length (SRS-215.13), and either would otherwise paint the whole waveform as played.
+export function playedFraction(currentTime: number, duration: number): number {
+  if (!Number.isFinite(currentTime) || !Number.isFinite(duration) || duration <= 0) return 0;
+  return Math.min(1, Math.max(0, currentTime / duration));
+}
+
+// Whether a bar sits behind the playhead. The bar a fraction falls inside counts as played, so the
+// leading edge moves with the sound rather than lagging a whole bar behind it.
+export function barPlayed(index: number, bars: number, fraction: number): boolean {
+  if (!Number.isFinite(index) || !Number.isFinite(bars) || bars < 1) return false;
+  return index < Math.ceil(Math.min(1, Math.max(0, fraction)) * bars);
+}
+
+// Where a seek lands, in seconds, given where the pointer was.
+export function seekTime(fraction: number, duration: number): number {
+  if (!Number.isFinite(duration) || duration <= 0) return 0;
+  return Math.min(duration, Math.max(0, fraction * duration));
+}
+
+// SRS-215.15: listening to the microphone alongside the encoder, to collect the amplitudes the waveform
+// is made of. Deliberately thin -- every decision worth testing lives in samplesToPeaks above, because
+// Web Audio cannot be exercised under vitest's 'node' environment and a rule hidden in here would be a
+// rule nobody checks.
+export type Listening = {
+  context: AudioContext;
+  source: MediaStreamAudioSourceNode;
+  analyser: AnalyserNode;
+  timer: number;
+};
+
+export function startListening(
+  stream: MediaStream,
+  onLevel: (level: number) => void,
+  everyMs = 100,
+): Listening | null {
+  const Ctor: typeof AudioContext | undefined =
+    typeof window === 'undefined'
+      ? undefined
+      : window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  // A browser that cannot do this still records: the message is the recording, and the picture is not
+  // worth refusing a send over.
+  if (!Ctor) return null;
+
+  const context = new Ctor();
+  const source = context.createMediaStreamSource(stream);
+  const analyser = context.createAnalyser();
+  analyser.fftSize = 2048;
+  // Connected to the analyser and NOTHING else. Wiring this to context.destination would play the
+  // microphone back through the speakers while the student is talking into it, which is both alarming
+  // and a feedback loop.
+  source.connect(analyser);
+
+  const buffer = new Uint8Array(analyser.fftSize);
+  const timer = window.setInterval(() => {
+    analyser.getByteTimeDomainData(buffer);
+    // Peak distance from the midpoint, 0-1. Time domain rather than frequency: the waveform is about how
+    // loud it was, not which pitches were in it.
+    let peak = 0;
+    for (let i = 0; i < buffer.length; i += 1) {
+      const level = Math.abs(buffer[i] - 128) / 128;
+      if (level > peak) peak = level;
+    }
+    onLevel(peak);
+  }, everyMs);
+
+  return { context, source, analyser, timer };
+}
+
+// Called on every path that releases the microphone, for the same reason SRS-215.8 releases it there: an
+// AudioContext left open holds the device awake and keeps a timer running against a stream that has gone.
+export function stopListening(listening: Listening | null | undefined): void {
+  if (!listening) return;
+  if (typeof window !== 'undefined') window.clearInterval(listening.timer);
+  try { listening.source.disconnect(); } catch { /* already torn down */ }
+  try { void listening.context.close(); } catch { /* already closed */ }
+}

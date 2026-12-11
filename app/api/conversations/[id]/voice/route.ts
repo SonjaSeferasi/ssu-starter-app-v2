@@ -1,7 +1,7 @@
 import { AccountError, accountClient, accountResponse, verifiedUser } from '../../../../../lib/socialu-account';
 import { chatOperation, conversationIdParam } from '../../../../../lib/chat-access';
 import {
-  VOICE_BYTES_REJECTED, isVoiceBytes, storedVoiceType, voiceDurationFromForm, voiceError,
+  VOICE_BYTES_REJECTED, isVoiceBytes, storedVoiceType, peaksFromForm, voiceDurationFromForm, voiceError,
   voiceStorageKey,
 } from '../../../../../lib/chat-voice';
 import { resolveMediaUrl } from '../../../../../lib/media';
@@ -75,6 +75,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         // anyone downloads it. A label rather than a limit -- dropped if absent or nonsense, never a
         // reason to refuse a recording that is otherwise fine.
         p_duration_ms: voiceDurationFromForm(form.get('duration')),
+        // SRS-215.15: the shape, made on the sender's device while the microphone was open. Rejected
+        // wholesale by peaksFromForm if it is not a short list of 0-100 whole numbers, and the database
+        // checks again -- a bad picture is dropped, the recording is still sent.
+        p_peaks: peaksFromForm(form.get('peaks')),
       });
     } catch (error) {
       // Nothing references this object: the message and the asset row are written in one transaction, so
