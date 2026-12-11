@@ -11,7 +11,9 @@ Written from the mockups of 11 December 2026, which are on the design canvas rat
 ## A note on the shape
 
 This started as eleven clauses under two user requirements, one for the surface and one for the wallpaper.
-LP's decision on 11 December 2026: **one requirement, five clauses.** A student does not experience the
+LP's decision on 11 December 2026: **one requirement, five clauses**, approved the same day with two
+numbers changed -- the movement in SRS-216.3 is 300 milliseconds rather than 400, and SRS-216.1's
+breakpoint is 768 pixels rather than the 900 the mockup was drawn at. A student does not experience the
 list, the status switch and the wallpaper as separate wants — they are what Chat looks and feels like — and
 eleven clauses would have meant eleven branches for one redesign.
 
@@ -36,10 +38,10 @@ Nothing was dropped; it moved one level down.
 
 ## SRS-216.1, LP — Show the list and the open conversation together
 
-> When a signed-in student is in Chat, the system shall show the conversation list in a single panel beside
-> the area that holds an opened conversation and shall keep that panel visible while a conversation is open;
-> and on a window too narrow to hold both, the system shall show one of them with a control that returns to
-> the list.
+> When a signed-in student is in Chat on a window at least 768 pixels wide, the system shall show the
+> conversation list in a single panel beside the area that holds an opened conversation and shall keep that
+> panel visible while a conversation is open; and on a narrower window, the system shall show one of them
+> with a control that returns to the list.
 
 Traces to: UR-216. The panel is drawn as a phone — a dark header carrying the student's own state, then the
 tabs, the search and the rows. That is a visual treatment of a requirement about **one list, always there**;
@@ -62,7 +64,7 @@ and a back button that students use, and neither may stop working because the pa
 ## SRS-216.3, LP — Carry the conversation's name and picture into the header
 
 > When a conversation opens, the system shall move the name and picture shown in its row into the heading of
-> the opened conversation rather than drawing them again, and shall complete that movement within 400
+> the opened conversation rather than drawing them again, and shall complete that movement within 300
 > milliseconds; and when the student's device asks for reduced motion, the system shall show the opened
 > conversation without movement.
 
