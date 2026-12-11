@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PHOTO_DELETE_CONFIRM, PHOTO_DELETED, canDeletePhoto, markPhotoDeleted } from '../lib/chat-photo-links';
+import { PHOTO_DELETE_CONFIRM, PHOTO_DELETED, canDeletePhoto, markMediaDeleted } from '../lib/chat-photo-links';
 import { readFileSync } from 'node:fs';
 
 type Candidate = { id?: string; kind?: string; sender_id?: string; deleted?: boolean };
@@ -44,13 +44,13 @@ describe('#1106 what happens on screen when a photo is deleted', () => {
   it('drops the link as well as marking it, so the photo leaves the screen at once', () => {
     // The signed link keeps working for up to an hour. Marking it deleted without dropping the link would
     // leave the photograph on display after it was deleted, which is the whole thing this prevents.
-    const after = markPhotoDeleted(messages, '1');
+    const after = markMediaDeleted(messages, '1');
     expect(after[0].deleted).toBe(true);
     expect(after[0].photo_url).toBe(null);
   });
 
   it('touches nothing else in the conversation', () => {
-    const after = markPhotoDeleted(messages, '1');
+    const after = markMediaDeleted(messages, '1');
     expect(after[1]).toEqual(messages[1]);
     expect(after[2]).toEqual(messages[2]);
     expect(after).toHaveLength(3);
@@ -58,18 +58,18 @@ describe('#1106 what happens on screen when a photo is deleted', () => {
 
   it('keeps the message in its place rather than removing it', () => {
     // A reply may point at it, and the conversation should still read in order.
-    const after = markPhotoDeleted(messages, '1');
+    const after = markMediaDeleted(messages, '1');
     expect(after.map((m) => m.id)).toEqual(['1', '2', '3']);
   });
 
   it('does nothing for a message this conversation does not have', () => {
-    expect(markPhotoDeleted(messages, '999')).toEqual(messages);
+    expect(markMediaDeleted(messages, '999')).toEqual(messages);
   });
 
   it('is safe to apply twice, as the send and the broadcast both will', () => {
     // The sender marks it from their own request, and the broadcast arrives as well.
-    const once = markPhotoDeleted(messages, '1');
-    expect(markPhotoDeleted(once, '1')).toEqual(once);
+    const once = markMediaDeleted(messages, '1');
+    expect(markMediaDeleted(once, '1')).toEqual(once);
   });
 });
 
