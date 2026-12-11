@@ -1094,15 +1094,20 @@ function Conversation() {
                                 )}
                                 {/* #1106: the warning, on the photo, before anything is removed. */}
                                 {confirmingDelete === message.id && (
-                                  <div className={styles.photoConfirm} role="alertdialog" aria-label="Confirm deleting this photo">
-                                    <p className={styles.photoConfirmText}>{PHOTO_DELETE_CONFIRM}</p>
-                                    <div className={styles.photoConfirmActions}>
+                                  /* #1630: spans, not a div holding a p and a div. The bubble this sits
+                                     inside is a <p>, which may contain neither, so the browser's parser
+                                     closed the paragraph early and reparented this dialog -- which is
+                                     positioned against the bubble it was supposed to be inside. The CSS
+                                     supplies the block and flex layout the elements were giving. */
+                                  <span className={styles.photoConfirm} role="alertdialog" aria-label="Confirm deleting this photo">
+                                    <span className={styles.photoConfirmText}>{PHOTO_DELETE_CONFIRM}</span>
+                                    <span className={styles.photoConfirmActions}>
                                       <button type="button" className={styles.photoConfirmCancel}
                                         onClick={() => setConfirmingDelete(null)}>Cancel</button>
                                       <button type="button" className={styles.photoConfirmDelete} autoFocus
                                         onClick={() => void deletePhoto(message.id)}>Delete</button>
-                                    </div>
-                                  </div>
+                                    </span>
+                                  </span>
                                 )}
                               </>
                             : <span className={styles.photoPending}>{message.photo_url ? PHOTO_UNAVAILABLE : 'Photo'}</span>
