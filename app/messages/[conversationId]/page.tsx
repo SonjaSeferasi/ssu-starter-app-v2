@@ -25,10 +25,11 @@ import { MessageCamera } from '../message-camera';
 import { MessageRecorder } from '../message-recorder';
 import { GIF_ACCEPT, GIF_SEND_FAILED, chooseGif, describeChosenGif, gifError } from '../../../lib/chat-gif';
 import {
-  VOICE_SEND_FAILED, togglePlaying, voiceDurationLabel, voicePlayLabel,
+  VOICE_DELETED, VOICE_DELETE_CONFIRM, VOICE_SEND_FAILED, canDeleteVoice, togglePlaying, voiceDurationLabel,
+  voicePlayLabel,
   WAVEFORM_BARS, barHeights, barPlayed, hasWaveform, peaksForSend, playedFraction, seekFraction, seekTime,
 } from '../../../lib/chat-voice';
-import { PHOTO_DELETED, PHOTO_DELETE_CONFIRM, PHOTO_UNAVAILABLE, canDeletePhoto, markPhotoDeleted, photoLinkRefreshDelay, photoLinksExpired } from '../../../lib/chat-photo-links';
+import { PHOTO_DELETED, PHOTO_DELETE_CONFIRM, PHOTO_UNAVAILABLE, canDeletePhoto, markMediaDeleted, photoLinkRefreshDelay, photoLinksExpired } from '../../../lib/chat-photo-links';
 import { DELETE_CONVERSATION_CONFIRM, DELETE_CONVERSATION_FAILED, DELETE_CONVERSATION_LABEL, FORMER_MEMBER_NOTICE, canDeleteConversation, isReadOnly } from '../../../lib/chat-former-member';
 import { messageDateTimeAttribute, messageTime, messageTimeFull } from '../../../lib/chat-time';
 import { latestOwnMessageId, messageStatus, type MessageStatusState } from '../../../lib/chat-message-status';
@@ -230,7 +231,10 @@ function Conversation() {
   // was deleted; dropping it here is what makes the deletion immediate.
   function photoDeleted(event: ChatDeletedEvent) {
     if (event.conversation_id !== conversationId) return;
-    setMessages((current) => markPhotoDeleted(current, event.id));
+    // SRS-215.18 (#1565): the event names an id, not a kind, so this covers a recording the sender deleted
+    // elsewhere. If that recording was playing here, it stops -- its player is about to leave the page.
+    setPlayingVoice((current) => (current === event.id ? null : current));
+    setMessages((current) => markMediaDeleted(current, event.id));
   }
 
   // #1106: delete a photo this student sent. The warning is shown on the photo itself, not with
@@ -285,6 +289,31 @@ function Conversation() {
     }
   }
 
+  // SRS-215.18 (#1565): delete a voice message this student sent. The same shape as deletePhoto below,
+  // including the single-flight guard, because the card asks for the same terms. The one addition is
+  // stopping playback: if the recording being deleted is the one currently playing, its audio element is
+  // about to leave the DOM, and leaving playingVoice pointing at a message that no longer has a player
+  // would make the next press of a DIFFERENT recording look like it did nothing.
+  async function deleteVoice(messageId: string) {
+    if (deletingRef.current) return;
+    setConfirmingDelete(null);
+    deletingRef.current = true;
+    setError('');
+    try {
+      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/voice/${encodeURIComponent(messageId)}`, {
+        method: 'DELETE', headers: { Authorization: `Bearer ${storedAccessToken() ?? ''}` },
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'That voice message could not be deleted. Please try again.');
+      setPlayingVoice((current) => (current === messageId ? null : current));
+      setMessages((current) => markMediaDeleted(current, messageId));
+    } catch (err) {
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : 'That voice message could not be deleted. Please try again.');
+    } finally {
+      deletingRef.current = false;
+    }
+  }
+
   const deletingRef = useRef(false);
   async function deletePhoto(messageId: string) {
     if (deletingRef.current) return;
@@ -297,7 +326,7 @@ function Conversation() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'That photo could not be deleted. Please try again.');
-      setMessages((current) => markPhotoDeleted(current, messageId));
+      setMessages((current) => markMediaDeleted(current, messageId));
     } catch (err) {
       setError(err instanceof Error && !(err instanceof TypeError) ? err.message : 'That photo could not be deleted. Please try again.');
     } finally {
@@ -1098,7 +1127,13 @@ function Conversation() {
                            message is there, and who sent it, is worth more than an empty gap, which is
                            the same choice the photo path makes. */
                         : message.kind === 'voice'
-                        ? <span className={styles.voiceMessage}>
+                        ? message.deleted
+                          /* SRS-215.18 (#1565): the message keeps its place so the conversation still reads
+                             in order and a reply that answered it still points somewhere, but the recording
+                             is gone -- and no player is left behind to fail when pressed. */
+                          ? <span className={`${styles.photoPending} ${styles.photoDeleted}`}>{VOICE_DELETED}</span>
+                          : <>
+                            <span className={styles.voiceMessage}>
                             <button type="button" className={styles.voicePlay} disabled={!message.voice_url}
                               aria-label={voicePlayLabel(playingVoice === message.id, voiceDurationLabel(message.duration_ms))}
                               onClick={() => setPlayingVoice((current) => togglePlaying(current, message.id))}>
@@ -1162,7 +1197,37 @@ function Conversation() {
                                   setPlayingVoice((current) => (current === message.id ? null : current));
                                 }} />
                             )}
-                          </span>
+                            {/* SRS-215.18 (#1565): always visible, like the photo's, and for the same
+                                reason -- deleting is not an action anyone goes hunting for behind a
+                                hover. It renders only on this student's own recordings, which the
+                                database enforces again. */}
+                            {!readOnly && canDeleteVoice(message, myStudentId) && (
+                              <button type="button" className={styles.voiceDelete} onClick={() => setConfirmingDelete(message.id)}
+                                aria-label="Delete your voice message" title="Delete voice message">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18" /><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
+                              </button>
+                            )}
+                            </span>
+                            {/* The warning, before anything is removed. Below the player rather than over
+                                it: a voice bubble is a small pill, and an overlay the size of the photo's
+                                would have nowhere to go. */}
+                            {confirmingDelete === message.id && (
+                              /* span, not div, and span rather than p for the text: the bubble this sits
+                                 inside is a <p>, which may contain neither. Nesting them is invalid HTML and
+                                 React reports it as a hydration error, because the browser silently
+                                 restructures the DOM to escape the paragraph. The CSS gives these spans the
+                                 block and flex layout the elements would have had. */
+                              <span className={styles.voiceConfirm} role="alertdialog" aria-label="Confirm deleting this voice message">
+                                <span className={styles.voiceConfirmText}>{VOICE_DELETE_CONFIRM}</span>
+                                <span className={styles.voiceConfirmActions}>
+                                  <button type="button" className={styles.voiceConfirmCancel}
+                                    onClick={() => setConfirmingDelete(null)}>Cancel</button>
+                                  <button type="button" className={styles.voiceConfirmDelete} autoFocus
+                                    onClick={() => void deleteVoice(message.id)}>Delete</button>
+                                </span>
+                              </span>
+                            )}
+                          </>
                         : message.kind === 'photo'
                         ? message.deleted
                           /* #1106: the message keeps its place so the conversation still reads in order and a
@@ -1186,15 +1251,20 @@ function Conversation() {
                                 )}
                                 {/* #1106: the warning, on the photo, before anything is removed. */}
                                 {confirmingDelete === message.id && (
-                                  <div className={styles.photoConfirm} role="alertdialog" aria-label="Confirm deleting this photo">
-                                    <p className={styles.photoConfirmText}>{PHOTO_DELETE_CONFIRM}</p>
-                                    <div className={styles.photoConfirmActions}>
+                                  /* #1630: spans, not a div holding a p and a div. The bubble this sits
+                                     inside is a <p>, which may contain neither, so the browser's parser
+                                     closed the paragraph early and reparented this dialog -- which is
+                                     positioned against the bubble it was supposed to be inside. The CSS
+                                     supplies the block and flex layout the elements were giving. */
+                                  <span className={styles.photoConfirm} role="alertdialog" aria-label="Confirm deleting this photo">
+                                    <span className={styles.photoConfirmText}>{PHOTO_DELETE_CONFIRM}</span>
+                                    <span className={styles.photoConfirmActions}>
                                       <button type="button" className={styles.photoConfirmCancel}
                                         onClick={() => setConfirmingDelete(null)}>Cancel</button>
                                       <button type="button" className={styles.photoConfirmDelete} autoFocus
                                         onClick={() => void deletePhoto(message.id)}>Delete</button>
-                                    </div>
-                                  </div>
+                                    </span>
+                                  </span>
                                 )}
                               </>
                             : <span className={styles.photoPending}>{message.photo_url ? PHOTO_UNAVAILABLE : 'Photo'}</span>

@@ -266,13 +266,13 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    never even asks, which is indistinguishable from being broken. This cannot be suppressed, and it
    is visible proof the click landed. line-height is restored because .photoBubble sets it to 0. */
 .photoConfirm { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: rgba(16, 44, 48, .82); line-height: 1.45; }
-.photoConfirmText { margin: 0; color: #ffffff; font-size: .9rem; font-weight: 600; text-align: center; text-wrap: balance; }
+.photoConfirmText { display: block; margin: 0; color: #ffffff; font-size: .9rem; font-weight: 600; text-align: center; text-wrap: balance; }
 .photoConfirmActions { display: flex; gap: 10px; }
-.photoConfirmCancel, .photoConfirmDelete { min-height: 36px; padding: 8px 16px; border: 0; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.photoConfirmCancel { background: #e6efe9; color: #102c30; }
-.photoConfirmCancel:hover { background: #d7e6dd; }
-.photoConfirmDelete { background: #a33a3a; color: #ffffff; }
-.photoConfirmDelete:hover { background: #8d3030; }
+.photoConfirmCancel, .photoConfirmDelete, .voiceConfirmCancel, .voiceConfirmDelete { min-height: 36px; padding: 8px 16px; border: 0; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.photoConfirmCancel, .voiceConfirmCancel { background: #e6efe9; color: #102c30; }
+.photoConfirmCancel:hover, .voiceConfirmCancel:hover { background: #d7e6dd; }
+.photoConfirmDelete, .voiceConfirmDelete { background: #a33a3a; color: #ffffff; }
+.photoConfirmDelete:hover, .voiceConfirmDelete:hover { background: #8d3030; }
 .photoConfirmCancel:focus-visible, .photoConfirmDelete:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
 
 /* SRS-209.2 (#988): the bar above the message box naming the message the reply answers. */
@@ -484,6 +484,22 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    clock uses them. */
 .voiceDuration { font-size: .9rem; font-variant-numeric: tabular-nums; }
 .bubbleOwn .voiceDuration { color: #e9f2ec; }
+/* SRS-215.18 (#1565): deleting a voice message you sent.
+   The control sits in the pill beside the duration and is always visible, for the same reason the photo's
+   is -- a destructive action hidden behind hover reads as 'not working'. It is smaller than the photo's
+   because it sits in a row rather than floating over an image. */
+.voiceDelete { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #536963; line-height: 0; cursor: pointer; }
+.voiceDelete:hover { background: #f0dede; color: #a33a3a; }
+.voiceDelete:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
+/* On the sender's own dark bubble the control inverts, as the play button does. */
+.bubbleOwn .voiceDelete { color: #cfe3d7; }
+.bubbleOwn .voiceDelete:hover { background: #ffffff26; color: #ffffff; }
+/* The warning sits under the player rather than over it: a voice bubble is a small pill and the photo's
+   full-bleed overlay would have nowhere to go. The buttons themselves are shared with the photo confirm. */
+.voiceConfirm { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 12px; }
+.voiceConfirmText { display: block; margin: 0; font-size: .85rem; font-weight: 600; text-wrap: balance; }
+.bubbleOwn .voiceConfirmText { color: #e9f2ec; }
+.voiceConfirmActions { display: flex; gap: 10px; }
 
 /* SRS-215.15 (#1562): the shape of the recording, which is also the way to move along it.
    flex: 1 so the waveform takes the room left between the play button and the duration -- a fixed width

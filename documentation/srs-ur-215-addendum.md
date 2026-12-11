@@ -217,16 +217,37 @@ falling out of a line changed here.
 
 **A gap this card did not create and did not close:** `socialu_conversation_list`'s preview and
 `socialu_message_notifications` each filter kinds of their own, so a voice message makes no Messages-list
-preview and raises no notification. Neither does a photo or an uploaded GIF — `chat-photo-bugs.test.ts`
-has documented that as a confirmed bug since #1409. Fixing it for voice alone would leave the others
-broken and hide the real defect, so it stays one problem, reported once.
+preview and raises no notification. SRS-215.12 closes that.
+
+*(Corrected after the fact: this paragraph first claimed photos were missing from those lists too. They
+are not — `20261112120000_chat_photo_in_list_and_notifications` added them. Uploaded and library GIFs
+are the ones still absent, and that belongs to UR-201 rather than here.)*
 
 ### SRS-215.12, LP — Describe a voice message without revealing it
 > The system shall describe a voice message in the Messages list and in notifications without revealing its
 > contents.
 
+**Built** — GitHub #1559, merged. `20261210140000_chat_voice_in_previews.sql`, `lib/chat-preview.ts`.
+
 A voice message has no text to show, so it needs a description — and that description must not be a
 transcript, which would put the contents somewhere the recipient never chose to play them.
+
+Two surfaces with the same omission: `socialu_conversation_list` picks the line for the Messages list and
+`socialu_message_notifications` picks the bell, and both chose the message with `kind IN ('text', 'emoji',
+'photo')`. A conversation whose latest message was a recording therefore read as though the last thing
+said was whatever came before it, and the bell stayed silent. The unread *count* never filtered kinds, so
+such a conversation could show an unread badge with no preview explaining it.
+
+The second half of the clause is the one that shaped the work. A recording is the only kind of message
+whose contents cannot be taken in by accident — you have to choose to play it — so a preview containing
+words would undo that for anyone glancing at the screen, and the bell appears on a lock screen. The
+database returns the kind and `lib/chat-preview.ts` says "Voice message". Nothing reads the audio, and
+nothing could: it is in private storage behind a signed link, and there is no transcription in this
+project at all.
+
+**Still missing, and not voice's to fix:** uploaded and library GIFs appear in neither list. They were
+never added when SRS-201.14 and SRS-201.11 landed. That belongs to UR-201, where someone can decide what
+a GIF preview should say; doing it quietly inside a voice card would hide a real gap.
 
 ---
 
@@ -322,8 +343,43 @@ practice the file arrives quickly and the limit passes; it is still a limit.
 ### SRS-215.18, LP — Delete a voice message you sent
 > The system shall let a sender delete a voice message they sent, on the same terms as a photo.
 
+**Built** — GitHub #1565, merged. `20261210160000_chat_delete_voice.sql`, `socialu_delete_voice`,
+`app/api/conversations/[id]/voice/[messageId]/route.ts`, `lib/chat-voice.ts`.
+
 SRS-201.8 already deletes a photo and leaves a tombstone the recipient sees. Audio should follow it rather
 than invent its own terms — and a recording is the kind of thing a sender is most likely to want back.
+
+So the terms are SRS-201.8's, unchanged: only the sender, only a message still sent, the row keeps its
+place and the stored object goes, deleting twice is not an error, and every current participant is told at
+once over the channel the send used. The broadcast is deliberately the *same* event, `message_deleted` —
+the page already drops a deleted message's link the moment it arrives, which is what stops a recording
+staying playable on a signed link that keeps working for up to an hour (SRS-215.4). A second event would
+have meant a second handler that could be forgotten.
+
+**One decision worth recording.** `socialu_delete_photo` refuses anything whose kind is not `photo`, so
+voice needed one of: widening it (one copy of the policy, but the name stops being true and the photos
+endpoint starts accepting voice ids), extracting the shared policy behind two thin functions (the right
+shape eventually, but it rewrites a working security-critical function to add a feature beside it), or a
+parallel function. This took the third, so the participant check, the lock and the sender rule now exist
+twice. That cost is guarded behaviourally rather than by hoping: `__tests__/database/voice-delete.test.ts`
+drives **both** functions through the same refusals and asserts they answer alike, so the two drifting
+apart fails the suite. If a third media kind ever wants deleting, the duplication has earned the refactor
+and the second option is the one to take.
+
+Two things differ from the photo on purpose: one stored object rather than an original and a `-display`
+copy, and error codes of its own (`SCD03`, `SCD04`) — `SCD01` and `SCD02` carry photo wording, and a
+student deleting a recording should not be told about a photo.
+
+**Caught in the browser, not by a test.** The confirm was first built as a `<div>` holding a `<p>` and a
+`<div>` — inside the message bubble, which is a `<p>`. A paragraph may contain neither, so React reported a
+hydration error and the browser silently restructured the DOM to escape the paragraph, moving the dialog
+out of the bubble it belongs to. It is spans now, with the layout in CSS, and a test pins that. The photo
+confirm has the same shape and therefore the same latent fault; that is **pre-existing and left alone**,
+because it belongs to SRS-201.8 rather than here.
+
+`markPhotoDeleted` became `markMediaDeleted` and now clears a voice link as well. The live event names an
+id and a conversation, never a kind, so the handler receiving it cannot know which sort of link to drop and
+has to drop whichever the message holds. Photo behaviour is unchanged.
 
 ---
 

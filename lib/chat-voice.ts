@@ -292,6 +292,28 @@ export function voicePlayLabel(playing: boolean, duration: string): string {
   return duration ? `${what}, ${duration}` : what;
 }
 
+// SRS-215.18 (#1565): removing a voice message you sent.
+//
+// Deliberately the same rule as canDeletePhoto, because the card asks for the same terms: only the sender,
+// only a recording, and not one that has already gone. It is written here rather than in the page so the
+// page and the tests agree on it without the page being the only place it exists; the database enforces the
+// same thing again, because a request can always be made without the page.
+export function canDeleteVoice(
+  message: { kind?: string; sender_id?: string; deleted?: boolean } | null | undefined,
+  myStudentId: string | null,
+): boolean {
+  if (!message || !myStudentId) return false;
+  if (message.kind !== 'voice' || message.deleted) return false;
+  return message.sender_id === myStudentId;
+}
+
+// What stands where the recording used to be. The message keeps its place -- the conversation still reads in
+// order, and a reply that answered it still has something to point at -- but the audio is gone and the page
+// does not leave a player behind that would fail the moment it was pressed.
+export const VOICE_DELETED = 'Voice message deleted';
+
+// Asked before a deletion, because there is no undo: the stored object is removed, not hidden.
+export const VOICE_DELETE_CONFIRM = 'Delete this voice message for everyone? This cannot be undone.';
 // SRS-215.15 (#1562): the shape of the recording, and moving along it.
 //
 // How many bars a waveform has, whatever the recording's length. A fixed count is what makes a two-second

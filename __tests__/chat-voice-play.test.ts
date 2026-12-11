@@ -118,11 +118,13 @@ describe('the page, as written', () => {
   });
 
   it('draws a recording that has no link, rather than hiding it', () => {
-    // SRS-215.15 put a waveform in this branch, which pushed the duration past the fixed 1400-character
-    // window this used to read. Slice the branch by its real boundary instead -- a magic length stops
-    // testing the thing it names as soon as the branch grows, silently.
+    // This used to read a fixed 1400 characters from the branch start. SRS-215.18 put a tombstone at the
+    // top of the branch and SRS-215.15 put a waveform in the middle of it; either alone pushed the player
+    // past that window. Slice by the real boundary instead -- a magic length silently stops testing the
+    // thing it names as soon as the branch grows, and this branch grew twice in one day.
     const start = page.indexOf("message.kind === 'voice'");
     const end = page.indexOf(": message.kind === 'photo'", start);
+    expect(start, 'the voice branch must exist').toBeGreaterThan(-1);
     expect(end, 'the voice branch must end at the photo branch').toBeGreaterThan(start);
     const branch = page.slice(start, end);
     expect(branch).toContain('disabled={!message.voice_url}');

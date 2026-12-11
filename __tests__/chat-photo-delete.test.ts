@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PHOTO_DELETE_CONFIRM, PHOTO_DELETED, canDeletePhoto, markPhotoDeleted } from '../lib/chat-photo-links';
+import { PHOTO_DELETE_CONFIRM, PHOTO_DELETED, canDeletePhoto, markMediaDeleted } from '../lib/chat-photo-links';
+import { readFileSync } from 'node:fs';
 
 type Candidate = { id?: string; kind?: string; sender_id?: string; deleted?: boolean };
 const mine: Candidate = { id: '1', kind: 'photo', sender_id: '7' };
@@ -43,13 +44,13 @@ describe('#1106 what happens on screen when a photo is deleted', () => {
   it('drops the link as well as marking it, so the photo leaves the screen at once', () => {
     // The signed link keeps working for up to an hour. Marking it deleted without dropping the link would
     // leave the photograph on display after it was deleted, which is the whole thing this prevents.
-    const after = markPhotoDeleted(messages, '1');
+    const after = markMediaDeleted(messages, '1');
     expect(after[0].deleted).toBe(true);
     expect(after[0].photo_url).toBe(null);
   });
 
   it('touches nothing else in the conversation', () => {
-    const after = markPhotoDeleted(messages, '1');
+    const after = markMediaDeleted(messages, '1');
     expect(after[1]).toEqual(messages[1]);
     expect(after[2]).toEqual(messages[2]);
     expect(after).toHaveLength(3);
@@ -57,18 +58,18 @@ describe('#1106 what happens on screen when a photo is deleted', () => {
 
   it('keeps the message in its place rather than removing it', () => {
     // A reply may point at it, and the conversation should still read in order.
-    const after = markPhotoDeleted(messages, '1');
+    const after = markMediaDeleted(messages, '1');
     expect(after.map((m) => m.id)).toEqual(['1', '2', '3']);
   });
 
   it('does nothing for a message this conversation does not have', () => {
-    expect(markPhotoDeleted(messages, '999')).toEqual(messages);
+    expect(markMediaDeleted(messages, '999')).toEqual(messages);
   });
 
   it('is safe to apply twice, as the send and the broadcast both will', () => {
     // The sender marks it from their own request, and the broadcast arrives as well.
-    const once = markPhotoDeleted(messages, '1');
-    expect(markPhotoDeleted(once, '1')).toEqual(once);
+    const once = markMediaDeleted(messages, '1');
+    expect(markMediaDeleted(once, '1')).toEqual(once);
   });
 });
 
@@ -83,5 +84,31 @@ describe('#1106 what the student reads', () => {
     // The stored objects are removed, not hidden.
     expect(PHOTO_DELETE_CONFIRM).toMatch(/cannot be undone/i);
     expect(PHOTO_DELETE_CONFIRM).toMatch(/everyone/i);
+  });
+});
+
+// #1630: the confirmation sits inside the message bubble, which is a <p>.
+const page = readFileSync(`${process.cwd()}/app/messages/[conversationId]/page.tsx`, 'utf8').replace(/\r\n/g, '\n');
+
+describe('#1630 the confirmation is valid inside the bubble', () => {
+  it('is built from spans, because a paragraph may hold neither a div nor a p', () => {
+    // It was a <div> holding a <p> and a <div>. React reported a hydration error and the browser's parser
+    // closed the paragraph early and reparented the dialog -- which is positioned against the bubble it is
+    // supposed to be inside. The CSS gives these spans the same layout.
+    const start = page.indexOf('aria-label="Confirm deleting this photo"');
+    expect(start, 'the photo confirm must exist').toBeGreaterThan(-1);
+    // to the end of the branch, not the first </span> -- that one closes the text and cuts the slice
+    // before the actions, which is how this assertion first passed on an unfixed page.
+    const confirm = page.slice(page.lastIndexOf('<', start), page.indexOf('</>', start));
+    expect(confirm).not.toMatch(/<(div|p)[\s>]/);
+    expect(confirm).toMatch(/<span className=\{styles\.photoConfirm\}/);
+    expect(confirm).toMatch(/<span className=\{styles\.photoConfirmText\}/);
+    expect(confirm).toMatch(/<span className=\{styles\.photoConfirmActions\}/);
+  });
+
+  it('still renders the bubble as a paragraph, which is what makes the rule apply', () => {
+    // If this ever stops being a <p>, the constraint above is no longer required -- but someone should
+    // decide that deliberately rather than discover it.
+    expect(page).toMatch(/<p className=\{bubble\}/);
   });
 });
