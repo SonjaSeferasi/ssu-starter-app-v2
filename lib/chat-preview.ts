@@ -18,15 +18,36 @@ export const PHOTO_PREVIEW = 'Photo';
 // storage behind a signed link, and this function is given only a kind.
 export const VOICE_PREVIEW = 'Voice message';
 
+// SRS-212.9 (#1639): what a GIF is called outside the conversation.
+//
+// One word for both GIF kinds. A student sent a GIF; whether it came from this app's own library
+// (gif_library, a /gif-library/<name>.gif reference) or from their own device (gif_upload, a file in our
+// storage) is a detail of how it got here, not something the recipient chose or can see. Saying "GIF"
+// twice in two ways would leak that distinction into the one place it cannot matter.
+//
+// There is nothing to quote: the messages CHECK requires text_content IS NULL for both kinds. So a GIF is
+// named, like a photo, and not quoted -- see notificationPreview.
+export const GIF_PREVIEW = 'GIF';
+
 // 'text' and 'emoji' are the kinds that existed before photos; a message from before this change, or from a
 // server that has not applied 20261112120000 yet, arrives with no kind at all and is treated as text.
-export type PreviewKind = 'text' | 'emoji' | 'photo' | 'voice' | undefined;
+//
+// 'request' is deliberately absent: message requests are out of scope (UR-200), and neither surface's
+// function selects that kind, so it cannot reach here.
+export type PreviewKind = 'text' | 'emoji' | 'photo' | 'voice' | 'gif_upload' | 'gif_library' | undefined;
+
+// True for either kind of GIF. Both read the same outside the conversation, and keeping the test in one
+// place means a third GIF kind -- or a renamed one -- is a single edit rather than a hunt through branches.
+export function isGifKind(kind: PreviewKind): boolean {
+  return kind === 'gif_upload' || kind === 'gif_library';
+}
 
 // The body of a preview, without any prefix or quoting: the message's own text, or a word standing in for a
 // photograph. Never returns null, so no caller has to guard before measuring or slicing it.
 export function previewBody(kind: PreviewKind, text: string | null | undefined): string {
   if (kind === 'photo') return PHOTO_PREVIEW;
   if (kind === 'voice') return VOICE_PREVIEW;
+  if (isGifKind(kind)) return GIF_PREVIEW;
   return typeof text === 'string' ? text : '';
 }
 
@@ -46,6 +67,8 @@ export function notificationPreview(kind: PreviewKind, text: string | null | und
   // Named, not quoted, for the same reason a photo is: there is nothing to quote, and quotation marks
   // around "Voice message" would read as though that were what somebody said.
   if (kind === 'voice') return VOICE_PREVIEW;
+  // And the same for a GIF: “GIF” would read as though the student had typed the word.
+  if (isGifKind(kind)) return GIF_PREVIEW;
   const body = previewBody(kind, text);
   const clipped = body.length > limit ? `${body.slice(0, limit)}…` : body;
   return kind === 'emoji' ? clipped : `“${clipped}”`;
