@@ -223,9 +223,11 @@ falling out of a line changed here.
 `socialu_message_notifications` each filter kinds of their own, so a voice message makes no Messages-list
 preview and raises no notification. SRS-215.12 closes that.
 
-*(Corrected after the fact: this paragraph first claimed photos were missing from those lists too. They
-are not — `20261112120000_chat_photo_in_list_and_notifications` added them. Uploaded and library GIFs
-are the ones still absent, and that belongs to UR-201 rather than here.)*
+*(Corrected after the fact, twice. This paragraph first claimed photos were missing from those lists
+too. They are not — `20261112120000_chat_photo_in_list_and_notifications` added them. The correction
+then said uploaded and library GIFs were the ones still absent; they were, until #1639 added both kinds
+to the same two filters. Every kind the schema allows now reaches both surfaces except `request`,
+which is out of scope for this project.)*
 
 ### SRS-215.12, LP — Describe a voice message without revealing it
 > The system shall describe a voice message in the Messages list and in notifications without revealing its
@@ -249,9 +251,14 @@ database returns the kind and `lib/chat-preview.ts` says "Voice message". Nothin
 nothing could: it is in private storage behind a signed link, and there is no transcription in this
 project at all.
 
-**Still missing, and not voice's to fix:** uploaded and library GIFs appear in neither list. They were
-never added when SRS-201.14 and SRS-201.11 landed. That belongs to UR-201, where someone can decide what
-a GIF preview should say; doing it quietly inside a voice card would hide a real gap.
+**The gap this named, now closed by #1639.** Uploaded and library GIFs appeared in neither list, never
+having been added when SRS-201.14 and SRS-201.11 landed, so a conversation whose newest message was a GIF
+read as though the last thing said was whatever came before it, and the bell stayed silent. Leaving it to
+UR-201 rather than fixing it quietly inside a voice card was the right call twice over: it was a breach of
+SRS-212.9 in its own right, and it carried a third symptom that neither surface makes obvious — the sort
+order, because `socialu_conversation_list` falls back to `joined_at` when no message passes its filter, so
+the conversation sank instead of rising. The word someone had to decide on is `GIF`, named rather than
+quoted for the same reason `Voice message` is.
 
 ---
 
