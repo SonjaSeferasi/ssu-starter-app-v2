@@ -1,10 +1,20 @@
-# Proposed addendum — UR-214, LP: knowing whether a friend is reachable
+# Addendum — UR-214, LP: knowing whether a friend is reachable
 
-**Status: PROPOSED. Not part of the approved SocialU SRS.**
+**Status: FOLDED IN on 11 December 2026.** The clauses below are now in `SocialU_SRS_Editable.md`, with
+their coverage rows in Appendix E and one entry in the Appendix C revision record. The text there is this
+text, unchanged. This file is kept because the approved document holds the requirements and this one holds
+the reasoning that produced them -- deleting it would lose the argument and keep only the conclusion.
 
-This is kept as its own file on purpose. `SocialU_SRS_Editable.md` is the approved requirement set, and
-writing an unapproved requirement into it would make it look approved. Fold this in — and add the
-traceability row — only once the team accepts it.
+Folded in at the owner's direction (LP). The repository holds no separate record of a team acceptance
+decision; the Appendix C entry is the authority for the clauses being in the approved document.
+
+The line below is what this file said until then, kept so that the sequence is legible:
+
+> **Status: PROPOSED. Not part of the approved SocialU SRS.**
+
+> This is kept as its own file on purpose. `SocialU_SRS_Editable.md` is the approved requirement set, and
+> writing an unapproved requirement into it would make it look approved. Fold this in — and add the
+> traceability row — only once the team accepts it.
 
 ## UR-214, LP
 

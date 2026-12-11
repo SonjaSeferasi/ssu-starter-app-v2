@@ -155,7 +155,11 @@ a table definition, by a test, or by a neighbouring rule's comment belongs in th
 99 + 24 + 13 = 136. The previous reading of this table was 115 + 16 + 5, which also summed to 136 while
 counting eight unbuilt clauses as built and leaving eight enforced ones unrecorded.
 
-Separate proposed additions, all built and all cited directly: UR-214 (SRS-214.1 to SRS-214.5), UR-215
-(twelve clauses, SRS-215.1 to SRS-215.18 with six numbers deliberately absorbed), SRS-201.22, SRS-211.10
-and SRS-212.10. Their requirement text lives in the three addenda under `documentation/`, not in
-`SocialU_SRS_Editable.md`, because none has been accepted by the team yet.
+Later additions, all built and all cited directly: UR-214 (SRS-214.1 to SRS-214.5), UR-215 (twelve
+clauses, SRS-215.1 to SRS-215.18 with six numbers deliberately absorbed), SRS-201.22, SRS-211.10 and
+SRS-212.10. **Folded into `SocialU_SRS_Editable.md` on 11 December 2026**, with coverage rows in Appendix
+E and one entry in the Appendix C revision record; until then their text lived only in the three addenda
+under `documentation/`, which are kept for the reasoning behind them.
+
+The counts above are unchanged by that fold: they are deliberately scoped to UR-200 through UR-213, the
+approved baseline this file was written about. The twenty clauses added on 11 December are not in them.

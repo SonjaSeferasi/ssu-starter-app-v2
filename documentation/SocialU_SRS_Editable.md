@@ -54,6 +54,7 @@ Acceptance criteria are included where supplied. The remaining decision items an
 | Private Messaging | LP | UR-200 to UR-201 | [See section](#area-200) |
 | Group Chats and Membership | LP | UR-202 to UR-208 | [See section](#area-202) |
 | Conversation Experience | LP | UR-209 to UR-213 | [See section](#area-209) |
+| Presence and Voice in Chat | LP | UR-214 to UR-215 | [See section](#area-214) |
 | Campus Feed and Social Features | MS | UR-301 to UR-315 | [See section](#area-301) |
 | Campus Events and Trending | KB | UR-400 to UR-405 | [See section](#area-400) |
 | DormSpace | DP | UR-500 to UR-509 | [See section](#area-500) |
@@ -2664,6 +2665,12 @@ The system shall allow a conversation participant to send a GIF by giving a link
 
 Traces to: UR-201.
 
+##### SRS-201.22, LP — Take a photo inside Chat, without leaving for the device's camera app.
+
+When a student chooses to take a photo for a message and the browser can open a camera, the system shall show a live camera preview inside Chat with a control to capture a frame, and shall put the captured photo in the composer as though it had been chosen from the device.
+
+Traces to: UR-201.
+
 <a id="area-202"></a>
 
 ### Group Chats and Membership
@@ -3200,6 +3207,12 @@ The system shall not display recipient read-status information to senders of gro
 
 Traces to: UR-211.
 
+##### SRS-211.10, LP — Update a private read receipt without reopening the conversation.
+
+When the recipient of a private message reads it, the system shall tell the sender it has been read while the sender has the conversation open, without the sender reloading, leaving or reopening it.
+
+Traces to: UR-211.
+
 <a id="ur-212"></a>
 
 #### UR-212, LP - Identify unread conversations.
@@ -3257,6 +3270,12 @@ Traces to: UR-212.
 ##### SRS-212.9, LP — Notify participants of a new message.
 
 When a message is sent in a private or group conversation, the system shall create a notification for each other current participant that identifies the sender and the conversation.
+
+Traces to: UR-212.
+
+##### SRS-212.10, LP — Recover live updates when the channel's token expires.
+
+When the live-update channel stops because the access token it opened with is no longer valid, the system shall re-authenticate with a current token and resubscribe, without the student reloading or leaving Chat.
 
 Traces to: UR-212.
 
@@ -3319,6 +3338,143 @@ Traces to: UR-213.
 The system shall prevent a former group member from replying to messages sent after that student's membership ended.
 
 Traces to: UR-213.
+
+<a id="area-214"></a>
+
+### Presence and Voice in Chat
+
+Both requirements in this area were written after the approved baseline, built one clause to one branch,
+and folded in on 11 December 2026. The reasoning that produced them -- why UR-214 adds a second presence
+bridge rather than widening UR-630's, and why six of UR-215's eighteen clauses were absorbed into their
+neighbours -- is kept in `documentation/srs-ur-214-addendum.md` and `documentation/srs-ur-215-addendum.md`
+rather than repeated here.
+
+<a id="ur-214"></a>
+
+#### UR-214, LP - Know whether a friend is reachable.
+
+User requirement: As a student, I want to see whether a friend is online or currently playing a SocialU
+game while I am messaging, so I can understand their availability.
+
+No requirement here produces an Offline status. A friend with no status is hidden, has opted out, or has
+gone quiet, and those three are deliberately indistinguishable. Presence visibility stays default OFF.
+
+##### SRS-214.1, LP — Track opted-in online availability across SocialU.
+
+When an authenticated student has enabled presence visibility and maintains a valid, active SocialU session outside supported games, the system shall make a current Online status available to that student's accepted friends, and shall withdraw that status after logout or session expiry.
+
+Traces to: UR-214.
+
+##### SRS-214.2, LP — Show a friend's Online status inside Chat.
+
+When a student views an existing private conversation or its Messages-list entry with an accepted friend who has opted to show an active Online status, the system shall display Online next to that friend within Chat.
+
+Traces to: UR-214.
+
+##### SRS-214.3, LP — Show a friend's current game in Chat.
+
+When a student views an existing private conversation or its Messages-list entry with an accepted friend who has opted to show presence and is currently playing a supported SocialU game, the system shall display that game activity in Chat instead of a generic Online status.
+
+Traces to: UR-214.
+
+##### SRS-214.4, LP — Set presence visibility from Chat.
+
+When a student is in Chat, the system shall let that student turn their presence visibility on or off without leaving Chat, and shall show only the setting the server has confirmed.
+
+Traces to: UR-214.
+
+##### SRS-214.5, LP — Show a friend's status under their name in the conversation header.
+
+When a student opens a direct conversation with a friend, the system shall show that friend's current status on the line beneath their name, and shall not announce a live connection that is working.
+
+Traces to: UR-214.
+
+<a id="ur-215"></a>
+
+#### UR-215, LP - Send a voice message.
+
+User requirement: As a student, I want to record a short spoken message in a conversation and play back
+the ones I receive, so that I can say something quickly without typing it.
+
+This requirement began as eighteen clauses. Six could not be built apart from a neighbour -- a microphone
+cannot be opened without choosing a format or handling refusal, and a length limit needs a timer to exist
+-- so they were absorbed into the clause they belong to, and the survivors kept their original numbers so
+that references already written into cards and commits stay true. The gaps at SRS-215.3, SRS-215.6,
+SRS-215.9, SRS-215.14, SRS-215.16 and SRS-215.17 are therefore deliberate; the absorption table is in
+`documentation/srs-ur-215-addendum.md`. Twelve clauses remain. A voice message is sent on its own, with no
+caption, which is what the message schema allows.
+
+##### SRS-215.1, LP — Store a voice recording under a rule of its own, in the formats browsers produce.
+
+When a student sends a voice message, the system shall store the recording under a storage rule of its own, separate from the image upload policy, accepting the recording formats produced by the browsers SocialU supports and refusing any other.
+
+Traces to: UR-215.
+
+##### SRS-215.2, LP — Show how long a recording has been running, and refuse one that is too long.
+
+While a recording is being made, the system shall show how long it has been running; and it shall refuse a recording longer than the permitted duration or larger than the permitted size, telling the student which limit was exceeded.
+
+Traces to: UR-215.
+
+##### SRS-215.4, LP — Withhold a recording from anyone who may not read it.
+
+The system shall withhold a voice recording from any student who may not read the message carrying it.
+
+Traces to: UR-215.
+
+##### SRS-215.5, LP — Record inside the conversation, and say so when no microphone can be opened.
+
+When a student chooses to record, the system shall capture audio from the device microphone inside Chat without the student leaving the conversation; and where a microphone cannot be opened it shall say so and leave the other ways of sending a message unaffected.
+
+Traces to: UR-215.
+
+##### SRS-215.7, LP — Discard a recording without sending it.
+
+The system shall let a student discard a recording without sending it.
+
+Traces to: UR-215.
+
+##### SRS-215.8, LP — Release the microphone.
+
+The system shall release the microphone when a recording ends, is discarded, or the student leaves the conversation.
+
+Traces to: UR-215.
+
+##### SRS-215.10, LP — Send a recorded voice message.
+
+The system shall send a recorded voice message to the conversation as a message of its own kind.
+
+Traces to: UR-215.
+
+##### SRS-215.11, LP — Return voice messages in the history.
+
+The system shall return voice messages in the conversation history, in the same order and under the same access rules as every other message.
+
+Traces to: UR-215.
+
+##### SRS-215.12, LP — Describe a voice message without revealing it.
+
+The system shall describe a voice message in the Messages list and in notifications without revealing its contents.
+
+Traces to: UR-215.
+
+##### SRS-215.13, LP — Play a voice message.
+
+The system shall let a student play a voice message they may read and pause it, shall show its duration before it is played, and shall play no more than one at a time.
+
+Traces to: UR-215.
+
+##### SRS-215.15, LP — Show the shape of the recording, and move along it.
+
+The system shall show the shape of the recording and the position reached during playback, and shall let a student move to a point in it.
+
+Traces to: UR-215.
+
+##### SRS-215.18, LP — Delete a voice message you sent.
+
+The system shall let a sender delete a voice message they sent, on the same terms as a photo.
+
+Traces to: UR-215.
 
 <a id="section-MS"></a>
 
@@ -8682,6 +8838,7 @@ The original uploaded PDFs remain unchanged. This revision updates the editable 
 | LP Chat, 26 October 2026 | UR-210 and SRS-210.1 to SRS-210.5 now cover private and group conversations. SRS-210.2 now names the reaction set (👍 ❤️ 😂 😮 😢 🙏), which settles the Chat part of B-15. Added SRS-212.9 (message notifications) under UR-212. |
 | LP Chat, 26 October 2026 (group names) | Added SRS-202.5 (name a group chat) and SRS-202.6 (display the group name) under UR-202. The UR-202 user requirement now includes naming the group. |
 | LP Chat, 20 November 2026 (camera) | Added SRS-201.19 (open the camera to take a photo) and SRS-201.20 (use a photo taken with the camera) under UR-201. These record behaviour the app already has: the conversation composer has carried a "Take a photo" input using capture="environment" since SRS-201.6 (#1025), feeding the same handler as the device picker. The camera had no requirement of its own, so the only photo source the SRS named was SRS-201.3, choosing a file from the device. Format and size stay with SRS-201.4 and SRS-201.5, and sending with SRS-201.6. The UR-201 user requirement is unchanged. |
+| LP Chat, 11 December 2026 (addenda folded in) | Folded three proposed addenda into this document. Added SRS-201.22 (take a photo inside Chat), SRS-211.10 (update a private read receipt without reopening) and SRS-212.10 (recover live updates when the channel's token expires) under their existing parents. Added UR-214 with SRS-214.1 to SRS-214.5 (knowing whether a friend is reachable) and UR-215 with twelve clauses numbered SRS-215.1 to SRS-215.18 (sending a voice message), together with a new functional area, Presence and Voice in Chat, for the two. Every clause is the text written on its own card, unchanged; no approved clause was edited and no user requirement reworded. UR-215's six unused numbers were absorbed during implementation and are recorded as deliberate gaps. The reasoning behind the two new requirements -- the UR-630 presence boundary and UR-215's absorption table -- stays in documentation/srs-ur-214-addendum.md, documentation/srs-ur-215-addendum.md and documentation/srs-ur-201-211-212-addendum.md, which are kept and re-marked as folded in rather than deleted. Folded in at the owner's direction (LP) on 11 December 2026; the repository holds no separate record of a team acceptance decision, so this entry is the authority for their presence here. |
 | LP Chat, 26 November 2026 (GIF link) | Added SRS-201.21 (send a GIF from a link) under UR-201, written for card #1425 and merged by #1431. Unlike the camera pair above, this records new behaviour rather than behaviour the app already had. A GIF given by link is fetched by the server and then stored and sent as an ordinary uploaded GIF, so the 15 MB limit stays with SRS-201.13 and sending with SRS-201.14; lib/chat-gif-link-server.ts reuses the same size and format checks as the device upload rather than defining its own. The UR-201 user requirement is unchanged. Recorded 11 December 2026: the clause reached the requirement text in the feature commit itself, which updated neither the coverage index (repaired by #1643) nor this record. |
 
 <a id="appendix-d"></a>
@@ -8736,7 +8893,7 @@ Unconfirmed operation outcomes do not prove failure. Retry and exit behavior pre
 | Parent UR | SRS coverage / disposition | Section |
 | --- | --- | --- |
 | UR-200 | SRS-200.1 through SRS-200.19; SRS-NFR-36, SRS-NFR-37 | [See section](#ur-200) |
-| UR-201 | SRS-201.1 through SRS-201.21; SRS-NFR-26, SRS-NFR-27, SRS-NFR-28, SRS-NFR-29, SRS-NFR-30 | [See section](#ur-201) |
+| UR-201 | SRS-201.1 through SRS-201.22; SRS-NFR-26, SRS-NFR-27, SRS-NFR-28, SRS-NFR-29, SRS-NFR-30 | [See section](#ur-201) |
 | UR-202 | SRS-202.1 through SRS-202.6 | [See section](#ur-202) |
 | UR-203 | SRS-203.1 through SRS-203.4; SRS-NFR-34 | [See section](#ur-203) |
 | UR-204 | SRS-204.1 through SRS-204.9; SRS-NFR-33, SRS-NFR-35 | [See section](#ur-204) |
@@ -8746,9 +8903,11 @@ Unconfirmed operation outcomes do not prove failure. Retry and exit behavior pre
 | UR-208 | SRS-208.1 through SRS-208.9; SRS-NFR-33, SRS-NFR-34 | [See section](#ur-208) |
 | UR-209 | SRS-209.1 through SRS-209.6 | [See section](#ur-209) |
 | UR-210 | SRS-210.1 through SRS-210.6 | [See section](#ur-210) |
-| UR-211 | SRS-211.1 through SRS-211.9 | [See section](#ur-211) |
-| UR-212 | SRS-212.1 through SRS-212.9; SRS-NFR-31, SRS-NFR-37 | [See section](#ur-212) |
+| UR-211 | SRS-211.1 through SRS-211.10 | [See section](#ur-211) |
+| UR-212 | SRS-212.1 through SRS-212.10; SRS-NFR-31, SRS-NFR-37 | [See section](#ur-212) |
 | UR-213 | SRS-213.1 through SRS-213.9 | [See section](#ur-213) |
+| UR-214 | SRS-214.1 through SRS-214.5 | [See section](#ur-214) |
+| UR-215 | SRS-215.1 through SRS-215.18, twelve clauses; SRS-215.3, SRS-215.6, SRS-215.9, SRS-215.14, SRS-215.16 and SRS-215.17 were absorbed into their neighbours and their numbers are deliberately unused | [See section](#ur-215) |
 
 <a id="merieme-sakhsoukhi-ms"></a>
 

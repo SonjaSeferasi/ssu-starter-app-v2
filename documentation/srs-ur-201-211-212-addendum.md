@@ -1,10 +1,20 @@
-# Proposed addendum — three Chat clauses under existing requirements (LP)
+# Addendum — three Chat clauses under existing requirements (LP)
 
-**Status: PROPOSED. Not part of the approved SocialU SRS. All three clauses below are NEW.**
+**Status: FOLDED IN on 11 December 2026.** The clauses below are now in `SocialU_SRS_Editable.md`, with
+their coverage rows in Appendix E and one entry in the Appendix C revision record. The text there is this
+text, unchanged. This file is kept because the approved document holds the requirements and this one holds
+the reasoning that produced them -- deleting it would lose the argument and keep only the conclusion.
 
-Kept as its own file for the same reason the UR-214 and UR-215 addenda are: `SocialU_SRS_Editable.md` is
-the approved requirement set, and writing an unapproved clause into it would make it look approved. Fold
-these in — and extend the traceability rows — only once the team accepts them.
+Folded in at the owner's direction (LP). The repository holds no separate record of a team acceptance
+decision; the Appendix C entry is the authority for the clauses being in the approved document.
+
+The line below is what this file said until then, kept so that the sequence is legible:
+
+> **Status: PROPOSED. Not part of the approved SocialU SRS. All three clauses below are NEW.**
+
+> Kept as its own file for the same reason the UR-214 and UR-215 addenda are: `SocialU_SRS_Editable.md` is
+> the approved requirement set, and writing an unapproved clause into it would make it look approved. Fold
+> these in — and extend the traceability rows — only once the team accepts them.
 
 **What makes this file different from the other two addenda.** UR-214 and UR-215 each propose a new user
 requirement. These three do not. Each extends a requirement that is already approved — UR-201, UR-211 and
@@ -147,9 +157,14 @@ be noticed.
 
 ## Folding these in
 
-If the team accepts them, three things change in `SocialU_SRS_Editable.md`: each clause is added under its
-existing requirement, the traceability rows move to `SRS-201.22`, `SRS-211.10` and `SRS-212.10`, and the
-revision log gains an entry. No user requirement text changes, and no approved clause is edited.
+**Done on 11 December 2026.** Three things changed in `SocialU_SRS_Editable.md`, exactly as written here:
+each clause was added under its existing requirement, the coverage rows moved to `SRS-201.22`,
+`SRS-211.10` and `SRS-212.10`, and the revision log gained an entry. No user requirement text changed and
+no approved clause was edited.
+
+> If the team accepts them, three things change in `SocialU_SRS_Editable.md`: each clause is added under
+> its existing requirement, the traceability rows move to `SRS-201.22`, `SRS-211.10` and `SRS-212.10`, and
+> the revision log gains an entry. No user requirement text changes, and no approved clause is edited.
 
 The lesson worth keeping either way is how all three came to be written down nowhere: each clause was
 authored on its card, and the card was closed by a PR that shipped the code. Nothing in that sequence ever
@@ -163,6 +178,7 @@ appearing in no document — `documentation/chat-traceability-enforced-elsewhere
 "UR-214 (SRS-214.1 to 214.5)" as though all five were written down. They belong in the UR-214 addendum
 rather than this file, so they were recorded here and left alone.
 
-*(Closed on 2026-12-11: both clauses are now written into `srs-ur-214-addendum.md`, which carries
-SRS-214.1 to SRS-214.5. The line quoted above is accurate for the first time. This note is kept because
-how the two came to be missing is the part worth remembering.)*
+*(Closed on 2026-12-11: both clauses were written into `srs-ur-214-addendum.md`, which carries SRS-214.1
+to SRS-214.5, and later the same day all five were folded into `SocialU_SRS_Editable.md` under a new
+UR-214. The line quoted above is accurate for the first time. This note is kept because how the two came
+to be missing is the part worth remembering.)*
