@@ -161,4 +161,8 @@ SRS-214.3, but SRS-214.4 (#1510, "Set presence visibility from Chat") and SRS-21
 friend's status under their name in the conversation header") are closed, merged and cited in code while
 appearing in no document — `documentation/chat-traceability-enforced-elsewhere.md` already refers to
 "UR-214 (SRS-214.1 to 214.5)" as though all five were written down. They belong in the UR-214 addendum
-rather than this file, so they are recorded here and left alone.
+rather than this file, so they were recorded here and left alone.
+
+*(Closed on 2026-12-11: both clauses are now written into `srs-ur-214-addendum.md`, which carries
+SRS-214.1 to SRS-214.5. The line quoted above is accurate for the first time. This note is kept because
+how the two came to be missing is the part worth remembering.)*
