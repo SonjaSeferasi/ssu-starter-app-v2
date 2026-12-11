@@ -35,6 +35,26 @@ Traces to: UR-214. GitHub #1496.
 
 Traces to: UR-214. GitHub #1497.
 
+## SRS-214.4, LP — Set presence visibility from Chat
+
+> When a student is in Chat, the system shall let that student turn their presence visibility on or off
+> without leaving Chat, and shall show only the setting the server has confirmed.
+
+Traces to: UR-214. GitHub #1510.
+
+## SRS-214.5, LP — Show a friend's status under their name in the conversation header
+
+> When a student opens a direct conversation with a friend, the system shall show that friend's current
+> status on the line beneath their name, and shall not announce a live connection that is working.
+
+Traces to: UR-214. GitHub #1516.
+
+SRS-214.5 moves where an open conversation shows the status SRS-214.2 and SRS-214.3 ask for; it does not
+withdraw either of them. Their requirement — that an opted-in friend's status is shown within Chat —
+still holds, and the Messages-list entry they also name is unchanged, because a one-line row has nowhere
+else to put it. Only the open conversation's header differs: the name line carries the name alone, and
+the line beneath it carries the status.
+
 ## What this does to UR-630 (SS): nothing
 
 UR-630 owns presence inside Game Room, Jumpyland, DormSpace and World Explorer. `presenceLocation()`
