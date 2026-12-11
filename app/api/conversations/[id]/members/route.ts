@@ -33,6 +33,9 @@ export async function DELETE(request: Request, context: Context) {
   } catch (error) { return accountResponse(error); }
 }
 
+// SRS-NFR-33: assignment and revocation are one RPC each, applied in one transaction. Permissions are read
+// from the membership row on every call rather than cached anywhere, so the new role governs the next
+// request -- there is no propagation delay for the five seconds to cover.
 export async function PATCH(request: Request, context: Context) {
   try {
     const user = await verifiedUser(request);
