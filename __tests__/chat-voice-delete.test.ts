@@ -111,6 +111,20 @@ describe('the page, as written', () => {
   it('shows the control only on recordings this student may delete', () => {
     expect(page).toMatch(/!readOnly && canDeleteVoice\(message, myStudentId\)/);
   });
+
+  it('builds the confirm from spans, because the bubble it sits in is a paragraph', () => {
+    // Caught in the browser, not by a test: the first version used a <div> holding a <p> and a <div>,
+    // all inside the message bubble, which is a <p>. A paragraph may contain neither, so React reported
+    // a hydration error and the browser silently restructured the DOM to escape the paragraph -- which
+    // moves the dialog out of the bubble it belongs to. The CSS gives these spans the same layout.
+    const start = page.indexOf('aria-label="Confirm deleting this voice message"');
+    expect(start, 'the confirm must exist').toBeGreaterThan(-1);
+    const confirm = page.slice(page.lastIndexOf('<', start), page.indexOf('</>', start));
+    expect(confirm).not.toMatch(/<(div|p)[\s>]/);
+    expect(confirm).toMatch(/<span className=\{styles\.voiceConfirm\}/);
+    expect(confirm).toMatch(/<span className=\{styles\.voiceConfirmText\}/);
+    expect(confirm).toMatch(/<span className=\{styles\.voiceConfirmActions\}/);
+  });
 });
 
 describe('the route and the error wording, as written', () => {

@@ -1120,15 +1120,20 @@ function Conversation() {
                                 it: a voice bubble is a small pill, and an overlay the size of the photo's
                                 would have nowhere to go. */}
                             {confirmingDelete === message.id && (
-                              <div className={styles.voiceConfirm} role="alertdialog" aria-label="Confirm deleting this voice message">
-                                <p className={styles.voiceConfirmText}>{VOICE_DELETE_CONFIRM}</p>
-                                <div className={styles.voiceConfirmActions}>
+                              /* span, not div, and span rather than p for the text: the bubble this sits
+                                 inside is a <p>, which may contain neither. Nesting them is invalid HTML and
+                                 React reports it as a hydration error, because the browser silently
+                                 restructures the DOM to escape the paragraph. The CSS gives these spans the
+                                 block and flex layout the elements would have had. */
+                              <span className={styles.voiceConfirm} role="alertdialog" aria-label="Confirm deleting this voice message">
+                                <span className={styles.voiceConfirmText}>{VOICE_DELETE_CONFIRM}</span>
+                                <span className={styles.voiceConfirmActions}>
                                   <button type="button" className={styles.voiceConfirmCancel}
                                     onClick={() => setConfirmingDelete(null)}>Cancel</button>
                                   <button type="button" className={styles.voiceConfirmDelete} autoFocus
                                     onClick={() => void deleteVoice(message.id)}>Delete</button>
-                                </div>
-                              </div>
+                                </span>
+                              </span>
                             )}
                           </>
                         : message.kind === 'photo'

@@ -497,7 +497,7 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 /* The warning sits under the player rather than over it: a voice bubble is a small pill and the photo's
    full-bleed overlay would have nowhere to go. The buttons themselves are shared with the photo confirm. */
 .voiceConfirm { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 12px; }
-.voiceConfirmText { margin: 0; font-size: .85rem; font-weight: 600; text-wrap: balance; }
+.voiceConfirmText { display: block; margin: 0; font-size: .85rem; font-weight: 600; text-wrap: balance; }
 .bubbleOwn .voiceConfirmText { color: #e9f2ec; }
 .voiceConfirmActions { display: flex; gap: 10px; }
 

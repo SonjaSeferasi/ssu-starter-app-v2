@@ -309,6 +309,13 @@ Two things differ from the photo on purpose: one stored object rather than an or
 copy, and error codes of its own (`SCD03`, `SCD04`) — `SCD01` and `SCD02` carry photo wording, and a
 student deleting a recording should not be told about a photo.
 
+**Caught in the browser, not by a test.** The confirm was first built as a `<div>` holding a `<p>` and a
+`<div>` — inside the message bubble, which is a `<p>`. A paragraph may contain neither, so React reported a
+hydration error and the browser silently restructured the DOM to escape the paragraph, moving the dialog
+out of the bubble it belongs to. It is spans now, with the layout in CSS, and a test pins that. The photo
+confirm has the same shape and therefore the same latent fault; that is **pre-existing and left alone**,
+because it belongs to SRS-201.8 rather than here.
+
 `markPhotoDeleted` became `markMediaDeleted` and now clears a voice link as well. The live event names an
 id and a conversation, never a kind, so the handler receiving it cannot know which sort of link to drop and
 has to drop whichever the message holds. Photo behaviour is unchanged.
