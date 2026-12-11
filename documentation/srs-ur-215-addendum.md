@@ -52,8 +52,11 @@ instead, additively.
 The formats are the absorbed SRS-215.3: `audio/webm`, `audio/mp4`, `audio/ogg`. MediaRecorder gives
 WebM/Opus in Chrome and Firefox and MP4 in Safari, so naming one would work in one browser and fail in the
 other. The client half — refusing to record anything the policy does not hold — landed with SRS-215.5,
-which is why the two are now one clause. **Still to build:** judging the uploaded bytes server-side, which
-belongs with SRS-215.10's route.
+which is why the two are now one clause.
+
+The server half landed with SRS-215.10's route, as this note used to say it still would: the upload is
+refused unless the bytes actually look like the format they claim (`isVoiceBytes`), which is the check a
+client cannot be trusted to make about itself.
 
 ### SRS-215.2, LP — Show how long a recording has been running, and refuse one that is too long
 > While a recording is being made, the system shall show how long it has been running; and it shall refuse
@@ -187,10 +190,11 @@ does not hold as the row is written. That last one is the server half of SRS-215
 cannot be skipped by making the request by hand. Storage sits between the second and third, so an upload the
 database then refuses is removed rather than left in the bucket.
 
-**Still to build:** reading voice messages back. `socialu_conversation_messages` still selects
-`msg.kind IN ('text','emoji','photo')`, so a sent recording is written and broadcast and then absent on
-reload — SRS-215.11. That seam is the same one `gif_upload` went through between its send and history
-migrations, and it is why those are two clauses rather than one.
+**The seam this left, now closed by SRS-215.11.** Sending and reading back are two clauses rather than
+one because `socialu_conversation_messages` selected `msg.kind IN ('text','emoji','photo')`: a recording
+was written and broadcast, and then absent on reload. `gif_upload` went through exactly the same gap
+between its send and history migrations, which is why the pair was split here deliberately rather than by
+accident.
 
 ### SRS-215.11, LP — Return voice messages in the history
 > The system shall return voice messages in the conversation history, in the same order and under the same
