@@ -6,7 +6,10 @@ import { canDeletePhoto, markMediaDeleted } from '../lib/chat-photo-links';
 // SRS-215.18 (#1565): delete a voice message you sent, on the same terms as a photo. The rules that are
 // pure run here; the database half is in __tests__/database/voice-delete.test.ts.
 
-const mine = { id: '1', kind: 'voice', sender_id: 'me', voice_url: 'https://signed/a.webm' };
+// Annotated rather than inferred: markMediaDeleted ADDS `deleted`, so a literal without it gives a T that
+// has no such property and the assertions below do not typecheck.
+type VoiceMessage = { id: string; kind: string; sender_id: string; voice_url: string | null; deleted?: boolean };
+const mine: VoiceMessage = { id: '1', kind: 'voice', sender_id: 'me', voice_url: 'https://signed/a.webm' };
 
 describe('who may delete a recording', () => {
   it('the sender, and nobody else', () => {
