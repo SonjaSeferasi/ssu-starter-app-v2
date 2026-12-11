@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // LP's twelve non-functional requirements, SRS-NFR-26 to SRS-NFR-37, each cited at the code that satisfies
-// it (#1652).
+// it.
 //
 // Why this test exists: on 2026-12-11 an audit found eight of the twelve cited nowhere in the repository at
 // all, and one of those eight -- SRS-NFR-29, the five-second upload timeout -- turned out never to have been
