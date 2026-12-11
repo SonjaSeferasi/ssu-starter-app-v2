@@ -129,3 +129,9 @@ export function displaySize(width: number, height: number): { width: number; hei
 // What the student is told when the photo was chosen correctly but could not be sent. The format and size
 // refusals above name what to fix; this one does not pretend to, because nothing about the file is wrong.
 export const PHOTO_SEND_FAILED = 'Your photo could not be sent. Please try again.';
+
+// SRS-NFR-29: and when it was the five seconds that ran out rather than the server saying no. The
+// student is told which, because "try again" means something different on a slow connection -- see
+// lib/chat-upload-timeout.ts.
+export const PHOTO_SEND_TIMED_OUT =
+  'Your photo took too long to send and was not sent. Please try again.';
