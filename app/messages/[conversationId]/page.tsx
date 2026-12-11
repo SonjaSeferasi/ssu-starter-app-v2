@@ -9,7 +9,7 @@ import { SessionNotice } from '../../../components/navigation/section-page';
 import { useNavigationSession } from '../../../components/navigation/social-shell';
 import { subscribeToChat, type ChatConversationEvent, type ChatDeletedEvent, type ChatLiveStatus, type ChatMessageEvent, type ChatReactionEvent, type ChatReadEvent } from '../../../lib/realtime-client';
 import { sortReactions, type ChatReaction } from '../../../lib/chat-reactions';
-import { CHAT_ACTIVITY_EVENT, ConversationListPanel } from '../conversation-list';
+import { CHAT_ACTIVITY_EVENT } from '../conversation-list';
 import { FriendStatus } from '../../../components/presence/friend-status';
 import { MessagePicker } from '../message-picker';
 import { GIF_LIBRARY_SEND_FAILED, libraryGifReference, type LibraryGif } from '../../../lib/chat-gif-library';
@@ -939,25 +939,19 @@ function Conversation() {
   // SRS-213.1 (#324): outsiders see the same clear message as for a missing conversation, with no message box.
   if (history === 'denied') {
     return (
-      <main className={`${styles.page} ${styles.withConversation}`}>
-        <ConversationListPanel />
-        <section className={`${styles.conversation} ${styles.unavailable}`} aria-label="Conversation">
+      <section className={`${styles.conversation} ${styles.unavailable}`} aria-label="Conversation">
           <span className={styles.avatar} aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
           </span>
           <h2 className={styles.emptyTitle}>This conversation isn’t available</h2>
           <p className={styles.emptyText}>It may not exist, or you may not be one of its participants.</p>
           <Link href="/messages" className={styles.backLink}>Back to Messages</Link>
-        </section>
-      </main>
+      </section>
     );
   }
 
   return (
-    <main className={`${styles.page} ${styles.withConversation}`}>
-      <ConversationListPanel />
-
-      <section className={styles.conversation} aria-label="Conversation">
+    <section className={styles.conversation} aria-label="Conversation">
         <header className={styles.header}>
           {/* Tablets and phones show one panel at a time, so this returns to the Messages list there. */}
           <Link href="/messages" className={styles.backButton} aria-label="Back to Messages">
@@ -1545,6 +1539,5 @@ function Conversation() {
           {error && <p className={styles.error} role="alert">{error}</p>}
         </div>
       </section>
-    </main>
   );
 }
