@@ -1,5 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { PHOTO_MAX_BYTES, PHOTO_TOO_LARGE } from '../lib/chat-photo';
+import { GIF_MAX_BYTES, GIF_TOO_LARGE } from '../lib/chat-gif';
 
 // LP's twelve non-functional requirements, SRS-NFR-26 to SRS-NFR-37, each cited at the code that satisfies
 // it.
@@ -80,13 +82,42 @@ describe('the citations that were wrong rather than missing', () => {
     expect(source.get('app/api/conversations/[id]/messages/route.ts')).toContain('text.length > 500');
   });
 
-  it('says out loud that SRS-NFR-28 and the 15 MB ceiling disagree', () => {
-    // The comment is the warning. If someone drops the figures from it, the disagreement goes quiet again.
-    for (const path of ['lib/chat-photo.ts', 'lib/chat-gif.ts']) {
+  it('states one size for a conversation photo or GIF, in the SRS and in the code', () => {
+    // SRS-NFR-28 said "10 MB or less" until 11 December 2026 while every other statement of the limit
+    // said 15 MB, so the app accepted files its own timing requirement said nothing about. It was amended
+    // to 15 rather than the rest of Chat being lowered to 10. These assertions tie the figures together:
+    // change the requirement or either constant alone and this fails.
+    const srs = readFileSync(`${ROOT}/documentation/SocialU_SRS_Editable.md`, 'utf8');
+    const clause = srs.split('#### SRS-NFR-28, LP')[1].split('Traces to:')[0];
+    const stated = clause.match(/of (\d+) MB or less/);
+    expect(stated?.[1], 'SRS-NFR-28 no longer states a size in MB').toBe('15');
+    const bytes = Number(stated![1]) * 1_000_000;
+    expect(PHOTO_MAX_BYTES).toBe(bytes);
+    expect(GIF_MAX_BYTES).toBe(bytes);
+    expect(PHOTO_TOO_LARGE).toContain(`${stated![1]} MB`);
+    expect(GIF_TOO_LARGE).toContain(`${stated![1]} MB`);
+    // The database is the gate that actually refuses, so it has to hold the same number.
+    const seed = source.get('supabase/migrations/20260929164656_create_socialu.sql') ?? '';
+    const policies = [...seed.matchAll(/\('chat_(?:photo|gif)','[^']+',(\d+)\)/g)].map((m) => Number(m[1]));
+    expect(policies).toHaveLength(4);
+    expect([...new Set(policies)]).toEqual([bytes]);
+  });
+
+  it('records the amendment in Appendix C rather than changing the figure quietly', () => {
+    // An approved requirement that changes without an entry in the revision record is how SRS-201.21 came
+    // to drift (#1646). One number is still an amendment.
+    const srs = readFileSync(`${ROOT}/documentation/SocialU_SRS_Editable.md`, 'utf8');
+    expect(srs).toContain('| LP Chat, 11 December 2026 (NFR-28 size) |');
+  });
+
+  it('no longer describes the sizes as disagreeing, because they do not', () => {
+    for (const path of ['lib/chat-photo.ts', 'lib/chat-gif.ts', 'lib/chat-upload-timeout.ts']) {
       const text = source.get(path) ?? '';
       expect(text).toMatch(/SRS-NFR-28/);
-      expect(text).toMatch(/10 MB/);
       expect(text).toMatch(/15 MB/);
+      // "10 MB" may still appear as history -- what must not come back is the claim of a live mismatch.
+      expect(text).not.toMatch(/wider than NFR-28/);
+      expect(text).not.toMatch(/Reconciling the two figures/);
     }
   });
 

@@ -50,11 +50,11 @@ export function gifFormatError(gif: { type: string } | null | undefined): string
 // ('chat_gif','image/gif',15000000) row, and validate_media refuses on `byte_count > lim`, so a file of
 // exactly this many bytes is allowed. Refusing at 15,000,000 here would turn away a GIF the database
 // would have accepted.
-// SRS-NFR-28 promises that a photo or GIF **of 10 MB or less** finishes sending within five seconds. This
-// ceiling is 15 MB, so the app accepts files that promise covers nothing about. Nothing here enforces a
-// completion time -- SRS-NFR-29's abort in lib/chat-upload-timeout.ts is the only bound, and it applies at
-// five seconds whatever the size. Reconciling the two figures is a team decision: either this comes down to
-// 10 MB or NFR-28's number goes up, and both are approved SRS text.
+// SRS-NFR-28 promises that a photo or GIF **of 15 MB or less** finishes sending within five seconds, which
+// is this ceiling exactly: the promise covers everything the app will accept. It said 10 MB until
+// 11 December 2026, when it was amended to agree with the rest of Chat rather than the rest of Chat being
+// lowered to meet it. Nothing here enforces a completion time -- that depends on the connection --
+// SRS-NFR-29's abort in lib/chat-upload-timeout.ts is what makes a broken promise visible.
 export const GIF_MAX_BYTES = 15_000_000;
 
 export const GIF_TOO_LARGE = 'GIFs must be 15 MB or smaller.';
