@@ -118,9 +118,10 @@ describe('the page, as written', () => {
   });
 
   it('draws a recording that has no link, rather than hiding it', () => {
-    // SRS-215.18 (#1565) put the deleted tombstone at the top of this branch, which pushed the player past
-    // the fixed 1400-character window this used to read. Slice the branch by its real boundary instead --
-    // a magic length silently stops testing the thing it names as soon as the branch grows.
+    // This used to read a fixed 1400 characters from the branch start. SRS-215.18 put a tombstone at the
+    // top of the branch and SRS-215.15 put a waveform in the middle of it; either alone pushed the player
+    // past that window. Slice by the real boundary instead -- a magic length silently stops testing the
+    // thing it names as soon as the branch grows, and this branch grew twice in one day.
     const start = page.indexOf("message.kind === 'voice'");
     const end = page.indexOf(": message.kind === 'photo'", start);
     expect(start, 'the voice branch must exist').toBeGreaterThan(-1);
@@ -135,15 +136,19 @@ describe('the page, as written', () => {
   });
 
   it('carries the duration with the file rather than beside it', () => {
-    expect(page).toContain('useState<{ file: File; durationMs: number } | null>(null)');
+    // What the composer holds keeps growing -- SRS-215.15 added the waveform next to the duration -- so
+    // this names what must travel together rather than the exact shape of the state.
+    expect(page).toMatch(/useState<\{ file: File; durationMs: number;?[^}]*\} \| null>\(null\)/);
   });
 });
 
 describe('the recorder, as written', () => {
   it('hands the duration back with the file', () => {
     // This panel is the only thing that knows it: the encoder writes no duration into the WebM.
-    expect(recorder).toContain('onRecorded: (voice: File, durationMs: number) => void');
-    expect(recorder).toContain('handlers.current.onRecorded(pending, recordedMs)');
+    // Pinned as a prefix: the duration must still travel with the file, and SRS-215.15 adds the shape
+    // behind it rather than replacing anything.
+    expect(recorder).toMatch(/onRecorded: \(voice: File, durationMs: number[,)]/);
+    expect(recorder).toMatch(/handlers\.current\.onRecorded\(pending, recordedMs[,)]/);
   });
 });
 

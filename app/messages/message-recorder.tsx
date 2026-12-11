@@ -20,6 +20,7 @@ import {
   type RecorderAction,
   VOICE_MAX_LABEL, formatElapsed, limitMessage, microphoneError, oversized,
   reachedDurationLimit, recorderActions, recordingType, releaseMicrophone, storedVoiceType,
+  samplesToPeaks, startListening, stopListening,
 } from '../../lib/chat-voice';
 import styles from './messages.module.css';
 
@@ -36,9 +37,13 @@ export function MessageRecorder({ id, onRecorded, onClose }:
   // SRS-215.13 (#1560): the duration goes with the file. This panel is the only place that knows it --
   // it timed the recording for SRS-215.2's clock -- and the encoder does not write it into the WebM, so
   // if it is not handed over here it cannot be recovered without downloading the whole recording back.
-  { id: string; onRecorded: (voice: File, durationMs: number) => void; onClose: () => void }) {
+  { id: string; onRecorded: (voice: File, durationMs: number, peaks: number[]) => void; onClose: () => void }) {
   const stream = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
+  // SRS-215.15: the amplitudes collected while recording, and the graph that reads them. Separate from
+  // the MediaRecorder on purpose -- that one encodes, this one only listens, and neither needs the other.
+  const samples = useRef<number[]>([]);
+  const listening = useRef<{ context: AudioContext; source: MediaStreamAudioSourceNode; analyser: AnalyserNode; timer: number } | null>(null);
   const chunks = useRef<Blob[]>([]);
   const mounted = useRef(false);
   const startedAt = useRef(0);
@@ -91,6 +96,7 @@ export function MessageRecorder({ id, onRecorded, onClose }:
           stoppedByLimit.current = false;
           chunks.current = [];
           // SRS-215.8, the recording that ends: hand back, because this is the path with a file in it.
+          stopListening(listening.current); listening.current = null;
           releaseMicrophone(null, stream.current, { handBack: true });
           stream.current = null;
           recorder.current = null;
@@ -113,9 +119,16 @@ export function MessageRecorder({ id, onRecorded, onClose }:
           setPending(file);
         };
         media.start();
+        // SRS-215.15: listen alongside the encoder. The samples are taken here, while the microphone is
+        // already open, because the alternative -- decoding the finished file -- is the download that
+        // SRS-215.13's preload="none" exists to avoid, and it would have to happen on every recipient's
+        // device rather than once on the sender's.
+        samples.current = [];
+        listening.current = startListening(microphone, (level) => { samples.current.push(level); });
         startedAt.current = Date.now();
         if (!canceled) setRecording(true);
       } catch (cause) {
+        stopListening(listening.current); listening.current = null;
         releaseMicrophone(recorder.current, stream.current);
         recorder.current = null;
         stream.current = null;
@@ -127,6 +140,7 @@ export function MessageRecorder({ id, onRecorded, onClose }:
       mounted.current = false;
       // SRS-215.8, the student who leaves the conversation: nothing is handed back, because they
       // navigated away rather than finished.
+      stopListening(listening.current); listening.current = null;
       releaseMicrophone(recorder.current, stream.current);
       recorder.current = null;
       stream.current = null;
@@ -161,7 +175,7 @@ export function MessageRecorder({ id, onRecorded, onClose }:
   // SRS-215.7: the recording the student decided to keep, and the only path out of this panel that
   // carries a file with it.
   function keep() {
-    if (pending) handlers.current.onRecorded(pending, recordedMs);
+    if (pending) handlers.current.onRecorded(pending, recordedMs, samplesToPeaks(samples.current));
   }
 
   // SRS-215.7 and SRS-215.8: throw the recording away and give the microphone back. onRecorded is
@@ -171,6 +185,7 @@ export function MessageRecorder({ id, onRecorded, onClose }:
   // Released here rather than left to unmount: the microphone goes out when the student says so, not
   // whenever React gets round to it, and that holds now that this panel stays mounted after a stop.
   function discard() {
+    stopListening(listening.current); listening.current = null;
     releaseMicrophone(recorder.current, stream.current);
     recorder.current = null;
     stream.current = null;

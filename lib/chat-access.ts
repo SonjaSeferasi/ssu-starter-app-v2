@@ -40,7 +40,7 @@ export const GROUP_NAME_LENGTH = 'Group names must be 1 to 50 characters.';
 // Arguments are mostly strings -- ids and keys arrive that way and PostgREST casts them -- but not all
 // of them are: SRS-215.13's duration is a number the sender may not have, and `null` is the honest way
 // to say so rather than the string "null" or a sentinel the database would have to decode.
-export async function chatOperation(fn: string, args: Record<string, string | number | null>) {
+export async function chatOperation(fn: string, args: Record<string, string | number | number[] | null>) {
   // Server-only: the participant check runs inside the database function (#299).
   const { data, error } = await accountClient().rpc(fn, args);
   if (error) {

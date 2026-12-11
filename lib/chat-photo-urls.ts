@@ -11,10 +11,12 @@ type HistoryPhoto = {
   storage_key: string; mime_type?: string; display_storage_key?: string | null;
   // SRS-215.13 (#1560): how long the recording runs, stored beside the object it describes.
   duration_ms?: number | null;
+  peaks?: number[] | null;
 };
 type HistoryMessage = {
   id: string; kind?: string; photo_url?: string | null; voice_url?: string | null;
   duration_ms?: number | null;
+  peaks?: number[] | null;
 };
 type History = { messages?: HistoryMessage[]; photos?: Record<string, HistoryPhoto> };
 
@@ -67,6 +69,9 @@ export async function withPhotoUrls<T extends History>(history: T): Promise<T> {
       // and because socialu_send_voice already names it `duration_ms` on the message it broadcasts --
       // a recording should not describe itself one way when it arrives and another on reload.
       message.duration_ms = photos[message.id]?.duration_ms ?? null;
+      // SRS-215.15: the shape comes from the same media map, for the same reason -- it describes the
+      // stored object, and the history is where a recipient first learns of it.
+      message.peaks = photos[message.id]?.peaks ?? null;
     } else message.photo_url = url;
   }
   // The page refreshes shortly before this, so the links it is holding never expire while it is open.
