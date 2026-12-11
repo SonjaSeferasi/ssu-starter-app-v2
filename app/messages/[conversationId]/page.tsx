@@ -20,10 +20,11 @@ import { InvitePicker } from '../invite-picker';
 import { ReactionChips, ReactionPicker } from '../message-reactions';
 import { SnipePanel } from '../../../components/snipe/snipe-panel';
 import { canSelectForReply, findReplyTarget, keepReplyTarget, replyIndication, replyPreview, replyQuote, toggleReplyTarget, type ReplyTargets } from '../../../lib/chat-reply';
-import { PHOTO_ACCEPT, PHOTO_SEND_FAILED, choosePhoto, describeChosenPhoto, photoError, type ChosenPhoto } from '../../../lib/chat-photo';
+import { PHOTO_ACCEPT, PHOTO_SEND_FAILED, PHOTO_SEND_TIMED_OUT, choosePhoto, describeChosenPhoto, photoError, type ChosenPhoto } from '../../../lib/chat-photo';
 import { MessageCamera } from '../message-camera';
 import { MessageRecorder } from '../message-recorder';
-import { GIF_ACCEPT, GIF_SEND_FAILED, chooseGif, describeChosenGif, gifError } from '../../../lib/chat-gif';
+import { GIF_ACCEPT, GIF_SEND_FAILED, GIF_SEND_TIMED_OUT, chooseGif, describeChosenGif, gifError } from '../../../lib/chat-gif';
+import { uploadWithTimeout } from '../../../lib/chat-upload-timeout';
 import {
   VOICE_DELETED, VOICE_DELETE_CONFIRM, VOICE_SEND_FAILED, canDeleteVoice, togglePlaying, voiceDurationLabel,
   voicePlayLabel,
@@ -765,9 +766,13 @@ function Conversation() {
     try {
       const form = new FormData();
       form.append('photo', file);
-      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/photos`, {
-        method: 'POST', headers: { Authorization: `Bearer ${storedAccessToken() ?? ''}` }, body: form,
-      });
+      // SRS-NFR-29: five seconds, then the upload is failed rather than left hanging. The chosen photo
+      // stays in the composer either way, so sending it again is one tap (SRS-NFR-30).
+      const response = await uploadWithTimeout(
+        `/api/conversations/${encodeURIComponent(conversationId)}/photos`,
+        { method: 'POST', headers: { Authorization: `Bearer ${storedAccessToken() ?? ''}` }, body: form },
+        PHOTO_SEND_TIMED_OUT,
+      );
       const data = await response.json().catch(() => ({}));
       if (response.status === 404) { setHistory('denied'); return; }
       if (!response.ok) throw new Error(data.error || PHOTO_SEND_FAILED);
@@ -832,9 +837,12 @@ function Conversation() {
     try {
       const form = new FormData();
       form.append('gif', file);
-      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/gifs`, {
-        method: 'POST', headers: { Authorization: `Bearer ${storedAccessToken() ?? ''}` }, body: form,
-      });
+      // SRS-NFR-29: the same five seconds as the photo, from the same place.
+      const response = await uploadWithTimeout(
+        `/api/conversations/${encodeURIComponent(conversationId)}/gifs`,
+        { method: 'POST', headers: { Authorization: `Bearer ${storedAccessToken() ?? ''}` }, body: form },
+        GIF_SEND_TIMED_OUT,
+      );
       const data = await response.json().catch(() => ({}));
       if (response.status === 404) { setHistory('denied'); return; }
       if (!response.ok) throw new Error(data.error || GIF_SEND_FAILED);

@@ -111,3 +111,8 @@ export const GIF_BYTES_REJECTED = 'That file is not a GIF. Choose it again.';
 // What the student is told when the GIF was chosen correctly but could not be sent. The format and size
 // refusals name what to fix; this one does not pretend to, because nothing about the file is wrong.
 export const GIF_SEND_FAILED = 'Your GIF could not be sent. Please try again.';
+
+// SRS-NFR-29: the same for a GIF that ran out of time instead of being refused. A GIF may be a good
+// deal larger than a photo in practice, so this is the message of the two more likely to be seen.
+export const GIF_SEND_TIMED_OUT =
+  'Your GIF took too long to send and was not sent. Please try again.';
