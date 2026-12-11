@@ -9,12 +9,17 @@
    list down to nothing -- at 910px it was reaching 69px wide. */
 .page { display: grid; grid-template-columns: minmax(0, 300px) minmax(500px, 1fr); gap: 16px; max-width: 1280px; min-height: calc(100dvh - 76px); margin: 0 auto; padding: clamp(16px, 2.5vw, 28px); }
 .listPanel, .conversation { border: 1px solid #d3e2da; border-radius: 16px; background: #f8fbf8; }
-.listPanel { padding: 24px 12px; }
+/* SRS-216.1 (#1655): the list is drawn as a phone -- a dark header carrying the student's own state, then
+   the tabs, the search and the rows. The requirement is about one list always being there; the phone is the
+   treatment. Padding moves inside so the header can run edge to edge under the rounded corners. */
+.listPanel { padding: 0; overflow: hidden; border-radius: 28px; background: #ffffff; }
+.panelHeader { padding: 18px 18px 16px; background: #0f4b31; color: #ffffff; }
+.panelBody { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 10px 10px 14px; overflow-x: hidden; }
 /* The Messages list stays pinned beside the conversation and scrolls on its own: the heading, tabs and New group
    button stay put while only the conversations scroll, separately from the chat history (wide screens). */
 .listPanel { position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 360px; }
 :global([data-navigation='bottom']) .listPanel { height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px) - 85px); }
-.heading { margin: 0 12px 20px; color: #102c30; font-size: 28px; font-weight: 700; letter-spacing: -.6px; }
+.heading { margin: 0 0 10px; color: #ffffff; font-size: 25px; font-weight: 700; letter-spacing: -.5px; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 10px; background: #e6efe9; }
 .tab { min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: #536963; font: inherit; font-size: 15px; cursor: pointer; }
 .tab[aria-pressed='true'] { background: #c0ddcb; color: #102c30; font-weight: 700; }
@@ -29,7 +34,10 @@
 .conversationItem:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
 .itemAvatar { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; background: #c0ddcb; color: #28634e; font-size: 19px; font-weight: 700; }
 .conversationItem[aria-current='page'] .itemAvatar { background: #f8fbf8; }
-.itemText { display: grid; gap: 3px; flex: 1; min-width: 0; }
+/* SRS-216.1 (#1655): a grid item's min-width is auto, so without minmax(0, 1fr) the preview sets the row's
+   width from its own text and the whole list scrolls sideways. Invisible at 300px; at the 240px the panel
+   takes between 768 and 1080 it put a scrollbar under the rows and cut the timestamp off. */
+.itemText { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; flex: 1; min-width: 0; }
 .itemName { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 16px; font-weight: 700; }
 /* The name truncates; the "Past group" mark beside it never does, so it cannot be half-read. */
 .itemNameText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -38,7 +46,7 @@
    background, 6.3:1 -- above the 4.5:1 this size of text needs. */
 .formerBadge { flex-shrink: 0; padding: 2px 9px; border-radius: 999px; background: #dfe7e3; color: #40564f; font-size: 11px; font-weight: 700; letter-spacing: .02em; }
 .itemLine { display: flex; align-items: baseline; gap: 8px; color: #536963; font-size: 14px; }
-.itemPreview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.itemPreview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .itemTime { flex-shrink: 0; margin-left: auto; font-size: 12px; }
 /* SRS-212.4 (#329): unread conversations show a dot and a bold name and preview; tabs show a dot too. */
 .unreadDot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: #39775e; }
@@ -358,23 +366,30 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    390 x 844) -- those should not start applying to a 1024px laptop window.
    At 1081px the list is 230px and the conversation 500px, which is the last width where both are usable;
    under that the conversation takes the page and the list is one click away, as it already is on phones. */
+/* SRS-216.1 (#1655): 768 pixels is where the two stop fitting side by side, and it is the clause's number.
+   It used to be 1081, which meant a 1024px laptop window showed a conversation with no list beside it --
+   the thing this requirement exists to stop. Below 1081 the list narrows to 240px rather than disappearing;
+   240 + 16 + the conversation still clears 768.
+
+   768 is a new boundary for this application: the rest of the CSS turns at 700, and at 600, 680, 1000 and
+   1100. There was no shared variable to reuse. */
 @media (max-width: 1080px) {
-  .page { grid-template-columns: minmax(0, 1fr); }
-  .withConversation .listPanel, .emptyConversation { display: none; }
+  .page { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); }
 }
 
-/* Phones: the list page shows the list; a conversation page shows the conversation. */
-@media (max-width: 900px) {
+/* Under 768 only one of the two is shown, and the conversation wins: a student who opened one came to read
+   it. The back control is how they return to the list (SRS-216.1, second half). */
+@media (max-width: 767px) {
   .page { grid-template-columns: minmax(0, 1fr); padding: 16px; }
   .withConversation .listPanel, .emptyConversation { display: none; }
-  /* Phones show the list and the conversation on separate pages, so the list scrolls with the page. */
+  /* The list has the page to itself here, so it scrolls with the page rather than inside its own box. */
   .listPanel, :global([data-navigation='bottom']) .listPanel { position: static; height: auto; min-height: 0; }
   .conversationList { overflow: visible; }
   .backButton { display: grid; }
   .closeButton { display: none; }
-  /* SRS-510.1 (#622): measured at 390 × 844 beside the side rail, one header row left the title 0 px wide (one
-     letter per line). The header wraps instead: back, avatar and title share the first row and the Invite /
-     Members buttons move to the next row, on the right. */
+  /* SRS-510.1 (#622): measured at 390 x 844 beside the side rail, one header row left the title 0 px wide
+     (one letter per line). The header wraps instead: back, avatar and title share the first row and the
+     Invite / Members buttons move to the next row, on the right. */
   .header { flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 14px 16px; }
   .headerText { flex: 1 1 120px; }
   .header .inviteButton { margin-left: 0; }

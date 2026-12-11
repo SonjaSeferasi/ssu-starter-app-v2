@@ -142,9 +142,16 @@ export function ConversationListPanel() {
 
   return (
     <section className={styles.listPanel} aria-label="Conversations">
-      <h1 className={styles.heading}>Messages</h1>
-      {/* SRS-214.4 (#1510): the same preference as Game Room’s, set from where it is read. */}
-      <PresenceVisibility />
+      {/* SRS-216.1 (#1655): the panel's own header, drawn as a phone's. It carries the heading and the
+          student's own presence, which is the one piece of their state that belongs to them rather than to
+          a conversation. Their name is not here yet: nothing client-side holds it, and fetching it belongs
+          with SRS-216.4's settings sheet rather than with the layout. */}
+      <div className={styles.panelHeader}>
+        <h1 className={styles.heading}>Messages</h1>
+        {/* SRS-214.4 (#1510): the same preference as Game Room’s, set from where it is read. */}
+        <PresenceVisibility />
+      </div>
+      <div className={styles.panelBody}>
       <div className={styles.tabs}>
         <button type="button" className={styles.tab} aria-pressed={tab === 'dms'} onClick={() => { setTab('dms'); setPicking(false); setConfirmingGroup(false); }}>
           DMs{unreadIn('private') && <><span className={styles.tabDot} aria-hidden="true" /><span className={styles.srOnly}> (unread)</span></>}
@@ -236,6 +243,7 @@ export function ConversationListPanel() {
           })}
         </ul>
       )}
+      </div>
     </section>
   );
 }
