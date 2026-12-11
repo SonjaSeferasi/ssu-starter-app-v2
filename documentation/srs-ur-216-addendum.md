@@ -13,7 +13,14 @@ Written from the mockups of 11 December 2026, which are on the design canvas rat
 This started as eleven clauses under two user requirements, one for the surface and one for the wallpaper.
 LP's decision on 11 December 2026: **one requirement, five clauses**, approved the same day with two
 numbers changed -- the movement in SRS-216.3 is 300 milliseconds rather than 400, and SRS-216.1's
-breakpoint is 768 pixels rather than the 900 the mockup was drawn at. A student does not experience the
+breakpoint is 768 pixels rather than the 900 the mockup was drawn at.
+
+768 is a new boundary for this application, not an existing one: the CSS in use today turns at 700 pixels
+in 33 places, and at 600, 680, 1000 and 1100 elsewhere. Chat will be the first thing in SocialU to turn at
+768. That is LP's decision and the clause says 768; it is recorded here so that nobody implementing it
+assumes there is a shared breakpoint to reuse.
+
+A student does not experience the
 list, the status switch and the wallpaper as separate wants — they are what Chat looks and feels like — and
 eleven clauses would have meant eleven branches for one redesign.
 
