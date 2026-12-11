@@ -322,6 +322,9 @@ export function samplesToPeaks(samples: readonly number[], bars = WAVEFORM_BARS)
   // Silence stays silence. Normalising it would turn the noise floor into a full-height waveform and
   // promise sound that is not there.
   if (loudest <= 0) return slices.map(() => 0);
+  // What is STORED is each moment relative to the loudest one -- a fact about the recording, not a
+  // drawing decision. How tall to draw them is barHeights' problem, below, so the scale can change
+  // without a migration and so recordings already sent benefit from any change.
   return slices.map((p) => Math.min(100, Math.max(0, Math.round((p / loudest) * 100))));
 }
 
@@ -343,6 +346,28 @@ export function peaksFromForm(value: unknown): number[] | null {
 
 export function peaksForSend(peaks: readonly number[] | null | undefined): string {
   return Array.isArray(peaks) && peaks.length ? peaks.join(',') : '';
+}
+
+// How tall to draw each stored peak.
+//
+// Scaled against a high percentile, NOT the maximum -- and this is the one thing real audio taught that
+// synthetic data never would. Dividing by the loudest bar makes the whole picture hostage to a single
+// transient: one click, pop or knock against the microphone pins that bar at the top and crushes speech
+// to the floor. The first recording ever made came back as 32 bars of 1 and a single 100 -- a flat line
+// with a spike, which is not the shape of anything.
+//
+// Done here rather than when the peaks are computed so that the recordings already in the database are
+// redrawn properly too, and so the scale is never frozen into stored data.
+//
+// The loud moment still saturates. It just stops deciding the scale for everything else.
+export function barHeights(peaks: readonly number[] | null | undefined): number[] {
+  if (!Array.isArray(peaks) || !peaks.length) return [];
+  const usable = peaks.map((p) => (Number.isFinite(p) && p > 0 ? p : 0));
+  const sorted = [...usable].sort((a, b) => a - b);
+  const loudest = sorted[sorted.length - 1];
+  if (loudest <= 0) return usable.map(() => 0);
+  const reference = sorted[Math.max(0, Math.ceil(sorted.length * 0.95) - 1)] || loudest;
+  return usable.map((p) => Math.min(100, Math.max(0, Math.round((p / reference) * 100))));
 }
 
 // A recording sent before this card has no shape stored, and nothing can recover one without downloading

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  WAVEFORM_BARS, barPlayed, hasWaveform, peaksForSend, peaksFromForm, playedFraction,
+  WAVEFORM_BARS, barHeights, barPlayed, hasWaveform, peaksForSend, peaksFromForm, playedFraction,
   samplesToPeaks, seekFraction, seekTime,
 } from '../lib/chat-voice';
 
@@ -30,9 +30,9 @@ describe('reducing what was heard to what is stored', () => {
     expect(samplesToPeaks([1, 0, 0.5, 0.5], 2)).toEqual([100, 50]);
   });
 
-  it('normalises so the loudest bar is full height', () => {
-    // A quietly recorded message must still be legible. The picture is the shape of this recording, not
-    // how loud it is next to anybody else's.
+  it('stores each moment relative to the loudest one', () => {
+    // A quietly recorded message must still be legible. What is stored is a fact about the recording --
+    // how loud each moment was against its own loudest -- not a decision about how tall to draw it.
     expect(samplesToPeaks([0.02, 0.01], 2)).toEqual([100, 50]);
     expect(samplesToPeaks([1, 0.5], 2)).toEqual([100, 50]);
   });
@@ -58,15 +58,57 @@ describe('reducing what was heard to what is stored', () => {
   });
 
   it('covers every sample, so the end of a recording is not dropped', () => {
-    // With 41 samples over 40 bars, slicing by a fixed width loses the last one.
+    // Slicing by a fixed width leaves the remainder uncovered. Three samples over two bars is the
+    // smallest case that shows it: the second bar must reach samples 1 AND 2.
     //
-    // Asserting only that the last bar is 100 does NOT catch that: if the loud sample is dropped, every
-    // remaining bar is equal and normalisation makes them all 100, last one included. The quiet bars
-    // are what give it away -- they are only half height while a louder moment exists.
-    const samples = Array.from({ length: 41 }, (_, i) => (i === 40 ? 1 : 0.5));
-    const peaks = samplesToPeaks(samples);
-    expect(peaks.at(-1)).toBe(100);
-    expect(peaks[0]).toBe(50);
+    // Deliberately small. An earlier version used 41 samples with the loudest last, which stopped
+    // distinguishing anything once scaling moved to a percentile -- 40 equal bars and one loud one all
+    // saturate together. Keep the loud part big enough to set the scale either way.
+    expect(samplesToPeaks([0.2, 0.2, 1], 2)).toEqual([20, 100]);
+  });
+});
+
+describe('deciding how tall to draw each bar', () => {
+  it('is not flattened by a single click or knock against the microphone', () => {
+    // THE BUG REAL AUDIO FOUND, and synthetic data never would. Scaling by the maximum makes the whole
+    // picture hostage to one transient: the first recording ever made came back from the database as 32
+    // bars of 1 and a single 100 -- a flat line with a spike, which is not the shape of anything.
+    const stored = Array.from({ length: 40 }, (_, i) => (i === 20 ? 100 : 10));
+    const drawn = barHeights(stored);
+
+    expect(drawn[20], 'the loud moment still saturates').toBe(100);
+    // The speech must stay legible rather than sitting on the floor. Scaling by the maximum would leave
+    // every one of these at 10, which is what the real recording looked like.
+    expect(Math.min(...drawn.filter((_, i) => i !== 20))).toBeGreaterThan(50);
+  });
+
+  it('redraws the recording that exposed this, legibly', () => {
+    // The actual array from the database, which drew as a flat line with one spike.
+    const stored = [1,1,1,1,1,17,23,19,3,10,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,100,1,1,17,1,1];
+    const drawn = barHeights(stored);
+    expect(drawn.filter((h) => h > 25).length, 'the speech is visible').toBeGreaterThan(4);
+    expect(Math.max(...drawn)).toBe(100);
+  });
+
+  it('leaves an evenly loud recording alone', () => {
+    expect(barHeights([50, 50, 50])).toEqual([100, 100, 100]);
+  });
+
+  it('draws silence as silence', () => {
+    expect(barHeights([0, 0, 0])).toEqual([0, 0, 0]);
+  });
+
+  it('has nothing to draw without peaks', () => {
+    expect(barHeights([])).toEqual([]);
+    expect(barHeights(null)).toEqual([]);
+    expect(barHeights(undefined)).toEqual([]);
+  });
+
+  it('never exceeds full height, whatever it is handed', () => {
+    for (const h of barHeights([1, 50, 100, 1000, -5, Number.NaN])) {
+      expect(h).toBeGreaterThanOrEqual(0);
+      expect(h).toBeLessThanOrEqual(100);
+    }
   });
 });
 
@@ -211,6 +253,12 @@ describe('the player, as written', () => {
     const start = page.indexOf('className={styles.voiceShape}');
     const branch = page.slice(start, page.indexOf('styles.voiceDuration', start));
     expect(branch).toMatch(/aria-hidden="true"/);
+  });
+
+  it('draws through barHeights rather than the stored numbers', () => {
+    // The stored peaks are a fact about the recording; how tall to draw them is a separate decision.
+    // Drawing them raw is precisely the flat-line-with-a-spike this card had to fix.
+    expect(page).toMatch(/barHeights\(message\.peaks\)\.map\(/);
   });
 
   it('falls back to a plain bar for a recording with no stored shape', () => {

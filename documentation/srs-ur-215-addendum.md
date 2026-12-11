@@ -289,8 +289,17 @@ SRS-215.8 releases it there.
 
 What is stored is up to 64 numbers, 0–100, on `media_assets` beside `duration_ms`. Not the audio: you
 cannot reconstruct speech from 64 amplitude buckets any more than you can from the length. The peak of
-each slice, not the average — averaging flattens speech into a smudge — normalised so the loudest bar is
-full height, which is what makes a quietly recorded message legible.
+each slice, not the average — averaging flattens speech into a smudge.
+
+**Storing and drawing are separate, and finding that out cost a bug.** What is stored is each moment
+relative to the loudest one: a fact about the recording. How tall to draw it is a display decision, made
+at render time against a high percentile rather than the maximum.
+
+The first version scaled by the maximum, when the peaks were computed. The first real recording came back
+as **32 bars of 1 and a single 100** — one click or knock against the microphone pinned the top and
+crushed the speech to the floor, a flat line with a spike, which is not the shape of anything. Every test
+passed, because synthetic samples have no transients. Moving the scale to render time fixed the
+recordings already in the database as well, and means the curve can change without a migration.
 
 Like the duration, the numbers come from the sender's device and nothing verifies them. A shape that is
 missing, too long or out of range is dropped and the recording is still sent: a wrong picture is a far

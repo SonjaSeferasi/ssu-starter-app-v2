@@ -26,7 +26,7 @@ import { MessageRecorder } from '../message-recorder';
 import { GIF_ACCEPT, GIF_SEND_FAILED, chooseGif, describeChosenGif, gifError } from '../../../lib/chat-gif';
 import {
   VOICE_SEND_FAILED, togglePlaying, voiceDurationLabel, voicePlayLabel,
-  WAVEFORM_BARS, barPlayed, hasWaveform, peaksForSend, playedFraction, seekFraction, seekTime,
+  WAVEFORM_BARS, barHeights, barPlayed, hasWaveform, peaksForSend, playedFraction, seekFraction, seekTime,
 } from '../../../lib/chat-voice';
 import { PHOTO_DELETED, PHOTO_DELETE_CONFIRM, PHOTO_UNAVAILABLE, canDeletePhoto, markPhotoDeleted, photoLinkRefreshDelay, photoLinksExpired } from '../../../lib/chat-photo-links';
 import { DELETE_CONVERSATION_CONFIRM, DELETE_CONVERSATION_FAILED, DELETE_CONVERSATION_LABEL, FORMER_MEMBER_NOTICE, canDeleteConversation, isReadOnly } from '../../../lib/chat-former-member';
@@ -1125,10 +1125,12 @@ function Conversation() {
                               onPointerMove={(event) => { if (event.buttons === 1) seekVoice(message.id, event); }}
                               onKeyDown={(event) => nudgeVoice(message.id, event)}>
                               {hasWaveform(message.peaks)
-                                ? (message.peaks ?? []).map((peak, index) => (
+                                /* barHeights decides how tall each stored peak is drawn; the stored
+                                   numbers are the recording, not the picture. */
+                                ? barHeights(message.peaks).map((height, index, all) => (
                                     <span key={index} aria-hidden="true"
-                                      className={`${styles.voiceBar}${barPlayed(index, (message.peaks ?? []).length, voiceAt[message.id] ?? 0) ? ` ${styles.voiceBarPlayed}` : ''}`}
-                                      style={{ height: `${Math.max(8, peak)}%` }} />
+                                      className={`${styles.voiceBar}${barPlayed(index, all.length, voiceAt[message.id] ?? 0) ? ` ${styles.voiceBarPlayed}` : ''}`}
+                                      style={{ height: `${Math.max(8, height)}%` }} />
                                   ))
                                 /* A recording sent before this card has no stored shape, and the only way
                                    to make one now would be to download and decode it -- the very fetch
