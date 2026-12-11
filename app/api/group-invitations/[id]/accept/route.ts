@@ -3,6 +3,8 @@ import { chatOperation, invitationIdParam } from '../../../../../lib/chat-access
 export const dynamic = 'force-dynamic';
 
 // SRS-205.6 (#494) and SRS-205.7 (#792): the invited student accepts and joins the group in the same step.
+// SRS-NFR-32: accepting and joining are the same transaction, which is what keeps the membership change
+// inside its five seconds -- the page opens the group from this response rather than polling for it.
 // Returns the joined group's ID and member count so the page can open it right away.
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {

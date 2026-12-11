@@ -39,6 +39,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       return Response.json({ message }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
     }
     const text = typeof body.text === 'string' ? body.text : '';
+    // SRS-NFR-26: the 500-character limit. Enforced three times on purpose -- here, in socialu_send_message
+    // (errcode 22023) and by text_content VARCHAR(500) -- so a request that skips this route still cannot
+    // store a longer message. The only other place that names NFR-26 is the Supports: comment on the unused
+    // message_requests table, which is not where it is enforced.
     if (!text.trim() || text.length > 500) throw new AccountError('Messages must contain 1 to 500 characters.', 400);
     // An absent replyTo sends an ordinary message; a malformed one is refused here rather than reaching the
     // database, so a bad id cannot look like a missing message. The parameter is left out entirely when there

@@ -12,6 +12,8 @@ import sharing from '../../components/snipe/snipe-sharing-permissions.module.css
 // Messages home in the UI design's chat layout. Choosing a conversation opens /messages/[conversationId].
 export default function MessagesPage() {
   const session = useNavigationSession();
+  // SRS-NFR-31: the refresh is what puts the five seconds within reach -- the list redraws on the broadcast
+  // rather than on a timer, so nothing waits for a poll to come round.
   // SRS-212.4 (#329): a new live message refreshes the list so its unread dot appears without a reload.
   // SRS-202.6 (#844): so does a group being renamed, so the list shows its new name, and (#823) a new group
   // invitation, so it appears on the Groups tab.

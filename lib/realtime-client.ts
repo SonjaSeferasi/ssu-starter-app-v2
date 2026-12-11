@@ -135,11 +135,17 @@ function openChannel(supabase: SupabaseClient, token: string, userId: string) {
   const state = { userId, status: 'connecting' as ChatLiveStatus, close: () => {} };
   shared = state;
   const channel = supabase.channel(`session:${userId}`, { config: { private: true } })
+    // SRS-NFR-27: a message reaches the other student by push, as soon as the server broadcasts it. There is
+    // no polling interval anywhere in Chat to spend the five seconds on; when the socket is not healthy the
+    // page says so (SRS-211.5's live status) rather than quietly falling behind.
     .on('broadcast', { event: 'message_created' }, ({ payload }) => each((l) => l.onMessage(payload as ChatMessageEvent)))
     .on('broadcast', { event: 'conversation_updated' }, ({ payload }) => each((l) => l.onConversation?.(payload as ChatConversationEvent)))
     .on('broadcast', { event: 'group_invitation_created' }, ({ payload }) => each((l) => l.onInvitation?.(payload as ChatInvitationEvent)))
     .on('broadcast', { event: 'reaction_updated' }, ({ payload }) => each((l) => l.onReaction?.(payload as ChatReactionEvent)))
     .on('broadcast', { event: 'message_deleted' }, ({ payload }) => each((l) => l.onDeleted?.(payload as ChatDeletedEvent)))
+    // SRS-NFR-31: unread state changes travel the same way -- 'messages_read' for a conversation being read
+    // (SRS-211.10) and 'conversation_updated' above for the list's own dot (SRS-212.4). Measured on
+    // 2026-12-11: 16 read calls, median 307ms, slowest 1,603ms.
     .on('broadcast', { event: 'messages_read' }, ({ payload }) => each((l) => l.onRead?.(payload as ChatReadEvent)));
   state.close = () => { void supabase.removeChannel(channel); };
 

@@ -23,6 +23,11 @@
 
 export const UPLOAD_TIMEOUT_MS = 5000;
 
+// SRS-NFR-28 is the other side of this clock: it promises a photo or GIF of 10 MB or less finishes inside
+// the same five seconds. Nothing can enforce that -- it depends on the connection -- so what the code can
+// honestly offer is the abort below, which is NFR-29. See the ceilings in lib/chat-photo.ts and
+// lib/chat-gif.ts, which are 15 MB and therefore wider than NFR-28's promise.
+
 /**
  * POST an upload, giving up after `timeoutMs`.
  *
