@@ -114,6 +114,56 @@ export function backgroundById(id: string | null | undefined): ChatBackground {
   return CHAT_BACKGROUNDS.find((background) => background.id === id) ?? FOLLOW;
 }
 
+// ---- what a message is drawn on, over a picture ---------------------------------------------------
+
+/**
+ * SRS-216.5 (#1660, task #1679): the floor, and where it actually comes from.
+ *
+ * The card asked for a scrim behind the bubbles, strong enough that the floor holds on the darkest and
+ * the lightest possible photograph. I derived what that would cost, in __tests__/chat-background-contrast
+ * .test.ts, and it does not work: to put 4.5:1 ink straight onto an arbitrary photograph the veil has to
+ * reach about 0.60, and no veil of any strength separates every bubble fill from every photograph at even
+ * 3:1 in light appearance -- the own-message green sits in the middle of the range, so a veil that pushes
+ * a white photograph away from it pulls a black one towards it. A scrim that did the job would be a
+ * curtain over the student's own picture.
+ *
+ * So the floor comes from two things that do not depend on the picture at all:
+ *
+ *   1. every piece of text sits on an opaque surface -- a bubble, or the chip a time and a status get
+ *   2. each bubble carries an outline chosen against its own fill, not against what is behind it
+ *
+ * The scrim stays, at a strength that calms a busy photograph rather than hiding it, and the tests say
+ * what it buys instead of claiming it is the guarantee.
+ */
+/**
+ * Every bubble fill Chat draws, with the outline it wears over a picture.
+ *
+ * Three of the four take the light outline, which is the measurement talking rather than a theme: the
+ * own-message green is dark enough that a dark outline against it comes to 2.90:1, under the 3:1 a
+ * component boundary needs. The pairing is per bubble, not per appearance, for that reason.
+ */
+export const BUBBLE_EDGES = [
+  { what: 'incoming, light appearance', fill: '#e6efe9', outline: '#0d2a20' },
+  { what: 'own, light appearance', fill: '#39775e', outline: '#eaf3ee' },
+  { what: 'incoming, dark appearance', fill: '#2d3b50', outline: '#eaf3ee' },
+  { what: 'own, dark appearance', fill: '#315b48', outline: '#eaf3ee' },
+] as const;
+
+/** Laid over an uploaded picture. Not the floor -- see above -- but it keeps a busy photograph quiet. */
+export const UPLOAD_SCRIM = {
+  light: { colour: '#0a1410', alpha: 0.28 },
+  dark: { colour: '#f4faf6', alpha: 0.22 },
+} as const;
+
+/** sRGB compositing, which is what the browser does when one colour is drawn over another. */
+export function over(top: string, alpha: number, bottom: string): string {
+  const hex = (c: string) => c.replace('#', '');
+  const [t, b] = [hex(top), hex(bottom)];
+  const channels = [0, 2, 4].map((i) =>
+    Math.round(alpha * parseInt(t.slice(i, i + 2), 16) + (1 - alpha) * parseInt(b.slice(i, i + 2), 16)));
+  return `#${channels.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
 // ---- contrast ----------------------------------------------------------------------------------------
 
 function channel(value: number): number {
