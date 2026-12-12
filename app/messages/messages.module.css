@@ -33,6 +33,14 @@
 .statusPlaying { border-color: #1d6243; background: #9fe1cb; }
 .statusText { flex: 1; color: #102c30; font-size: 14px; }
 .statusWhen { color: #536963; font-size: 12px; }
+/* SRS-216.5 (#1660, task #1677): the picker's swatches and the scope choice under them. */
+.backgroundGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.backgroundSwatch { position: relative; display: block; width: 100%; height: 56px; padding: 0; border: 1px solid #d3e2da; border-radius: 10px; cursor: pointer; }
+.backgroundSwatch[aria-pressed='true'] { border: 2px solid #17663f; }
+.backgroundSwatch:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
+.backgroundTick { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: #17663f; color: #ffffff; }
+.scopeChoice { display: flex; flex-direction: column; gap: 4px; }
+.scopeOption { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
 /* The Messages list stays pinned beside the conversation and scrolls on its own: the heading, tabs and New group
    button stay put while only the conversations scroll, separately from the chat history (wide screens). */
 .listPanel { position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 360px; }
@@ -158,6 +166,21 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .subtitle:empty { display: none; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #9fb3aa; }
 .messages { flex: 1; display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 24px; overflow-y: auto; list-style: none; }
+/* SRS-216.5 (#1660, task #1677): the background a student chose for this conversation. The paint is set
+   from the preset in lib/chat-backgrounds.ts, as a custom property, so the stylesheet holds the rules and
+   the module holds the colours -- one place each. */
+.messages[data-background] { background: var(--chat-background); }
+/* The clause's last line is about this text, not about the bubbles: a time or a status sits straight on
+   the paint, and a dark preset made it vanish. Each background carries the ink that reads on it, measured
+   in __tests__/chat-backgrounds.test.ts; this is where that ink is used. */
+.messages[data-background] .messageMeta { background: var(--chat-chip); color: var(--chat-ink); border-radius: 999px; padding: 2px 9px; }
+.messages[data-background] :is(.messageTime, .sentStatus) { color: var(--chat-ink); }
+/* And the edge the light presets need: a bubble within 1.25 of what it sits on has no visible boundary,
+   which is true of the chat as it is today as well. The ink on the bubble is unchanged, so this costs the
+   message nothing and gives it a shape. */
+.hasBackground .bubble { border: 1px solid rgba(16, 44, 48, .16); }
+.hasBackground .bubbleOwn { border-color: rgba(16, 44, 48, .12); }
+.hasBackground .bubble.emojiBubble, .hasBackground .bubble.photoBubble { border-color: transparent; }
 .emptyMessages { margin: auto; color: #536963; font-size: 15px; text-align: center; }
 .message { display: flex; flex-direction: column; align-items: flex-start; }
 /* The signed-in student's own messages on the right, in green (their ID comes with the saved history). */
