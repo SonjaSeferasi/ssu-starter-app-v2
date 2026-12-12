@@ -13,6 +13,7 @@ import { CHAT_ACTIVITY_EVENT } from '../conversation-list';
 import { announceRead } from '../../../lib/chat-events';
 import { ChatBackgroundPicker } from '../chat-background-picker';
 import { applyChoice, chosenFor, readChoice, writeChoice, type BackgroundChoice } from '../../../lib/chat-backgrounds';
+import { useScreenThemeContext } from '../../../components/profile/use-screen-theme';
 import { FriendStatus } from '../../../components/presence/friend-status';
 import { MessagePicker } from '../message-picker';
 import { GIF_LIBRARY_SEND_FAILED, libraryGifReference, type LibraryGif } from '../../../lib/chat-gif-library';
@@ -108,7 +109,10 @@ function Conversation() {
   const [backgroundOpen, setBackgroundOpen] = useState(false);
   useEffect(() => { setChoice(readChoice(window.localStorage)); }, []);
 
-  const background = chosenFor(choice, conversationId);
+  // SRS-216.5 (#1660): Follow my screen means this student's own screen theme, read from the provider
+  // SocialShell already mounts -- one fetch for the whole app, not a second one for Chat.
+  const { backgroundTheme } = useScreenThemeContext();
+  const background = chosenFor(choice, conversationId, backgroundTheme);
 
   function chooseBackground(id: string, scope: 'conversation' | 'all') {
     const next = applyChoice(choice, id, scope, conversationId);
@@ -1062,8 +1066,12 @@ function Conversation() {
 
         {/* SRS-216.5 (#1660): what the messages sit on. The id is on the element so a test, and a
             student's own devtools, can see which background is in use. */}
-        <ol className={styles.messages} aria-live="polite" data-background={background.id}
-          style={{ ['--chat-background' as string]: background.css, ['--chat-ink' as string]: background.ink, ['--chat-chip' as string]: background.chip }}>
+        <ol className={styles.messages} aria-live="polite" data-background={background.image ? background.id : undefined}
+          style={{
+            ['--chat-ink' as string]: background.ink,
+            ['--chat-chip' as string]: background.chip,
+            ...(background.image ? { backgroundImage: `url(${background.image})`, backgroundColor: background.fallback ?? undefined } : {}),
+          }}>
           {messages.length === 0
             ? <li className={styles.emptyMessages}>{history === 'loading' ? 'Loading messages…' : history === 'loaded' ? 'Send a message to start the conversation.' : 'No messages to show yet.'}</li>
             : messages.map((message, index) => {
