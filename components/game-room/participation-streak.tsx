@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { RewardRules } from '../points/reward-rules';
 import { Flame } from 'lucide-react';
 import { readParticipation, type ParticipationStatus } from '../../lib/game-participation-client';
 import styles from './game-room.module.css';
@@ -73,6 +74,7 @@ export function ParticipationStreak({ preview }: { preview: boolean }) {
       <h3>Small adventures. Daily momentum.</h3>
       <p>Your progress across World Explorer and DormSpace comes together here.</p>
     </div>}
+    {!preview && status && !failed && <RewardRules status={status} />}
     {!preview && <ParticipationWeek />}
     {!preview && status && !failed && <StreakCelebration status={status} />}
     {!preview && status && !failed && <div className={styles.streakBoards}>

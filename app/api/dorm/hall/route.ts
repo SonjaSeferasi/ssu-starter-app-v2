@@ -1,3 +1,4 @@
+import { dormParticipationResponse } from '../../../../lib/dorm-participation-response';
 import { AccountError, accountResponse, verifiedUser } from '../../../../lib/socialu-account';
 import { dormDirectory, unexpectedDirectory } from '../../../../lib/dormspace-3d-server';
 import { readFloorParam, readHallDirectory, readHallLocation, readUsernameParam } from '../../../../lib/dormspace-hall-contract';
@@ -21,6 +22,6 @@ export async function GET(request: Request) {
     if (floor === 'invalid') throw new AccountError('Choose a floor from 1 to 999.', 400);
     const directory = readHallDirectory(await dormDirectory(user.id, 'directory', floor === null ? {} : { floor }));
     if (!directory) throw unexpectedDirectory();
-    return Response.json(directory, noStore);
+    return dormParticipationResponse(request, user.id, directory);
   } catch (error) { return accountResponse(error); }
 }
