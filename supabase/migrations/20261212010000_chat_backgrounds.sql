@@ -35,6 +35,15 @@ CREATE UNIQUE INDEX chat_background_for_all ON socialu.chat_backgrounds(student_
 CREATE UNIQUE INDEX chat_background_for_one ON socialu.chat_backgrounds(student_id, conversation_id)
     WHERE conversation_id IS NOT NULL;
 
+-- The same two locks every other table in this area carries, for the reasons written out in
+-- 20261208140000_rls_chat_created_tables.sql: no browser ever reads or writes this table, the only way in
+-- is the two SECURITY DEFINER functions below, and RLS with no policy is the second lock -- the one that
+-- still holds if the socialu schema is ever exposed or a grant is ever added by mistake. With no policy,
+-- the answer to anon and authenticated is nothing at all. No FORCE, so the owner keeps its exemption and
+-- the functions work as written.
+REVOKE ALL ON TABLE socialu.chat_backgrounds FROM PUBLIC, anon, authenticated;
+ALTER TABLE socialu.chat_backgrounds ENABLE ROW LEVEL SECURITY;
+
 -- Everything this student has chosen, in one read: { "all": "leaves", "byConversation": { "17": "none" } }.
 CREATE FUNCTION public.socialu_get_chat_backgrounds(p_auth_id UUID) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$

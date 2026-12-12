@@ -104,4 +104,24 @@ CREATE FUNCTION realtime.send(payload jsonb,event text,topic text,private boolea
       WHERE routine_name IN ('socialu_get_chat_backgrounds','socialu_set_chat_background')
         AND grantee IN ('anon','authenticated','PUBLIC')`);
   assert.equal(grants.rows.length, 0, 'a chat background RPC is reachable by anon or authenticated');
+
+  // And the table carries the same two locks every other table in this area does, for the reasons
+  // 20261208140000_rls_chat_created_tables.sql writes out: RLS on, no policy, nothing granted to anon or
+  // authenticated -- the lock that still holds if the socialu schema is ever exposed.
+  const rls = await db.query<{ relrowsecurity: boolean; relforcerowsecurity: boolean }>(
+    `SELECT relrowsecurity, relforcerowsecurity FROM pg_class
+      WHERE oid = 'socialu.chat_backgrounds'::regclass`);
+  assert.equal(rls.rows[0].relrowsecurity, true, 'chat_backgrounds has row level security off');
+  // Not FORCE: the SECURITY DEFINER functions reach the table as its owner and must keep doing so.
+  assert.equal(rls.rows[0].relforcerowsecurity, false, 'FORCE would lock the functions out of their own table');
+
+  const policies = await db.query(
+    `SELECT policyname FROM pg_policies WHERE schemaname = 'socialu' AND tablename = 'chat_backgrounds'`);
+  assert.equal(policies.rows.length, 0, 'a policy here would be a second copy of a rule the functions own');
+
+  const tableGrants = await db.query(
+    `SELECT privilege_type FROM information_schema.table_privileges
+      WHERE table_schema = 'socialu' AND table_name = 'chat_backgrounds'
+        AND grantee IN ('anon','authenticated','PUBLIC')`);
+  assert.equal(tableGrants.rows.length, 0, 'the chat_backgrounds table is reachable by anon or authenticated');
 }, 60000);
