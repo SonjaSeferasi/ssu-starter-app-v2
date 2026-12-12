@@ -100,8 +100,6 @@ export function contrast(a: string, b: string): number {
 
 // ---- what the student chose ---------------------------------------------------------------------------
 
-export const BACKGROUND_STORE = 'socialu-chat-backgrounds';
-
 export type BackgroundChoice = {
   /** Applied to every conversation that has no choice of its own. */
   all?: string;
@@ -111,29 +109,16 @@ export type BackgroundChoice = {
 
 export const NO_CHOICE: BackgroundChoice = { byConversation: {} };
 
-export function readChoice(storage: Pick<Storage, 'getItem'> | null | undefined): BackgroundChoice {
-  try {
-    const raw = storage?.getItem(BACKGROUND_STORE);
-    if (!raw) return NO_CHOICE;
-    const parsed = JSON.parse(raw) as BackgroundChoice;
-    return {
-      all: typeof parsed?.all === 'string' ? parsed.all : undefined,
-      byConversation: parsed?.byConversation && typeof parsed.byConversation === 'object' ? parsed.byConversation : {},
-    };
-  } catch {
-    // A student's own storage can hold anything, including what another tab half-wrote.
-    return NO_CHOICE;
-  }
+/** What the server sends back, shaped for a student who has chosen nothing. */
+export function readChoice(payload: unknown): BackgroundChoice {
+  const parsed = payload as { all?: unknown; byConversation?: unknown } | null;
+  return {
+    all: typeof parsed?.all === 'string' ? parsed.all : undefined,
+    byConversation: parsed?.byConversation && typeof parsed.byConversation === 'object'
+      ? (parsed.byConversation as Record<string, string>)
+      : {},
+  };
 }
-
-export function writeChoice(storage: Pick<Storage, 'setItem'> | null | undefined, choice: BackgroundChoice): void {
-  try {
-    storage?.setItem(BACKGROUND_STORE, JSON.stringify(choice));
-  } catch {
-    // Private browsing and a full quota both throw. A background is not worth an error message.
-  }
-}
-
 /** What the student picked for this conversation, before Follow my screen is resolved. */
 export function pickedFor(choice: BackgroundChoice, conversationId: string): ChatBackground {
   return backgroundById(choice.byConversation[conversationId] ?? choice.all ?? DEFAULT_BACKGROUND);

@@ -12,7 +12,7 @@ import { sortReactions, type ChatReaction } from '../../../lib/chat-reactions';
 import { CHAT_ACTIVITY_EVENT } from '../conversation-list';
 import { announceRead } from '../../../lib/chat-events';
 import { ChatBackgroundPicker } from '../chat-background-picker';
-import { applyChoice, chosenFor, readChoice, writeChoice, type BackgroundChoice } from '../../../lib/chat-backgrounds';
+import { applyChoice, chosenFor, readChoice, type BackgroundChoice } from '../../../lib/chat-backgrounds';
 import { useScreenThemeContext } from '../../../components/profile/use-screen-theme';
 import { FriendStatus } from '../../../components/presence/friend-status';
 import { MessagePicker } from '../message-picker';
@@ -107,18 +107,47 @@ function Conversation() {
   // because a shipped background is a name and nothing is stored anywhere else yet (task #1678).
   const [choice, setChoice] = useState<BackgroundChoice>({ byConversation: {} });
   const [backgroundOpen, setBackgroundOpen] = useState(false);
-  useEffect(() => { setChoice(readChoice(window.localStorage)); }, []);
+  // SRS-216.5 (#1660, task #1678): the student's own choices, for the account rather than this browser.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const token = await accessToken();
+        const response = await fetch('/api/chat-backgrounds', {
+          headers: { Authorization: `Bearer ${token ?? ''}` }, cache: 'no-store',
+        });
+        if (!response.ok) return;
+        if (active) setChoice(readChoice(await response.json()));
+      } catch {
+        // A background is not worth an error message: the conversation reads the same without one.
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   // SRS-216.5 (#1660): Follow my screen means this student's own screen theme, read from the provider
   // SocialShell already mounts -- one fetch for the whole app, not a second one for Chat.
   const { backgroundTheme } = useScreenThemeContext();
   const background = chosenFor(choice, conversationId, backgroundTheme);
 
-  function chooseBackground(id: string, scope: 'conversation' | 'all') {
-    const next = applyChoice(choice, id, scope, conversationId);
-    setChoice(next);
-    writeChoice(window.localStorage, next);
+  async function chooseBackground(id: string, scope: 'conversation' | 'all') {
+    // Shown at once, saved behind it: a wallpaper that waits for a round trip feels broken, and a failed
+    // save costs the student a background rather than a message.
+    setChoice(applyChoice(choice, id, scope, conversationId));
     setBackgroundOpen(false);
+    try {
+      const token = await accessToken();
+      await fetch('/api/chat-backgrounds', {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token ?? ''}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          conversationId: scope === 'all' ? null : conversationId,
+          background: id === 'follow' ? null : id,
+        }),
+      });
+    } catch {
+      // Left as chosen on screen; the next load reads what the server actually holds.
+    }
   }
 
   // SRS-204.1 (#883): the group's members, where the owner selects one for administrator assignment, and

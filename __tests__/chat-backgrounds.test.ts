@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  BACKGROUND_STORE, CHAT_BACKGROUNDS, DARK_CHIP, DARK_INK, DEFAULT_BACKGROUND, LIGHT_CHIP, LIGHT_INK,
-  applyChoice, backgroundById, chosenFor, contrast, luminance, pickedFor, readChoice, writeChoice,
+  CHAT_BACKGROUNDS, DARK_CHIP, DARK_INK, DEFAULT_BACKGROUND, LIGHT_CHIP, LIGHT_INK,
+  applyChoice, backgroundById, chosenFor, contrast, luminance, pickedFor, readChoice,
   type BackgroundChoice,
 } from '../lib/chat-backgrounds';
 import { SCREEN_THEMES } from '../lib/screen-themes';
@@ -125,33 +125,23 @@ describe('SRS-216.5 following the screen', () => {
   });
 });
 
-describe('SRS-216.5 what the student chose', () => {
+describe('SRS-216.5 what the server says the student chose', () => {
   it('reads nothing as no choice at all', () => {
-    expect(readChoice(null)).toEqual({ byConversation: {} });
+    expect(readChoice(null)).toEqual({ all: undefined, byConversation: {} });
+    expect(readChoice({})).toEqual({ all: undefined, byConversation: {} });
   });
 
-  it('survives rubbish in storage rather than throwing', () => {
-    const broken = store();
-    broken.seed('{not json');
-    expect(readChoice(broken)).toEqual({ byConversation: {} });
-    broken.seed('{"all":42,"byConversation":"nope"}');
-    expect(readChoice(broken)).toEqual({ all: undefined, byConversation: {} });
+  it('reads what the RPC returns', () => {
+    expect(readChoice({ all: 'leaves', byConversation: { '17': 'none' } }))
+      .toEqual({ all: 'leaves', byConversation: { '17': 'none' } });
   });
 
-  it('writes and reads back a choice', () => {
-    const s = store();
-    writeChoice(s, { byConversation: { '17': 'leaves' } });
-    expect(s.read()).toContain('leaves');
-    expect(readChoice(s)).toEqual({ all: undefined, byConversation: { '17': 'leaves' } });
-    expect(BACKGROUND_STORE).toBe('socialu-chat-backgrounds');
-  });
-
-  it('does not throw when storage refuses, as in private browsing', () => {
-    const refusing = { setItem: () => { throw new Error('QuotaExceededError'); } };
-    expect(() => writeChoice(refusing, { byConversation: {} })).not.toThrow();
+  it('survives a shape it did not expect rather than throwing', () => {
+    // The route is ours, but a proxy, an outage page or an old client can put anything on the wire.
+    expect(readChoice({ all: 42, byConversation: 'nope' })).toEqual({ all: undefined, byConversation: {} });
+    expect(readChoice('not an object')).toEqual({ all: undefined, byConversation: {} });
   });
 });
-
 describe('SRS-216.5 applying one', () => {
   it('to this conversation, and to no other', () => {
     const next = applyChoice({ byConversation: {} }, 'leaves', 'conversation', '17');
