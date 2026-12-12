@@ -9,6 +9,7 @@
 // background is pressed, because the choice needs an asset id to name -- and because a student who picks a
 // 12 MB photograph should find out that it is too large while they are still looking at the picker.
 import { useRef, useState } from 'react';
+import { accessToken } from '../../lib/account/session';
 import { CHAT_BACKGROUNDS, backgroundById, type ChatBackground } from '../../lib/chat-backgrounds';
 import { BACKGROUND_ACCEPT, BACKGROUND_UPLOAD_FAILED, backgroundFileError } from '../../lib/chat-background-upload';
 import styles from './messages.module.css';
@@ -40,7 +41,14 @@ export function ChatBackgroundPicker({
     try {
       const body = new FormData();
       body.append('background', file);
-      const response = await fetch('/api/chat-backgrounds/upload', { method: 'POST', body });
+      // The same bearer token every other call from Chat carries. Without it the route answers
+      // 'Please sign in.', which is what it should say to a request that arrives without one.
+      const token = await accessToken();
+      const response = await fetch('/api/chat-backgrounds/upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token ?? ''}` },
+        body,
+      });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data?.assetId || !data?.url) {
         setFailed(typeof data?.error === 'string' ? data.error : BACKGROUND_UPLOAD_FAILED);

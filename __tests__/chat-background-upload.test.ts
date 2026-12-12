@@ -56,6 +56,15 @@ describe('SRS-216.5 the rules are kept where they cannot be bypassed', () => {
     expect(route).toContain('backgroundFileError({ type: file.type, size: bytes.byteLength })');
   });
 
+  it('sends the upload with the token every other call from Chat carries', () => {
+    // Found in the running app, not here: the first version posted the form with no Authorization header
+    // and the route answered 'Please sign in.', which is the right answer to a request without one.
+    const picker = read('app/messages/chat-background-picker.tsx');
+    const upload = picker.slice(picker.indexOf('async function choosePicture'));
+    expect(upload).toContain('await accessToken()');
+    expect(upload).toMatch(/Authorization: `Bearer \$\{token \?\? ''\}`/);
+  });
+
   it('removes the object when the database refuses the asset', () => {
     const route = read('app/api/chat-backgrounds/upload/route.ts');
     // Storage sits between the route's check and the database's, so a refusal here would otherwise leave
