@@ -960,7 +960,8 @@ function Conversation() {
           <Link href="/messages" className={styles.backButton} aria-label="Back to Messages">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
           </Link>
-          <span className={styles.avatar} aria-hidden="true">
+          {/* SRS-216.3 (#1658): the end of the row’s journey; the list names these two as it starts. */}
+          <span className={styles.avatar} data-travel="header-avatar" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>
           </span>
           <div className={styles.headerText}>
@@ -973,7 +974,7 @@ function Conversation() {
                   window.dispatchEvent(new Event(CHAT_ACTIVITY_EVENT));
                 }} />
             ) : (
-              <h2 className={styles.title}>
+              <h2 className={styles.title} data-travel="header-title">
                 {info?.kind === 'group'
                   ? <>
                       {info.name ?? 'Group chat'}
