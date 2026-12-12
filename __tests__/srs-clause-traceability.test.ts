@@ -17,7 +17,10 @@ const SRS = readFileSync(`${ROOT}/documentation/SocialU_SRS_Editable.md`, 'utf8'
 /** SRS-215's six absorbed numbers: cited in code as history, deliberately not clauses. */
 const ABSORBED = ['215.3', '215.6', '215.9', '215.14', '215.16', '215.17'];
 
-const CLAUSE_HEADING = /^#{3,6} SRS-(2(?:0\d|1[0-5])\.\d+), LP — /gm;
+// The range ends at 216 because UR-216 is the last LP requirement in the document. Widen it when the next
+// one is folded in -- this test is why a new requirement cannot quietly arrive uncovered, and it only
+// works if it can see the clause numbers.
+const CLAUSE_HEADING = /^#{3,6} SRS-(2(?:0\d|1[0-6])\.\d+), LP — /gm;
 
 function clauseIds(): string[] {
   return [...SRS.matchAll(CLAUSE_HEADING)].map((m) => m[1]);
@@ -40,7 +43,7 @@ function citedInCode(): Set<string> {
       const full = `${dir}/${entry}`;
       if (statSync(full).isDirectory()) walk(full);
       else if (exts.some((ext) => entry.endsWith(ext))) {
-        for (const m of readFileSync(full, 'utf8').matchAll(/SRS-(2(?:0\d|1[0-5])\.\d+)(?![0-9.])/g)) out.add(m[1]);
+        for (const m of readFileSync(full, 'utf8').matchAll(/SRS-(2(?:0\d|1[0-6])\.\d+)(?![0-9.])/g)) out.add(m[1]);
       }
     }
   };
