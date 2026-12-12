@@ -130,10 +130,13 @@ function Conversation() {
   const { backgroundTheme } = useScreenThemeContext();
   const background = chosenFor(choice, conversationId, backgroundTheme);
 
-  async function chooseBackground(id: string, scope: 'conversation' | 'all') {
+  async function chooseBackground(
+    id: string, scope: 'conversation' | 'all', upload?: { assetId: string; url: string },
+  ) {
     // Shown at once, saved behind it: a wallpaper that waits for a round trip feels broken, and a failed
-    // save costs the student a background rather than a message.
-    setChoice(applyChoice(choice, id, scope, conversationId));
+    // save costs the student a background rather than a message. An uploaded picture is already stored by
+    // this point -- the picker uploads it on choosing -- so what is optimistic here is only the choice.
+    setChoice(applyChoice(choice, id, scope, conversationId, upload?.url));
     setBackgroundOpen(false);
     try {
       const token = await accessToken();
@@ -143,6 +146,7 @@ function Conversation() {
         body: JSON.stringify({
           conversationId: scope === 'all' ? null : conversationId,
           background: id === 'follow' ? null : id,
+          assetId: id === 'upload' ? upload?.assetId : null,
         }),
       });
     } catch {

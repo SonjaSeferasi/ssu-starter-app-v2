@@ -24,7 +24,7 @@ export const DARK_INK = '#f2faf5';
 export const LIGHT_CHIP = '#ffffff';
 export const LIGHT_INK = '#17352a';
 
-export type ChatBackgroundId = 'follow' | 'none' | ScreenThemeId;
+export type ChatBackgroundId = 'follow' | 'none' | 'upload' | ScreenThemeId;
 
 export type ChatBackground = {
   id: ChatBackgroundId;
@@ -84,9 +84,27 @@ function fromTheme(id: ScreenThemeId): ChatBackground {
 }
 
 /** Everything a student can choose for a conversation, in the order the picker shows them. */
+/**
+ * A picture of the student's own.
+ *
+ * It is listed with the nine so the picker has one place to choose from, and it carries no image here
+ * because its image is whatever that student uploaded -- a signed link the route hands over, good for as
+ * long as the signature lasts, never a key the browser could keep.
+ *
+ * The chip is the light one. An arbitrary photograph has no palette to read, and white under dark ink is
+ * the pair that survives the most pictures; __tests__/chat-backgrounds.test.ts measures it rather than
+ * taking my word, and #1679 is where a photograph's own readability is settled.
+ */
+const UPLOAD: ChatBackground = {
+  id: 'upload', label: 'Your own picture',
+  description: 'A photo from this device',
+  image: null, fallback: null, chip: LIGHT_CHIP, ink: LIGHT_INK,
+};
+
 export const CHAT_BACKGROUNDS: ChatBackground[] = [
   FOLLOW,
   NONE,
+  UPLOAD,
   ...SCREEN_THEMES.map((theme) => fromTheme(theme.id)),
 ];
 
@@ -118,28 +136,51 @@ export function contrast(a: string, b: string): number {
 
 // ---- what the student chose ---------------------------------------------------------------------------
 
+/** One choice: a background id, and for an upload the signed link to the picture. */
+export type PickedBackground = { background: string; url?: string };
+
 export type BackgroundChoice = {
   /** Applied to every conversation that has no choice of its own. */
-  all?: string;
-  /** Conversation id to background id. */
-  byConversation: Record<string, string>;
+  all?: PickedBackground;
+  /** Conversation id to what was chosen for it. */
+  byConversation: Record<string, PickedBackground>;
 };
 
 export const NO_CHOICE: BackgroundChoice = { byConversation: {} };
 
-/** What the server sends back, shaped for a student who has chosen nothing. */
+/**
+ * What the server sends back, shaped for a student who has chosen nothing.
+ *
+ * A plain string is accepted as well as an object, because that is what the first migration's function
+ * returned: a browser loaded before the second one is applied should see its background, not a blank
+ * conversation and a console error.
+ */
+function readOne(value: unknown): PickedBackground | undefined {
+  if (typeof value === 'string') return { background: value };
+  const picked = value as { background?: unknown; url?: unknown } | null;
+  if (!picked || typeof picked.background !== 'string') return undefined;
+  return { background: picked.background, url: typeof picked.url === 'string' ? picked.url : undefined };
+}
+
 export function readChoice(payload: unknown): BackgroundChoice {
   const parsed = payload as { all?: unknown; byConversation?: unknown } | null;
-  return {
-    all: typeof parsed?.all === 'string' ? parsed.all : undefined,
-    byConversation: parsed?.byConversation && typeof parsed.byConversation === 'object'
-      ? (parsed.byConversation as Record<string, string>)
-      : {},
-  };
+  const byConversation: Record<string, PickedBackground> = {};
+  if (parsed?.byConversation && typeof parsed.byConversation === 'object') {
+    for (const [id, value] of Object.entries(parsed.byConversation as Record<string, unknown>)) {
+      const one = readOne(value);
+      if (one) byConversation[id] = one;
+    }
+  }
+  return { all: readOne(parsed?.all), byConversation };
 }
 /** What the student picked for this conversation, before Follow my screen is resolved. */
 export function pickedFor(choice: BackgroundChoice, conversationId: string): ChatBackground {
-  return backgroundById(choice.byConversation[conversationId] ?? choice.all ?? DEFAULT_BACKGROUND);
+  const picked = choice.byConversation[conversationId] ?? choice.all;
+  const background = backgroundById(picked?.background ?? DEFAULT_BACKGROUND);
+  // An upload's picture is the link that came with the choice. Without one there is nothing to draw, so it
+  // falls back to the plain panel rather than to a broken image.
+  if (background.id !== 'upload') return background;
+  return picked?.url ? { ...background, image: picked.url } : NONE;
 }
 
 /**
@@ -169,7 +210,9 @@ export function applyChoice(
   id: string,
   scope: 'conversation' | 'all',
   conversationId: string,
+  url?: string,
 ): BackgroundChoice {
-  if (scope === 'all') return { all: id, byConversation: { ...choice.byConversation } };
-  return { all: choice.all, byConversation: { ...choice.byConversation, [conversationId]: id } };
+  const picked: PickedBackground = url ? { background: id, url } : { background: id };
+  if (scope === 'all') return { all: picked, byConversation: { ...choice.byConversation } };
+  return { all: choice.all, byConversation: { ...choice.byConversation, [conversationId]: picked } };
 }

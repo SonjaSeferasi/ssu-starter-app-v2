@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   CHAT_BACKGROUNDS, DARK_CHIP, DARK_INK, DEFAULT_BACKGROUND, LIGHT_CHIP, LIGHT_INK,
-  applyChoice, backgroundById, chosenFor, contrast, luminance, pickedFor, readChoice,
+  NO_CHOICE, applyChoice, backgroundById, chosenFor, contrast, luminance, pickedFor, readChoice,
   type BackgroundChoice,
 } from '../lib/chat-backgrounds';
 import { SCREEN_THEMES } from '../lib/screen-themes';
@@ -41,7 +41,8 @@ describe('SRS-216.5 the set is the app\'s, not Chat\'s own', () => {
 
   it('invents nothing of its own', () => {
     const extra = CHAT_BACKGROUNDS
-      .filter((background) => !['follow', 'none'].includes(background.id))
+      // 'upload' is the student's own picture, which is theirs rather than a set anyone invented.
+      .filter((background) => !['follow', 'none', 'upload'].includes(background.id))
       .filter((background) => !SCREEN_THEMES.some((theme) => theme.id === background.id));
     expect(extra.map((background) => background.id)).toEqual([]);
   });
@@ -55,6 +56,51 @@ describe('SRS-216.5 the set is the app\'s, not Chat\'s own', () => {
   it('falls back to following the screen rather than to nothing', () => {
     expect(backgroundById('not-a-background').id).toBe('follow');
     expect(backgroundById(null).id).toBe('follow');
+  });
+});
+
+describe('SRS-216.5 a picture of the student\'s own', () => {
+  it('is offered alongside the nine, and carries no artwork of its own', () => {
+    const upload = backgroundById('upload');
+    expect(upload.id).toBe('upload');
+    // Its picture is whatever that student uploaded, so there is nothing to ship.
+    expect(upload.image).toBeNull();
+  });
+
+  it('draws the signed link the choice came with', () => {
+    const chosen: BackgroundChoice = {
+      byConversation: { '17': { background: 'upload', url: 'https://signed/mine.jpg?token=abc' } },
+    };
+    expect(pickedFor(chosen, '17').image).toBe('https://signed/mine.jpg?token=abc');
+    expect(chosenFor(chosen, '17', 'night_mode').image).toBe('https://signed/mine.jpg?token=abc');
+  });
+
+  it('falls back to the plain panel when the link is missing rather than drawing a broken image', () => {
+    const noLink: BackgroundChoice = { byConversation: { '17': { background: 'upload' } } };
+    expect(pickedFor(noLink, '17').id).toBe('none');
+    expect(pickedFor(noLink, '17').image).toBeNull();
+  });
+
+  it('still reads a plain string, which is what the first migration returned', () => {
+    // A browser loaded before the second migration is applied should see its background, not a blank
+    // conversation and a console error.
+    expect(readChoice({ all: 'leaves', byConversation: { '17': 'none' } })).toEqual({
+      all: { background: 'leaves' }, byConversation: { '17': { background: 'none' } },
+    });
+  });
+
+  it('carries the link through applyChoice, for this conversation and for all of them', () => {
+    const one = applyChoice(NO_CHOICE, 'upload', 'conversation', '17', 'https://signed/a.jpg');
+    expect(one.byConversation['17']).toEqual({ background: 'upload', url: 'https://signed/a.jpg' });
+    const every = applyChoice(NO_CHOICE, 'upload', 'all', '17', 'https://signed/b.jpg');
+    expect(every.all).toEqual({ background: 'upload', url: 'https://signed/b.jpg' });
+  });
+
+  it('draws a time on white over an arbitrary photograph, which has no palette to read', () => {
+    const upload = backgroundById('upload');
+    expect(upload.chip).toBe(LIGHT_CHIP);
+    // The chip is opaque, so the ratio is the chip's and not the picture's. #1679 settles the photograph.
+    expect(contrast(upload.chip, upload.ink)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -135,13 +181,13 @@ describe('SRS-216.5 following the screen', () => {
   });
 
   it('a pinned background wins over the screen', () => {
-    const pinned: BackgroundChoice = { byConversation: { '17': 'leaves' } };
+    const pinned: BackgroundChoice = { byConversation: { '17': { background: 'leaves' } } };
     expect(chosenFor(pinned, '17', 'night_mode').id).toBe('leaves');
     expect(chosenFor(pinned, '18', 'night_mode').id).toBe('night_mode');
   });
 
   it('None means none, even when a screen theme is set', () => {
-    const off: BackgroundChoice = { byConversation: { '17': 'none' } };
+    const off: BackgroundChoice = { byConversation: { '17': { background: 'none' } } };
     expect(chosenFor(off, '17', 'night_mode').id).toBe('none');
   });
 
@@ -157,8 +203,13 @@ describe('SRS-216.5 what the server says the student chose', () => {
   });
 
   it('reads what the RPC returns', () => {
-    expect(readChoice({ all: 'leaves', byConversation: { '17': 'none' } }))
-      .toEqual({ all: 'leaves', byConversation: { '17': 'none' } });
+    expect(readChoice({
+      all: { background: 'leaves' },
+      byConversation: { '17': { background: 'upload', url: 'https://signed/one.jpg' } },
+    })).toEqual({
+      all: { background: 'leaves' },
+      byConversation: { '17': { background: 'upload', url: 'https://signed/one.jpg' } },
+    });
   });
 
   it('survives a shape it did not expect rather than throwing', () => {
@@ -170,22 +221,22 @@ describe('SRS-216.5 what the server says the student chose', () => {
 describe('SRS-216.5 applying one', () => {
   it('to this conversation, and to no other', () => {
     const next = applyChoice({ byConversation: {} }, 'leaves', 'conversation', '17');
-    expect(next.byConversation).toEqual({ '17': 'leaves' });
+    expect(next.byConversation).toEqual({ '17': { background: 'leaves' } });
     expect(next.all).toBeUndefined();
     expect(chosenFor(next, '18', null).id).toBe('none');
   });
 
   it('to all of them, without disturbing one already set for a particular conversation', () => {
-    const before: BackgroundChoice = { byConversation: { '17': 'leaves' } };
+    const before: BackgroundChoice = { byConversation: { '17': { background: 'leaves' } } };
     const after = applyChoice(before, 'sky_clouds', 'all', '18');
-    expect(after.all).toBe('sky_clouds');
+    expect(after.all).toEqual({ background: 'sky_clouds' });
     expect(chosenFor(after, '17', null).id).toBe('leaves');
     expect(chosenFor(after, '18', null).id).toBe('sky_clouds');
   });
 
   it('does not mutate what it was given', () => {
-    const before: BackgroundChoice = { byConversation: { '17': 'leaves' } };
+    const before: BackgroundChoice = { byConversation: { '17': { background: 'leaves' } } };
     applyChoice(before, 'sky_clouds', 'conversation', '18');
-    expect(before.byConversation).toEqual({ '17': 'leaves' });
+    expect(before.byConversation).toEqual({ '17': { background: 'leaves' } });
   });
 });
