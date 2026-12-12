@@ -52,13 +52,31 @@ const NONE: ChatBackground = {
   image: null, fallback: null, chip: LIGHT_CHIP, ink: LIGHT_INK,
 };
 
+/**
+ * Chat draws its own artwork, not the home screen's.
+ *
+ * The screen themes are 546 x 301 raster illustrations, meant for a banner. A conversation is tall and its
+ * height is whatever the messages make it, so that file arrives upscaled past anything it was drawn for --
+ * blurred, however it is fitted. These are vectors instead: one per theme, in that theme's own colours, at
+ * a viewBox that slices to any shape without distorting, and sharp at every size because there is nothing
+ * to upscale.
+ *
+ * What they are not is the same picture: there are no leaves in Leaves and no moon in Night Mode. They are
+ * the theme's palette, not its illustration, and they are named after it because that is what a student
+ * chose. Cropping the real artwork would have kept the drawing, and needed an image decoder this project
+ * does not have -- sharp is in node_modules and will not load.
+ */
+function chatArtwork(id: ScreenThemeId): string {
+  return `/theme-assets/chat/${id}.svg`;
+}
+
 function fromTheme(id: ScreenThemeId): ChatBackground {
   const theme = getScreenTheme(id)!;
   return {
     id: theme.id,
     label: theme.label,
     description: theme.description,
-    image: theme.image,
+    image: chatArtwork(theme.id),
     fallback: theme.background,
     chip: theme.isDark ? DARK_CHIP : LIGHT_CHIP,
     ink: theme.isDark ? DARK_INK : LIGHT_INK,

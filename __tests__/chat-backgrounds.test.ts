@@ -33,7 +33,9 @@ describe('SRS-216.5 the set is the app\'s, not Chat\'s own', () => {
       expect(offered, `${theme.id} is not offered in Chat`).toBeTruthy();
       expect(offered!.label).toBe(theme.label);
       expect(offered!.description).toBe(theme.description);
-      expect(offered!.image).toBe(theme.image);
+      // Chat draws its own artwork in the theme's colours: the screen's 546 x 301 raster is a banner, and
+      // a conversation is tall enough to blur it however it is fitted.
+      expect(offered!.image).toBe(`/theme-assets/chat/${theme.id}.svg`);
     }
   });
 
@@ -53,6 +55,29 @@ describe('SRS-216.5 the set is the app\'s, not Chat\'s own', () => {
   it('falls back to following the screen rather than to nothing', () => {
     expect(backgroundById('not-a-background').id).toBe('follow');
     expect(backgroundById(null).id).toBe('follow');
+  });
+});
+
+describe('SRS-216.5 the artwork Chat draws', () => {
+  it.each(SCREEN_THEMES.map((theme) => [theme.id] as const))('%s has a chat background of its own', (id) => {
+    const svg = readFileSync(`${process.cwd()}/public/theme-assets/chat/${id}.svg`, 'utf8');
+    expect(svg).toContain('<svg');
+    // Slices to whatever shape the conversation is, without stretching the drawing.
+    expect(svg).toContain('preserveAspectRatio="xMidYMid slice"');
+    expect(svg).toMatch(/viewBox="0 0 \d+ \d+"/);
+  });
+
+  it('is a vector, so nothing is upscaled at any size a conversation takes', () => {
+    for (const theme of SCREEN_THEMES) {
+      expect(backgroundById(theme.id).image).toMatch(/\.svg$/);
+    }
+  });
+
+  it('keeps each theme\'s own colour rather than one palette for all of them', () => {
+    const fills = SCREEN_THEMES.map((theme) =>
+      readFileSync(`${process.cwd()}/public/theme-assets/chat/${theme.id}.svg`, 'utf8')
+        .match(/stop-color="(#[0-9a-f]{6})"/)?.[1]);
+    expect(new Set(fills).size).toBe(SCREEN_THEMES.length);
   });
 });
 
@@ -97,7 +122,7 @@ describe('SRS-216.5 following the screen', () => {
 
   it('a conversation looks like the rest of SocialU until the student says otherwise', () => {
     expect(chosenFor(none, '17', 'sunset_gradient').id).toBe('sunset_gradient');
-    expect(chosenFor(none, '17', 'night_mode').image).toBe(backgroundById('night_mode').image);
+    expect(chosenFor(none, '17', 'night_mode').image).toBe('/theme-assets/chat/night_mode.svg');
   });
 
   it('is the plain panel for a student who has chosen no screen theme', () => {
