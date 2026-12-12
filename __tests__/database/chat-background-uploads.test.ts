@@ -26,6 +26,11 @@ const migrations = [
   '20261017000100_unlike_post.sql',
   '20261018000100_post_comments.sql',
   '20261018010000_integrate_profile_feed.sql',
+  // The migration that added a seventh upload context, chat_voice. It is in this chain because the
+  // live database has it and the first version of this card's migration did not know that: it restated
+  // the baseline's six and would have dropped voice notes. A chain that stops at the baseline cannot
+  // catch that, so this one does not stop there.
+  '20261207120000_chat_voice_storage_policy.sql',
   '20261212010000_chat_backgrounds.sql',
   // this card
   '20261212020000_chat_background_uploads.sql',
@@ -69,6 +74,16 @@ CREATE FUNCTION realtime.send(payload jsonb,event text,topic text,private boolea
       WHERE upload_context = 'chat_background' ORDER BY mime_type`);
   assert.deepEqual(policy.rows.map((r) => r.mime_type), ['image/jpeg', 'image/png', 'image/webp']);
   assert.equal(policy.rows.every((r) => r.max_bytes === '15000000'), true, 'a background may not outgrow a photo');
+
+  // Nothing that was allowed before this migration stopped being allowed by it. chat_voice is the one
+  // that proves it: it was added after the baseline, and the first version of this migration restated a
+  // list of six that did not include it, which would have dropped voice notes on the way past.
+  const voice = await db.query<{ ok: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM socialu.upload_policies WHERE upload_context = 'chat_voice') AS ok`);
+  assert.equal(voice.rows[0].ok, true, 'the chat_voice policy rows survived');
+  await db.query(
+    `INSERT INTO socialu.upload_policies(upload_context,mime_type,max_bytes)
+     VALUES ('chat_voice','audio/mp4',15000000) ON CONFLICT DO NOTHING`);
 
   // The baseline's limit is still the database's, not just the route's: an oversized asset is refused as
   // the row is written, by the validate_media trigger every picture in the application passes.

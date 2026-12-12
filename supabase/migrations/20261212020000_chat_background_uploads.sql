@@ -9,36 +9,40 @@
 -- who owns it, what format it is, how large it was allowed to be, and where the object lives. A background
 -- that sat outside it would need all four answered again, and the copies would drift.
 
--- 1. A new upload context, alongside the six the baseline shipped.
+-- 1. A new upload context, alongside the ones already there.
 --
--- The constraint is dropped and rewritten rather than amended, because a CHECK cannot be extended in place.
--- Its name is looked up instead of assumed: the baseline did not name it, so the name is Postgres's own and
--- this must not break if it ever differs.
+-- Written first as a list of the six the baseline shipped plus this one. The live database refused it:
+-- 20261207120000_chat_voice_storage_policy.sql had already added a seventh, chat_voice, and a list that
+-- did not know about it would have dropped voice notes on the way past. Restating a list means knowing
+-- every value anyone has added since -- which is not knowable from this file, and will be less true next
+-- term than it is today.
+--
+-- So the old definition is read and extended rather than replaced: whatever upload_policies allows now,
+-- it allows afterwards, plus chat_background. The name is looked up too, because the baseline did not
+-- name the constraint and the name is Postgres's own.
 DO $ctx$
-DECLARE con TEXT;
+DECLARE con TEXT; olddef TEXT;
 BEGIN
-  IF EXISTS (
-    SELECT 1 FROM pg_constraint c
-     WHERE c.conrelid = 'socialu.upload_policies'::regclass
-       AND pg_get_constraintdef(c.oid) LIKE '%chat_background%') THEN
-    RETURN;
-  END IF;
-
-  SELECT c.conname INTO con FROM pg_constraint c
+  SELECT c.conname, pg_get_constraintdef(c.oid) INTO con, olddef
+    FROM pg_constraint c
    WHERE c.conrelid = 'socialu.upload_policies'::regclass
      AND c.contype = 'c'
      AND pg_get_constraintdef(c.oid) LIKE '%upload_context%';
+
   IF con IS NULL THEN
     RAISE EXCEPTION 'upload_policies has no upload_context check to extend';
   END IF;
+  IF olddef LIKE '%chat_background%' THEN
+    RETURN;
+  END IF;
 
+  -- pg_get_constraintdef returns 'CHECK (...)'; everything from the seventh character is the condition,
+  -- parentheses included, which is exactly what belongs on the left of the OR.
   EXECUTE format('ALTER TABLE socialu.upload_policies DROP CONSTRAINT %I', con);
-  EXECUTE format($sql$ALTER TABLE socialu.upload_policies ADD CONSTRAINT %I
-    CHECK (upload_context IN ('profile','avatar_face','post_photo','chat_photo','chat_gif','snipe',
-                              'chat_background'))$sql$, con);
+  EXECUTE format('ALTER TABLE socialu.upload_policies ADD CONSTRAINT %I CHECK (%s OR upload_context = %L)',
+                 con, substring(olddef from 7), 'chat_background');
 END;
 $ctx$;
-
 -- The same three formats and the same 15 MB as a chat photo (SRS-NFR-28). A background is a photograph by
 -- another name, and a student who may send a picture may just as well sit it behind the conversation.
 INSERT INTO socialu.upload_policies (upload_context, mime_type, max_bytes) VALUES
