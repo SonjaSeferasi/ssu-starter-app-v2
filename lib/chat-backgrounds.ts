@@ -1,55 +1,81 @@
-// SRS-216.5 (#1660, task #1677): the backgrounds the application provides.
+// SRS-216.5 (#1660, task #1677): what a conversation is drawn on.
 //
-// A shipped background is a name, not a file -- the same shape as the GIF library in SRS-201.11 -- so this
-// branch needs no storage, no upload context and no signed link. Those arrive with the uploaded image in
-// task #1678, and until then the choice lives on the device.
+// The backgrounds are not Chat's own. They are the nine "Customize Your Screen" themes the student already
+// chooses from for their home screen -- lib/screen-themes.ts is the single source of truth, and this file
+// imports it rather than inventing a second set. Six invented presets shipped here first; they were wrong
+// to exist, because a student who has chosen Sunset Gradient for their screen should see Sunset Gradient
+// offered in Chat, under the same name, as the same picture.
 //
-// Each preset carries the two colours the clause's last line depends on: `base`, the darkest or lightest
-// part of what the messages sit on, and `ink`, the colour of the text that is drawn directly on it -- the
-// day divider and the time under a message. A message's own text sits on an opaque bubble and keeps the
-// contrast it always had; what a background can ruin is everything around the bubbles.
+// So the default is **Follow my screen**: a conversation looks like the rest of the app until the student
+// decides otherwise, and changing the screen theme changes Chat with it. None is the plain panel, and any
+// of the nine can be pinned to one conversation or to all of them.
 //
-// __tests__/chat-backgrounds.test.ts computes the ratios rather than trusting this comment.
+// What this file adds to a theme is the pair of colours a time or a status is drawn with. A picture has no
+// single contrast -- measured in the running app, one gradient gave 11.09:1 against its dark end and 3.03:1
+// against its light end with the same text -- so that text sits on an opaque chip, and the chip is chosen
+// from the theme's own isDark. The ratio is then something this code can promise, and
+// __tests__/chat-backgrounds.test.ts computes it rather than trusting the comment.
+import { SCREEN_THEMES, getScreenTheme, type ScreenThemeId } from './screen-themes';
+
+/** Drawn on a dark picture. */
+export const DARK_CHIP = '#10231c';
+export const DARK_INK = '#f2faf5';
+/** Drawn on a light one. */
+export const LIGHT_CHIP = '#ffffff';
+export const LIGHT_INK = '#17352a';
+
+export type ChatBackgroundId = 'follow' | 'none' | ScreenThemeId;
 
 export type ChatBackground = {
-  id: string;
-  name: string;
-  /** What CSS paints behind the messages. */
-  css: string;
-  /** The flattest colour of that paint, for contrast arithmetic. */
-  base: string;
-  /** The colour of text drawn on the chip below. */
-  ink: string;
-  /**
-   * What a time or a status is drawn on.
-   *
-   * Measured first, and this is why it exists: with the text straight on the paint, Night forest gave 11:1
-   * against its darkest stop and 3.03:1 against its lightest. A gradient has no single contrast, so the
-   * meta text gets an opaque chip of its own and the ratio becomes something this file can promise.
-   */
+  id: ChatBackgroundId;
+  label: string;
+  description: string;
+  /** The artwork, when there is one. */
+  image: string | null;
+  /** Shown while the artwork loads, or if it never does. */
+  fallback: string | null;
+  /** What a time or a status is drawn on. */
   chip: string;
+  /** The colour of that text. */
+  ink: string;
 };
 
-export const DEFAULT_BACKGROUND = 'mint';
+const FOLLOW: ChatBackground = {
+  id: 'follow', label: 'Follow my screen',
+  description: 'The background you chose for the rest of SocialU',
+  image: null, fallback: null, chip: LIGHT_CHIP, ink: LIGHT_INK,
+};
 
+const NONE: ChatBackground = {
+  id: 'none', label: 'None',
+  description: 'The plain conversation panel',
+  image: null, fallback: null, chip: LIGHT_CHIP, ink: LIGHT_INK,
+};
+
+function fromTheme(id: ScreenThemeId): ChatBackground {
+  const theme = getScreenTheme(id)!;
+  return {
+    id: theme.id,
+    label: theme.label,
+    description: theme.description,
+    image: theme.image,
+    fallback: theme.background,
+    chip: theme.isDark ? DARK_CHIP : LIGHT_CHIP,
+    ink: theme.isDark ? DARK_INK : LIGHT_INK,
+  };
+}
+
+/** Everything a student can choose for a conversation, in the order the picker shows them. */
 export const CHAT_BACKGROUNDS: ChatBackground[] = [
-  { id: 'mint', name: 'Campus mint', base: '#dcefe4', chip: '#ffffff', ink: '#17352a',
-    css: 'linear-gradient(145deg, #eef8f1 0%, #dcefe4 45%, #e9f3ec 100%)' },
-  { id: 'sand', name: 'Sandstone', base: '#e6d3bd', chip: '#fffaf3', ink: '#3b2a17',
-    css: 'linear-gradient(145deg, #f7efe4 0%, #e6d3bd 100%)' },
-  { id: 'forest', name: 'Night forest', base: '#1b3a2b', chip: '#143024', ink: '#e8f5ec',
-    css: 'linear-gradient(150deg, #1b3a2b 0%, #2d6b4a 55%, #3f8158 100%)' },
-  { id: 'dusk', name: 'Dusk', base: '#b8a0c9', chip: '#fdf6fb', ink: '#2a1b36',
-    css: 'linear-gradient(160deg, #f6d6c8 0%, #b8a0c9 100%)' },
-  { id: 'sky', name: 'Overcast', base: '#cfe6f5', chip: '#ffffff', ink: '#13303f',
-    css: 'linear-gradient(170deg, #eef5fa 0%, #cfe6f5 100%)' },
-  { id: 'aurora', name: 'Aurora', base: '#15291f', chip: '#102219', ink: '#dff5e9',
-    css: 'linear-gradient(150deg, #15291f 0%, #2c6b5a 60%, #4f9a6e 100%)' },
+  FOLLOW,
+  NONE,
+  ...SCREEN_THEMES.map((theme) => fromTheme(theme.id)),
 ];
 
+export const DEFAULT_BACKGROUND: ChatBackgroundId = 'follow';
+
 export function backgroundById(id: string | null | undefined): ChatBackground {
-  return CHAT_BACKGROUNDS.find((background) => background.id === id)
-    ?? CHAT_BACKGROUNDS.find((background) => background.id === DEFAULT_BACKGROUND)!;
+  return CHAT_BACKGROUNDS.find((background) => background.id === id) ?? FOLLOW;
 }
 
 // ---- contrast ----------------------------------------------------------------------------------------
@@ -108,9 +134,25 @@ export function writeChoice(storage: Pick<Storage, 'setItem'> | null | undefined
   }
 }
 
-/** The background in use for one conversation: its own choice, else the one applied to all, else the default. */
-export function chosenFor(choice: BackgroundChoice, conversationId: string): ChatBackground {
+/** What the student picked for this conversation, before Follow my screen is resolved. */
+export function pickedFor(choice: BackgroundChoice, conversationId: string): ChatBackground {
   return backgroundById(choice.byConversation[conversationId] ?? choice.all ?? DEFAULT_BACKGROUND);
+}
+
+/**
+ * What the conversation is actually drawn on.
+ *
+ * Follow my screen resolves to the student's own screen theme, and to None when they have not chosen one --
+ * so Chat matches the rest of SocialU by default and follows it when it changes.
+ */
+export function chosenFor(
+  choice: BackgroundChoice,
+  conversationId: string,
+  screenTheme: ScreenThemeId | null | undefined,
+): ChatBackground {
+  const picked = pickedFor(choice, conversationId);
+  if (picked.id !== 'follow') return picked;
+  return screenTheme && getScreenTheme(screenTheme) ? fromTheme(screenTheme) : NONE;
 }
 
 /**

@@ -5,7 +5,7 @@
 // and the name lives on this device until task #1678 moves it to the account. The upload tile the mockups
 // show arrives with that task too, and is deliberately absent rather than present and dead.
 import { useState } from 'react';
-import { CHAT_BACKGROUNDS, type ChatBackground } from '../../lib/chat-backgrounds';
+import { CHAT_BACKGROUNDS, backgroundById, type ChatBackground } from '../../lib/chat-backgrounds';
 import styles from './messages.module.css';
 
 export function ChatBackgroundPicker({
@@ -27,9 +27,13 @@ export function ChatBackgroundPicker({
       <ul className={styles.backgroundGrid} aria-label="Backgrounds">
         {CHAT_BACKGROUNDS.map((background) => (
           <li key={background.id}>
-            <button type="button" className={styles.backgroundSwatch} style={{ background: background.css }}
+            <button type="button" className={styles.backgroundSwatch}
+              style={background.image
+                ? { backgroundImage: `url(${background.image})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundColor: background.fallback ?? undefined }
+                : undefined}
               aria-pressed={picked === background.id} onClick={() => setPicked(background.id)}>
-              <span className={styles.srOnly}>{background.name}</span>
+              <span className={styles.srOnly}>{background.label}. {background.description}</span>
+              {!background.image && <span className={styles.swatchWord} aria-hidden="true">{background.label}</span>}
               {picked === background.id && (
                 <span className={styles.backgroundTick} aria-hidden="true">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 13 4 4 10-10" /></svg>
@@ -39,6 +43,7 @@ export function ChatBackgroundPicker({
           </li>
         ))}
       </ul>
+      <p className={styles.pickerHint}>{backgroundById(picked).label} — {backgroundById(picked).description}</p>
       <div className={styles.scopeChoice}>
         <label className={styles.scopeOption}>
           <input type="radio" name="background-scope" value="conversation" checked={scope === 'conversation'}

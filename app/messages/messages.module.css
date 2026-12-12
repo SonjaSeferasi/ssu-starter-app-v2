@@ -35,7 +35,9 @@
 .statusWhen { color: #536963; font-size: 12px; }
 /* SRS-216.5 (#1660, task #1677): the picker's swatches and the scope choice under them. */
 .backgroundGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.backgroundSwatch { position: relative; display: block; width: 100%; height: 56px; padding: 0; border: 1px solid #d3e2da; border-radius: 10px; cursor: pointer; }
+.backgroundSwatch { position: relative; display: grid; place-items: center; width: 100%; height: 56px; padding: 0; border: 1px solid #d3e2da; border-radius: 10px; background: #f1f6f3; cursor: pointer; }
+/* SRS-216.5: Follow my screen and None have no artwork, so they say what they are. */
+.swatchWord { padding: 0 6px; color: #2c4a3c; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.2; }
 .backgroundSwatch[aria-pressed='true'] { border: 2px solid #17663f; }
 .backgroundSwatch:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
 .backgroundTick { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: #17663f; color: #ffffff; }
