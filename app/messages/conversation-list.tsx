@@ -273,8 +273,17 @@ export function ConversationListPanel() {
             aria-expanded={settingsOpen} onClick={() => { setSettingsOpen((open) => !open); setPicking(false); setConfirmingGroup(false); }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" /></svg>
           </button>
-          <button type="button" className={styles.panelAction} aria-label="New message"
-            aria-expanded={picking} onClick={() => { setPicking(true); setSettingsOpen(false); setConfirmingGroup(false); }}>
+          {/* One control, and it does what the tab is about: a new message on DMs, a new group on Groups.
+              The big buttons that used to say so are gone -- the panel was crowded, and a plus beside the
+              heading is where a phone puts this. */}
+          <button type="button" className={styles.panelAction}
+            aria-label={tab === 'groups' ? 'New group' : 'New message'}
+            aria-expanded={tab === 'groups' ? confirmingGroup : picking}
+            onClick={() => {
+              setSettingsOpen(false);
+              if (tab === 'groups') { setCreateError(''); setConfirmingGroup(true); setPicking(false); }
+              else { setPicking(true); setConfirmingGroup(false); }
+            }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           </button>
         </div>
@@ -282,35 +291,26 @@ export function ConversationListPanel() {
       <div className={styles.panelBody}>
         {/* SRS-216.4 (#1659): the settings sheet opens inside the panel, not over the page. */}
         {settingsOpen && <PanelSettings onClose={() => setSettingsOpen(false)} />}
-      {!picking && !confirmingGroup && (list?.conversations.length ?? 0) > 0 && (
+      {/* One field, two questions. It narrows the conversations as the student types, and what it cannot
+          answer -- a person they have not messaged -- is one button away, carrying the same words across
+          rather than asking for them twice. */}
+      {!picking && !confirmingGroup && (
         <div className={styles.panelSearch}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.2-3.2" /></svg>
           <input type="search" value={filter} onChange={(event) => setFilter(event.target.value)}
-            placeholder="Find a conversation..." aria-label="Find a conversation" />
+            placeholder="Find a conversation or a person..." aria-label="Find a conversation or a person" />
         </div>
       )}
-      {tab === 'dms' && !picking && (
-        <button type="button" className={styles.newGroup} onClick={() => setPicking(true)}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
-          New message
+      {!picking && !confirmingGroup && needle && (
+        <button type="button" className={styles.findPeople}
+          onClick={() => { setPicking(true); setSettingsOpen(false); setConfirmingGroup(false); }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6" /><path d="M3.5 19a5.8 5.8 0 0 1 11 0M17 8h4M19 6v4" /></svg>
+          Search students for “{filter.trim()}”
         </button>
       )}
       {tab === 'groups' && !confirmingGroup && (
         <GroupInvitationList invitations={invitations} onAccepted={joined}
           onDeclined={(invitation) => { setInvitations((current) => current.filter((item) => item.id !== invitation.id)); forgetInvitation(invitation.id); }} />
-      )}
-      {tab === 'groups' && !confirmingGroup && (
-        <button type="button" className={styles.newGroup} onClick={() => { setCreateError(''); setConfirmingGroup(true); }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
-          New group
-        </button>
-      )}
-      {/* #483: a way to search for people and send friend requests on the Friends page before inviting them. */}
-      {!picking && !confirmingGroup && (
-        <Link href="/friends" className={styles.findPeople}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          Find people
-        </Link>
       )}
       {tab === 'groups' && confirmingGroup ? (
         <div className={styles.picker} role="group" aria-labelledby="new-group-title">
@@ -323,7 +323,7 @@ export function ConversationListPanel() {
           </div>
         </div>
       ) : tab === 'dms' && picking ? (
-        <FriendPicker onClose={() => setPicking(false)} onOpened={() => { setPicking(false); window.dispatchEvent(new Event(CHAT_ACTIVITY_EVENT)); }} />
+        <FriendPicker initialQuery={filter.trim()} onClose={() => setPicking(false)} onOpened={() => { setPicking(false); setFilter(''); window.dispatchEvent(new Event(CHAT_ACTIVITY_EVENT)); }} />
       ) : !list ? (
         <p className={styles.emptyList} role={failed ? 'alert' : undefined}>
           {failed ? <>Conversations could not be loaded. <button type="button" className={styles.retry} onClick={() => setRefresh((count) => count + 1)}>Try again</button></> : 'Loading conversations…'}
@@ -332,7 +332,7 @@ export function ConversationListPanel() {
         <p className={styles.emptyList}>
           {needle
             ? `Nothing here matches “${filter.trim()}”.`
-            : tab === 'dms' ? 'No direct messages yet. Choose New message to start one with a friend.' : 'No group chats yet. Choose New group to create one.'}
+            : tab === 'dms' ? 'No direct messages yet. Choose + to start one with a friend.' : 'No group chats yet. Choose + to create one.'}
         </p>
       ) : (
         <ul className={styles.conversationList}>

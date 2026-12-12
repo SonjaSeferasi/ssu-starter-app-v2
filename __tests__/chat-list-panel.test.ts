@@ -89,7 +89,7 @@ describe('SRS-216.1 the panel is drawn as a phone', () => {
     const header = list.slice(list.indexOf('styles.panelHeader'), list.indexOf('styles.panelBody'));
     expect(header).toContain('styles.heading');
     expect(header).toContain('aria-label="Your status"');
-    expect(header).toContain('aria-label="New message"');
+    expect(header).toContain("aria-label={tab === 'groups' ? 'New group' : 'New message'}");
   });
 
   it('keeps the heading readable on the dark header', () => {
@@ -188,6 +188,19 @@ describe('SRS-216.1 the panel drawn as a phone', () => {
     expect(css).toContain('.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 14px 0 2px; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, .13); }');
   });
 
+  it('asks once, in one field, and carries the words across when the answer is a person', () => {
+    const panel = readFileSync(`${process.cwd()}/app/messages/conversation-list.tsx`, 'utf8');
+    // Two search affordances became one: the field narrows the conversations, and what it cannot answer
+    // is one button away, with the same words carried into the picker rather than asked for twice.
+    expect(panel).toContain('placeholder="Find a conversation or a person..."');
+    expect(panel).toContain('Search students for');
+    expect(panel).toContain('<FriendPicker initialQuery={filter.trim()}');
+    // And the big buttons that crowded the panel are gone, their work folded into the one plus.
+    expect(panel).not.toContain('New message' + '\n');
+    expect(panel).not.toContain('href="/friends"');
+    expect(panel).toContain('Choose + to start one with a friend.');
+  });
+
   it('hides the home indicator from anything that reads the page aloud', () => {
     expect(panel).toMatch(/<span className=\{styles\.homeBar\} aria-hidden="true" \/>/);
     expect(css).toContain('.homeBar {');
@@ -197,7 +210,7 @@ describe('SRS-216.1 the panel drawn as a phone', () => {
     // The restyle must not quietly remove a requirement: SRS-216.4's status sheet and new-message control
     // are the two things in the header.
     expect(panel).toContain('aria-label="Your status"');
-    expect(panel).toContain('aria-label="New message"');
+    expect(panel).toContain("aria-label={tab === 'groups' ? 'New group' : 'New message'}");
     expect(css).toContain('.panelAction:last-child { background: #2f9b6b;');
   });
 });
