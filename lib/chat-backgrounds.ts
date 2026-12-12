@@ -52,13 +52,31 @@ const NONE: ChatBackground = {
   image: null, fallback: null, chip: LIGHT_CHIP, ink: LIGHT_INK,
 };
 
+/**
+ * Chat draws its own artwork, not the home screen's.
+ *
+ * The screen themes are 546 x 301 raster illustrations, meant for a banner. A conversation is tall and its
+ * height is whatever the messages make it, so that file arrives upscaled past anything it was drawn for --
+ * blurred, however it is fitted. These are vectors instead: one per theme, in that theme's own colours, at
+ * a viewBox that slices to any shape without distorting, and sharp at every size because there is nothing
+ * to upscale.
+ *
+ * What they are not is the same picture: there are no leaves in Leaves and no moon in Night Mode. They are
+ * the theme's palette, not its illustration, and they are named after it because that is what a student
+ * chose. Cropping the real artwork would have kept the drawing, and needed an image decoder this project
+ * does not have -- sharp is in node_modules and will not load.
+ */
+function chatArtwork(id: ScreenThemeId): string {
+  return `/theme-assets/chat/${id}.svg`;
+}
+
 function fromTheme(id: ScreenThemeId): ChatBackground {
   const theme = getScreenTheme(id)!;
   return {
     id: theme.id,
     label: theme.label,
     description: theme.description,
-    image: theme.image,
+    image: chatArtwork(theme.id),
     fallback: theme.background,
     chip: theme.isDark ? DARK_CHIP : LIGHT_CHIP,
     ink: theme.isDark ? DARK_INK : LIGHT_INK,
@@ -100,8 +118,6 @@ export function contrast(a: string, b: string): number {
 
 // ---- what the student chose ---------------------------------------------------------------------------
 
-export const BACKGROUND_STORE = 'socialu-chat-backgrounds';
-
 export type BackgroundChoice = {
   /** Applied to every conversation that has no choice of its own. */
   all?: string;
@@ -111,29 +127,16 @@ export type BackgroundChoice = {
 
 export const NO_CHOICE: BackgroundChoice = { byConversation: {} };
 
-export function readChoice(storage: Pick<Storage, 'getItem'> | null | undefined): BackgroundChoice {
-  try {
-    const raw = storage?.getItem(BACKGROUND_STORE);
-    if (!raw) return NO_CHOICE;
-    const parsed = JSON.parse(raw) as BackgroundChoice;
-    return {
-      all: typeof parsed?.all === 'string' ? parsed.all : undefined,
-      byConversation: parsed?.byConversation && typeof parsed.byConversation === 'object' ? parsed.byConversation : {},
-    };
-  } catch {
-    // A student's own storage can hold anything, including what another tab half-wrote.
-    return NO_CHOICE;
-  }
+/** What the server sends back, shaped for a student who has chosen nothing. */
+export function readChoice(payload: unknown): BackgroundChoice {
+  const parsed = payload as { all?: unknown; byConversation?: unknown } | null;
+  return {
+    all: typeof parsed?.all === 'string' ? parsed.all : undefined,
+    byConversation: parsed?.byConversation && typeof parsed.byConversation === 'object'
+      ? (parsed.byConversation as Record<string, string>)
+      : {},
+  };
 }
-
-export function writeChoice(storage: Pick<Storage, 'setItem'> | null | undefined, choice: BackgroundChoice): void {
-  try {
-    storage?.setItem(BACKGROUND_STORE, JSON.stringify(choice));
-  } catch {
-    // Private browsing and a full quota both throw. A background is not worth an error message.
-  }
-}
-
 /** What the student picked for this conversation, before Follow my screen is resolved. */
 export function pickedFor(choice: BackgroundChoice, conversationId: string): ChatBackground {
   return backgroundById(choice.byConversation[conversationId] ?? choice.all ?? DEFAULT_BACKGROUND);

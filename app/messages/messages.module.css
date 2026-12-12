@@ -171,7 +171,27 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 /* SRS-216.5 (#1660, task #1677): the background a student chose for this conversation. The paint is set
    from the preset in lib/chat-backgrounds.ts, as a custom property, so the stylesheet holds the rules and
    the module holds the colours -- one place each. */
-.messages[data-background] { background: var(--chat-background); }
+/* SRS-216.5 (#1660): the artwork fills the conversation.
+
+   The id is set as an inline background-image, and without these three the browser does what it does by
+   default: draws the file at its natural size and tiles it. cover scales it to fill whatever shape the
+   conversation is -- 240px beside a list at 768, or half a 1440 window -- and centre keeps the middle of
+   the picture in the middle of the chat at every one of them.
+
+   Measured in the running app, and this is the part that caught me out: nothing inside Chat scrolls. The
+   list is as tall as its messages -- 3,360px in a real conversation -- and the page scrolls instead, which
+   is why .listPanel is sticky. cover against a box that tall stretches a 546 x 301 illustration over eleven
+   times its height: one enormous blurred crop, not a background.
+
+   fixed paints it against the viewport instead, so the picture is viewport-sized whatever the conversation
+   weighs, and holds still while the page scrolls -- the same thing the sticky list does, for the same
+   reason. */
+.messages[data-background] {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
 /* The clause's last line is about this text, not about the bubbles: a time or a status sits straight on
    the paint, and a dark preset made it vanish. Each background carries the ink that reads on it, measured
    in __tests__/chat-backgrounds.test.ts; this is where that ink is used. */
