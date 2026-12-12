@@ -254,6 +254,17 @@ export function ConversationListPanel() {
             {visible ? "You're online" : 'Your status is hidden'}
           </p>
         )}
+        {/* The tabs live in the header, on the dark: they are the panel's own chrome rather than part of
+            the list, and the mockup puts them there. The track and the unselected label are drawn for a
+            dark background; the selected pill stays white. */}
+        <div className={styles.tabs}>
+          <button type="button" className={styles.tab} aria-pressed={tab === 'dms'} onClick={() => { setTab('dms'); setPicking(false); setConfirmingGroup(false); }}>
+            DMs{unreadIn('private') && <><span className={styles.tabDot} aria-hidden="true" /><span className={styles.srOnly}> (unread)</span></>}
+          </button>
+          <button type="button" className={styles.tab} aria-pressed={tab === 'groups'} onClick={() => { setTab('groups'); setPicking(false); setConfirmingGroup(false); }}>
+            Groups{(unreadIn('group') || invitations.length > 0) && <><span className={styles.tabDot} aria-hidden="true" /><span className={styles.srOnly}>{unreadIn('group') ? ' (unread)' : ' (new invitations)'}</span></>}
+          </button>
+        </div>
         {/* SRS-216.4 (#1659): the two things a student can do about themselves rather than about a
             conversation. The switch itself is SRS-214.4's and now lives in the settings sheet, so the
             header holds the way in rather than the control. */}
@@ -271,14 +282,6 @@ export function ConversationListPanel() {
       <div className={styles.panelBody}>
         {/* SRS-216.4 (#1659): the settings sheet opens inside the panel, not over the page. */}
         {settingsOpen && <PanelSettings onClose={() => setSettingsOpen(false)} />}
-      <div className={styles.tabs}>
-        <button type="button" className={styles.tab} aria-pressed={tab === 'dms'} onClick={() => { setTab('dms'); setPicking(false); setConfirmingGroup(false); }}>
-          DMs{unreadIn('private') && <><span className={styles.tabDot} aria-hidden="true" /><span className={styles.srOnly}> (unread)</span></>}
-        </button>
-        <button type="button" className={styles.tab} aria-pressed={tab === 'groups'} onClick={() => { setTab('groups'); setPicking(false); setConfirmingGroup(false); }}>
-          Groups{(unreadIn('group') || invitations.length > 0) && <><span className={styles.tabDot} aria-hidden="true" /><span className={styles.srOnly}>{unreadIn('group') ? ' (unread)' : ' (new invitations)'}</span></>}
-        </button>
-      </div>
       {!picking && !confirmingGroup && (list?.conversations.length ?? 0) > 0 && (
         <div className={styles.panelSearch}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.2-3.2" /></svg>

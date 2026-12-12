@@ -81,8 +81,11 @@
 .listPanel { position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 360px; }
 :global([data-navigation='bottom']) .listPanel { height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px) - 85px); }
 .heading { margin: 0; color: #ffffff; font-size: 30px; font-weight: 800; letter-spacing: -.8px; }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 12px 4px 10px; padding: 5px; border-radius: 999px; background: #eef4f0; }
-.tab { min-height: 38px; border: 0; border-radius: 999px; background: transparent; color: #58706a; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+/* In the header now, on the dark: the track is a wash of the header rather than a light card, and the
+   unselected label is drawn light. The selected pill stays white, which is what makes it read as chosen
+   on either background. */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 14px 0 2px; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, .13); }
+.tab { min-height: 38px; border: 0; border-radius: 999px; background: transparent; color: #d7ece1; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 /* One rule, not two: the older green one sat after the new white pill and quietly won. Seen in the
    running app in light appearance, where the selected tab came out pale green rather than white. */
 .tab[aria-pressed='true'] { background: #ffffff; color: #0f3d2b; font-weight: 700; box-shadow: 0 2px 6px rgba(12, 42, 29, .12); }
@@ -556,7 +559,11 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 :global(html[data-appearance='dark']) :is(.heading,.conversationItem,.itemUnread .itemName,.itemUnread .itemPreview,.invitationsTitle,.stepTitle,.backButton,.title,.bubble.emojiBubble,.input,.emptyTitle,.sheet,.sheetTitle,.statusText) { color:#edf2f7; }
 :global(html[data-appearance='dark']) :is(.tabs,.conversationItem:hover,.backButton:hover,button.conversationItem:hover:not(:disabled),.reactionOption:hover:not(:disabled),.emojiOption:hover:not(:disabled)) { background:#2d3b50; }
 :global(html[data-appearance='dark']) :is(.sheetSubtitle,.statusWhen,.tab,.emptyList,.itemLine,.stepText,.closeButton,.pickerHint,.renameButton,.subtitle,.emptyMessages,.senderName,.reactButton,.replyButton,.quotedText,.photoToggle,.chosenPhotoRemove,.photoDeleted,.replyBarQuote,.replyCancel,.emojiToggle,.emptyText) { color:#bcc9d8; }
-:global(html[data-appearance='dark']) :is(.tab[aria-pressed='true'],.newGroup,.inviteButton,.backLink) { background:#294739; color:#edf2f7; }
+:global(html[data-appearance='dark']) :is(.newGroup,.inviteButton,.backLink) { background:#294739; color:#edf2f7; }
+/* The header is dark in both appearances, so the tabs inside it do not follow the page's: the dark rule
+   would have painted the chosen pill #294739 on a dark green track, which is the pill disappearing. */
+:global(html[data-appearance='dark']) .panelHeader .tab { color: #d7ece1; }
+:global(html[data-appearance='dark']) .panelHeader .tab[aria-pressed='true'] { background: #ffffff; color: #0f3d2b; }
 /* SRS-216.4 (#1659): the settings sheet and its three statuses join the dark appearance. Found by looking
    at it: a white sheet with this theme's light text on it was unreadable. */
 :global(html[data-appearance='dark']) :is(.conversationList li + li,.invitationItem + .invitationItem,.inviteRow + .inviteRow,.memberItem,.statusRow) { border-top:1px solid #53657b; }

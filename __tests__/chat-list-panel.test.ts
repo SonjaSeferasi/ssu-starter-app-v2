@@ -171,9 +171,21 @@ describe('SRS-216.1 the panel drawn as a phone', () => {
   it('declares the selected tab once, so the later rule cannot undo the pill', () => {
     // There were two .tab[aria-pressed='true'] rules, and the older green one came last and won. Found by
     // looking at light appearance in the running app, not by reading the file.
-    const rules = css.match(/\.tab\[aria-pressed='true'\] \{/g) ?? [];
+    // Unscoped declarations, which are the ones that can quietly override each other by order.
+    const rules = css.match(/^\.tab\[aria-pressed='true'\] \{/gm) ?? [];
     expect(rules).toHaveLength(1);
+    // The dark-appearance one is allowed, because it is scoped to the header, which is dark either way.
+    expect(css).toContain("[data-appearance='dark']) .panelHeader .tab[aria-pressed='true'] { background: #ffffff;");
     expect(css).toContain("'true'] { background: #ffffff; color: #0f3d2b; font-weight: 700;");
+  });
+
+  it('puts the tabs in the header, where the mockup has them', () => {
+    const panel = readFileSync(`${process.cwd()}/app/messages/conversation-list.tsx`, 'utf8');
+    const header = panel.slice(panel.indexOf('<div className={styles.panelHeader}>'),
+      panel.indexOf('<div className={styles.panelBody}>'));
+    expect(header).toContain('<div className={styles.tabs}>');
+    // Drawn for a dark background rather than a light card.
+    expect(css).toContain('.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 14px 0 2px; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, .13); }');
   });
 
   it('hides the home indicator from anything that reads the page aloud', () => {
