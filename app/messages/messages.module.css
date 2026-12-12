@@ -171,7 +171,20 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 /* SRS-216.5 (#1660, task #1677): the background a student chose for this conversation. The paint is set
    from the preset in lib/chat-backgrounds.ts, as a custom property, so the stylesheet holds the rules and
    the module holds the colours -- one place each. */
-.messages[data-background] { background: var(--chat-background); }
+/* SRS-216.5 (#1660): the artwork fills the conversation.
+
+   The id is set as an inline background-image, and without these three the browser does what it does by
+   default: draws the file at its natural size and tiles it. cover scales it to fill whatever shape the
+   conversation is -- 240px beside a list at 768, or half a 1440 window -- and centre keeps the middle of
+   the picture in the middle of the chat at every one of them.
+
+   background-attachment stays at its default, scroll, which on a scrolling box pins the picture to the box
+   rather than to the messages: the wallpaper holds still while a conversation is read. */
+.messages[data-background] {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
 /* The clause's last line is about this text, not about the bubbles: a time or a status sits straight on
    the paint, and a dark preset made it vanish. Each background carries the ink that reads on it, measured
    in __tests__/chat-backgrounds.test.ts; this is where that ink is used. */
