@@ -80,11 +80,14 @@ describe('SRS-216.1 the panel is drawn as a phone', () => {
     expect(css).toMatch(/\.listPanel \{ padding: 0; overflow: hidden/);
   });
 
-  it('puts the heading and the presence switch inside that header', () => {
+  // SRS-216.4 (#1659) replaced the switch in this header with the control that opens it. The heading and
+  // the student's own business are still what the header carries; the switch is one tap further in.
+  it('puts the heading and the student\'s own controls inside that header', () => {
     const list = read('app/messages/conversation-list.tsx');
     const header = list.slice(list.indexOf('styles.panelHeader'), list.indexOf('styles.panelBody'));
     expect(header).toContain('styles.heading');
-    expect(header).toContain('<PresenceVisibility />');
+    expect(header).toContain('aria-label="Your status"');
+    expect(header).toContain('aria-label="New message"');
   });
 
   it('keeps the heading readable on the dark header', () => {

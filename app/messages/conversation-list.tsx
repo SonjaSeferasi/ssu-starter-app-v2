@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { accessToken } from '../../lib/account/session';
 import { CHAT_ACTIVITY_EVENT, CHAT_READ_EVENT } from '../../lib/chat-events';
 import { canTravel, openWithTravel } from '../../lib/chat-travel';
+import { PanelSettings } from './panel-settings';
 import { conversationPreview, type PreviewKind } from '../../lib/chat-preview';
 import { FORMER_MEMBER_BADGE } from '../../lib/chat-former-member';
 import { forgetInvitation } from '../../components/chat/message-notifications';
@@ -13,7 +14,6 @@ import { FriendPicker } from './friend-picker';
 import { GroupInvitationList, type PendingInvitation } from './group-invitations';
 import styles from './messages.module.css';
 import { FriendStatus } from '../../components/presence/friend-status';
-import { PresenceVisibility } from '../../components/presence/presence-visibility';
 
 export type ConversationSummary = {
   id: string;
@@ -56,6 +56,8 @@ export function ConversationListPanel() {
   const [picking, setPicking] = useState(false);
   // SRS-202.1 (#456): New group first shows a confirmation step; only Create group creates it.
   const [confirmingGroup, setConfirmingGroup] = useState(false);
+  // SRS-216.4 (#1659): the panel's own settings, opened from its header and shown inside it.
+  const [settingsOpen, setSettingsOpen] = useState(false);
   // SRS-205.5 (#491): pending group invitations, refreshed with the list (focus and chat activity).
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
 
@@ -187,10 +189,23 @@ export function ConversationListPanel() {
           with SRS-216.4's settings sheet rather than with the layout. */}
       <div className={styles.panelHeader}>
         <h1 className={styles.heading}>Messages</h1>
-        {/* SRS-214.4 (#1510): the same preference as Game Room’s, set from where it is read. */}
-        <PresenceVisibility />
+        {/* SRS-216.4 (#1659): the two things a student can do about themselves rather than about a
+            conversation. The switch itself is SRS-214.4's and now lives in the settings sheet, so the
+            header holds the way in rather than the control. */}
+        <div className={styles.panelActions}>
+          <button type="button" className={styles.panelAction} aria-label="Your status"
+            aria-expanded={settingsOpen} onClick={() => { setSettingsOpen((open) => !open); setPicking(false); setConfirmingGroup(false); }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" /></svg>
+          </button>
+          <button type="button" className={styles.panelAction} aria-label="New message"
+            aria-expanded={picking} onClick={() => { setPicking(true); setSettingsOpen(false); setConfirmingGroup(false); }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+        </div>
       </div>
       <div className={styles.panelBody}>
+        {/* SRS-216.4 (#1659): the settings sheet opens inside the panel, not over the page. */}
+        {settingsOpen && <PanelSettings onClose={() => setSettingsOpen(false)} />}
       <div className={styles.tabs}>
         <button type="button" className={styles.tab} aria-pressed={tab === 'dms'} onClick={() => { setTab('dms'); setPicking(false); setConfirmingGroup(false); }}>
           DMs{unreadIn('private') && <><span className={styles.tabDot} aria-hidden="true" /><span className={styles.srOnly}> (unread)</span></>}

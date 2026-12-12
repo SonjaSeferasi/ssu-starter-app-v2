@@ -65,10 +65,17 @@ describe('SRS-214.4 the switch shows only what the server confirmed', () => {
 });
 
 describe('SRS-214.4 where it sits and how it reads', () => {
-  it('is in the Chat panel, above the conversations', () => {
+  // SRS-216.4 (#1659) moved the switch from the panel's header into the panel's settings sheet, which the
+  // header's gear opens. SRS-214.4 asks for it "from where it is read" -- the sheet is inside the panel,
+  // beside the conversations, so the requirement is unchanged and this test follows the control.
+  it('is in the Chat panel, in the settings its header opens', () => {
+    const settings = read('app/messages/panel-settings.tsx');
+    expect(settings).toContain('<PresenceVisibility />');
     const list = read('app/messages/conversation-list.tsx');
-    expect(list).toContain('<PresenceVisibility />');
-    expect(list.indexOf('<PresenceVisibility />')).toBeLessThan(list.indexOf('conversationList'));
+    expect(list).toContain('<PanelSettings onClose=');
+    expect(list).toContain('aria-label="Your status"');
+    // One switch, and one way in: the panel must not grow a second copy of it.
+    expect(list).not.toContain('<PresenceVisibility');
   });
 
   it('is a labelled checkbox, so it works by keyboard and reads to a screen reader', () => {

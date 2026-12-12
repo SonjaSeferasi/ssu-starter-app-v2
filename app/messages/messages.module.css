@@ -15,6 +15,24 @@
 .listPanel { padding: 0; overflow: hidden; border-radius: 28px; background: #ffffff; }
 .panelHeader { padding: 18px 18px 16px; background: #0f4b31; color: #ffffff; }
 .panelBody { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 10px 10px 14px; overflow-x: hidden; }
+/* SRS-216.4 (#1659): the panel's own two controls, and the sheets they open inside it. */
+.panelActions { display: flex; gap: 8px; margin-top: 12px; }
+.panelAction { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #1d6243; color: #d6efe0; cursor: pointer; }
+.panelAction:hover { background: #2f8d5f; color: #ffffff; }
+.panelAction:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+.panelAction[aria-expanded='true'] { background: #ffffff; color: #0f4b31; }
+.sheet { display: flex; flex-direction: column; gap: 10px; margin: 2px 2px 10px; padding: 12px; border: 1px solid #d3e2da; border-radius: 14px; background: #ffffff; color: #102c30; }
+.sheetTop { display: flex; align-items: center; gap: 10px; }
+.sheetTitle { flex: 1; margin: 0; color: #102c30; font-size: 17px; font-weight: 700; }
+.sheetSubtitle { margin: 6px 0 0; color: #536963; font-size: 13px; font-weight: 700; }
+.statusList { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.statusRow { display: flex; align-items: center; gap: 9px; padding: 7px 2px; border-top: 1px solid #e3ece6; }
+.statusRow:first-child { border-top: 0; }
+.statusDot { flex-shrink: 0; width: 9px; height: 9px; border: 1.5px solid #9ab8a8; border-radius: 50%; }
+.statusOnline { border-color: #28634e; background: #28634e; }
+.statusPlaying { border-color: #1d6243; background: #9fe1cb; }
+.statusText { flex: 1; color: #102c30; font-size: 14px; }
+.statusWhen { color: #536963; font-size: 12px; }
 /* The Messages list stays pinned beside the conversation and scrolls on its own: the heading, tabs and New group
    button stay put while only the conversations scroll, separately from the chat history (wide screens). */
 .listPanel { position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 360px; }
@@ -411,12 +429,14 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .leaveGroup:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
 
 /* Account dark appearance for chat panels, messages and dialogs. */
-:global(html[data-appearance='dark']) :is(.listPanel,.conversation,.invitePanel,.reactionPicker,.composer,.emojiPanel,.memberPanel) { border:1px solid #53657b; background:#202b3b; }
-:global(html[data-appearance='dark']) :is(.heading,.conversationItem,.itemUnread .itemName,.itemUnread .itemPreview,.invitationsTitle,.stepTitle,.backButton,.title,.bubble.emojiBubble,.input,.emptyTitle) { color:#edf2f7; }
+:global(html[data-appearance='dark']) :is(.listPanel,.conversation,.invitePanel,.reactionPicker,.composer,.emojiPanel,.memberPanel,.sheet) { border:1px solid #53657b; background:#202b3b; }
+:global(html[data-appearance='dark']) :is(.heading,.conversationItem,.itemUnread .itemName,.itemUnread .itemPreview,.invitationsTitle,.stepTitle,.backButton,.title,.bubble.emojiBubble,.input,.emptyTitle,.sheet,.sheetTitle,.statusText) { color:#edf2f7; }
 :global(html[data-appearance='dark']) :is(.tabs,.conversationItem:hover,.backButton:hover,button.conversationItem:hover:not(:disabled),.reactionOption:hover:not(:disabled),.emojiOption:hover:not(:disabled)) { background:#2d3b50; }
-:global(html[data-appearance='dark']) :is(.tab,.emptyList,.itemLine,.stepText,.closeButton,.pickerHint,.renameButton,.subtitle,.emptyMessages,.senderName,.reactButton,.replyButton,.quotedText,.photoToggle,.chosenPhotoRemove,.photoDeleted,.replyBarQuote,.replyCancel,.emojiToggle,.emptyText) { color:#bcc9d8; }
+:global(html[data-appearance='dark']) :is(.sheetSubtitle,.statusWhen,.tab,.emptyList,.itemLine,.stepText,.closeButton,.pickerHint,.renameButton,.subtitle,.emptyMessages,.senderName,.reactButton,.replyButton,.quotedText,.photoToggle,.chosenPhotoRemove,.photoDeleted,.replyBarQuote,.replyCancel,.emojiToggle,.emptyText) { color:#bcc9d8; }
 :global(html[data-appearance='dark']) :is(.tab[aria-pressed='true'],.newGroup,.inviteButton,.backLink) { background:#294739; color:#edf2f7; }
-:global(html[data-appearance='dark']) :is(.conversationList li + li,.invitationItem + .invitationItem,.inviteRow + .inviteRow,.memberItem) { border-top:1px solid #53657b; }
+/* SRS-216.4 (#1659): the settings sheet and its three statuses join the dark appearance. Found by looking
+   at it: a white sheet with this theme's light text on it was unreadable. */
+:global(html[data-appearance='dark']) :is(.conversationList li + li,.invitationItem + .invitationItem,.inviteRow + .inviteRow,.memberItem,.statusRow) { border-top:1px solid #53657b; }
 :global(html[data-appearance='dark']) :is(.conversationItem[aria-current='page'],.reactionOption[aria-pressed='true']) { background:#294739; }
 :global(html[data-appearance='dark']) :is(.itemAvatar,.roleBadge,.avatar) { background:#294739; color:#a7f3d0; }
 :global(html[data-appearance='dark']) :is(.conversationItem[aria-current='page'] .itemAvatar,.footer) { background:#202b3b; }
