@@ -1,10 +1,20 @@
-# Proposed addendum — UR-216, LP: the Chat surface
+# Addendum — UR-216, LP: the Chat surface
 
-**Status: PROPOSED. Not part of the approved SocialU SRS. Every requirement below is NEW.**
+**Status: FOLDED IN on 12 December 2026.** The clauses below are now in `SocialU_SRS_Editable.md`, under a
+new functional area, The Chat Panel, with their coverage row in Appendix E and one entry in the Appendix C
+revision record. The clause text there is this text, unchanged. This file is kept because the approved
+document holds the requirements and this one holds the reasoning that produced them -- deleting it would
+lose the argument and keep only the conclusion.
 
-Kept as its own file for the reason the UR-214 and UR-215 addenda were: `SocialU_SRS_Editable.md` is the
-approved requirement set, and writing an unapproved requirement into it would make it look approved. Fold
-this in — and add the coverage row — only once the team accepts it.
+Folded in at the owner's direction (LP). The repository holds no separate record of a team acceptance.
+
+**One piece of the reasoning below did not survive implementation.** SRS-216.5's note says a scrim behind
+the bubbles is how message text is kept legible on a photograph. It is not: the arithmetic in #1679 showed
+that putting 4.5:1 ink straight onto an arbitrary photograph needs a veil of about 0.60, that a dark veil
+with dark ink never reaches it at all, and that no veil of any strength separates every bubble fill from
+every photograph at even 3:1. The floor is held instead by drawing every piece of text on an opaque
+surface and giving each bubble an outline chosen against its own fill; a light scrim stays, to calm a busy
+photograph rather than to carry the guarantee. The clause itself asks only for legibility and is unchanged.
 
 Written from the mockups of 11 December 2026, which are on the design canvas rather than in this repository.
 

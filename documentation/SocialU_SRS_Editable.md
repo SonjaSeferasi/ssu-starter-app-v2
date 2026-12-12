@@ -55,6 +55,7 @@ Acceptance criteria are included where supplied. The remaining decision items an
 | Group Chats and Membership | LP | UR-202 to UR-208 | [See section](#area-202) |
 | Conversation Experience | LP | UR-209 to UR-213 | [See section](#area-209) |
 | Presence and Voice in Chat | LP | UR-214 to UR-215 | [See section](#area-214) |
+| The Chat Panel | LP | UR-216 | [See section](#area-216) |
 | Campus Feed and Social Features | MS | UR-301 to UR-315 | [See section](#area-301) |
 | Campus Events and Trending | KB | UR-400 to UR-405 | [See section](#area-400) |
 | DormSpace | DP | UR-500 to UR-509 | [See section](#area-500) |
@@ -3481,6 +3482,64 @@ Traces to: UR-215.
 ## 6. Campus Feed and Social Features
 
 Feature owner: Merieme Sakhsoukhi (MS).
+
+<a id="area-216"></a>
+
+### The Chat Panel
+
+This requirement was written after the approved baseline, built one clause to one branch, and folded in on
+12 December 2026. Two numbers in it were chosen rather than derived and are recorded as such: the movement
+in SRS-216.3 is 300 milliseconds, and SRS-216.1's 768 pixels is a new boundary in a stylesheet whose other
+rules turn at 700. The reasoning that produced the requirement, and the list of earlier clauses it absorbs
+rather than replaces, is kept in `documentation/srs-ur-216-addendum.md` rather than repeated here.
+
+SRS-216.5's own clause asks only that message text stay legible. How that is achieved changed during
+implementation: the addendum proposed a scrim behind the bubbles, and the arithmetic in #1679 showed no
+scrim can do it at a strength a student would accept -- the floor is held instead by drawing every piece of
+text on an opaque surface and giving each bubble an outline chosen against its own fill. The clause is
+unchanged; only the means are.
+
+<a id="ur-216"></a>
+
+#### UR-216, LP - Have messaging in one place.
+
+User requirement: As a student, I want the conversation list, my own status and the look of a conversation
+to be in one place I can see at once, so that messaging feels like somewhere I am rather than a page I
+visit.
+
+Nothing here introduces a second presence preference: SRS-214.4 owns the one, and two switches meaning the
+same thing is worse than one in an awkward place. Nothing here offers to message a student who is not a
+friend either, because message requests are descoped and that message would have nowhere to go.
+
+##### SRS-216.1, LP — Show the list and the open conversation together.
+
+When a signed-in student is in Chat on a window at least 768 pixels wide, the system shall show the conversation list in a single panel beside the area that holds an opened conversation and shall keep that panel visible while a conversation is open; and on a narrower window, the system shall show one of them with a control that returns to the list.
+
+Traces to: UR-216.
+
+##### SRS-216.2, LP — Open a conversation without a page of its own.
+
+When a student chooses a conversation from the list, the system shall show that conversation beside the list without navigating away from Chat, shall mark the chosen row as the open one, and shall keep an address that names the conversation so that a link to it still works.
+
+Traces to: UR-216.
+
+##### SRS-216.3, LP — Carry the conversation's name and picture into the header.
+
+When a conversation opens, the system shall move the name and picture shown in its row into the heading of the opened conversation rather than drawing them again, and shall complete that movement within 300 milliseconds; and when the student's device asks for reduced motion, the system shall show the opened conversation without movement.
+
+Traces to: UR-216.
+
+##### SRS-216.4, LP — Set your status and find people from inside the panel.
+
+When a student opens the panel's settings or its new-message control, the system shall let that student turn their own presence visibility on or off, see what an accepted friend currently sees, and search the students at their school in order to open a conversation with an accepted friend or send a friend request to anyone else.
+
+Traces to: UR-216.
+
+##### SRS-216.5, LP — Give a conversation a background of its own.
+
+When a student chooses a background for a conversation -- one the application provides, or an image of their own subject to a supported-format and file-size rule -- the system shall show it behind that conversation's messages for that student, shall offer to apply one choice to every conversation without disturbing a background already set for a particular one, and shall keep message text legible against whatever background is in use.
+
+Traces to: UR-216.
 
 <a id="area-301"></a>
 
@@ -8839,6 +8898,7 @@ The original uploaded PDFs remain unchanged. This revision updates the editable 
 | LP Chat, 26 October 2026 (group names) | Added SRS-202.5 (name a group chat) and SRS-202.6 (display the group name) under UR-202. The UR-202 user requirement now includes naming the group. |
 | LP Chat, 20 November 2026 (camera) | Added SRS-201.19 (open the camera to take a photo) and SRS-201.20 (use a photo taken with the camera) under UR-201. These record behaviour the app already has: the conversation composer has carried a "Take a photo" input using capture="environment" since SRS-201.6 (#1025), feeding the same handler as the device picker. The camera had no requirement of its own, so the only photo source the SRS named was SRS-201.3, choosing a file from the device. Format and size stay with SRS-201.4 and SRS-201.5, and sending with SRS-201.6. The UR-201 user requirement is unchanged. |
 | LP Chat, 11 December 2026 (NFR-28 size) | Amended SRS-NFR-28 from "10 MB or less" to "15 MB or less". No other requirement changed. Every other statement of the limit for a conversation photo or an uploaded GIF already said 15 MB -- SRS-201.5 and SRS-201.13, the `chat_photo` and `chat_gif` rows in `socialu.upload_policies`, `PHOTO_MAX_BYTES` and `GIF_MAX_BYTES`, and the two refusal messages the student reads -- so NFR-28 was the only place naming 10, and the app accepted files its own timing requirement said nothing about. The amendment widens the promise rather than narrowing it: five seconds now covers everything the app will accept. SRS-NFR-29's five-second abort (#1648, merged as #1651) is what gives that promise an observable failure when it is not met. The 10 MB figures elsewhere in this document belong to LN's profile photographs and MS's post attachments and are untouched; so is the 10 MB voice ceiling, which SRS-215.1 sets and which NFR-28 does not cover, because it names a photo or a GIF. |
+| LP Chat, 12 December 2026 (UR-216 folded in) | Folded the fourth proposed addendum into this document. Added UR-216 with SRS-216.1 to SRS-216.5 (having messaging in one place), together with a new functional area, The Chat Panel, for it. Every clause is the text approved on 11 December 2026 and written on its own card, unchanged, including the two numbers chosen in that approval: 300 milliseconds of movement in SRS-216.3 and the 768-pixel boundary in SRS-216.1, which is a new boundary in a stylesheet whose other rules turn at 700. No approved clause was edited and no user requirement reworded. One thing did change during implementation and is recorded in the area rather than in a clause: SRS-216.5's addendum proposed a scrim behind the bubbles as the means of keeping text legible, and the arithmetic in #1679 showed no scrim can do that at a strength a student would accept, so the floor is held by opaque surfaces and per-bubble outlines instead; the clause itself is untouched. documentation/srs-ur-216-addendum.md is kept and re-marked as folded in rather than deleted. Folded in at the owner's direction (LP) on 12 December 2026; the repository holds no separate record of a team acceptance. |
 | LP Chat, 11 December 2026 (addenda folded in) | Folded three proposed addenda into this document. Added SRS-201.22 (take a photo inside Chat), SRS-211.10 (update a private read receipt without reopening) and SRS-212.10 (recover live updates when the channel's token expires) under their existing parents. Added UR-214 with SRS-214.1 to SRS-214.5 (knowing whether a friend is reachable) and UR-215 with twelve clauses numbered SRS-215.1 to SRS-215.18 (sending a voice message), together with a new functional area, Presence and Voice in Chat, for the two. Every clause is the text written on its own card, unchanged; no approved clause was edited and no user requirement reworded. UR-215's six unused numbers were absorbed during implementation and are recorded as deliberate gaps. The reasoning behind the two new requirements -- the UR-630 presence boundary and UR-215's absorption table -- stays in documentation/srs-ur-214-addendum.md, documentation/srs-ur-215-addendum.md and documentation/srs-ur-201-211-212-addendum.md, which are kept and re-marked as folded in rather than deleted. Folded in at the owner's direction (LP) on 11 December 2026; the repository holds no separate record of a team acceptance decision, so this entry is the authority for their presence here. |
 | LP Chat, 26 November 2026 (GIF link) | Added SRS-201.21 (send a GIF from a link) under UR-201, written for card #1425 and merged by #1431. Unlike the camera pair above, this records new behaviour rather than behaviour the app already had. A GIF given by link is fetched by the server and then stored and sent as an ordinary uploaded GIF, so the 15 MB limit stays with SRS-201.13 and sending with SRS-201.14; lib/chat-gif-link-server.ts reuses the same size and format checks as the device upload rather than defining its own. The UR-201 user requirement is unchanged. Recorded 11 December 2026: the clause reached the requirement text in the feature commit itself, which updated neither the coverage index (repaired by #1643) nor this record. |
 
@@ -8909,6 +8969,7 @@ Unconfirmed operation outcomes do not prove failure. Retry and exit behavior pre
 | UR-213 | SRS-213.1 through SRS-213.9 | [See section](#ur-213) |
 | UR-214 | SRS-214.1 through SRS-214.5 | [See section](#ur-214) |
 | UR-215 | SRS-215.1 through SRS-215.18, twelve clauses; SRS-215.3, SRS-215.6, SRS-215.9, SRS-215.14, SRS-215.16 and SRS-215.17 were absorbed into their neighbours and their numbers are deliberately unused | [See section](#ur-215) |
+| UR-216 | SRS-216.1 through SRS-216.5 | [See section](#ur-216) |
 
 <a id="merieme-sakhsoukhi-ms"></a>
 
