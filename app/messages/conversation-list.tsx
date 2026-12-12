@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { accessToken } from '../../lib/account/session';
 import { CHAT_ACTIVITY_EVENT, CHAT_READ_EVENT } from '../../lib/chat-events';
+import { canTravel, openWithTravel } from '../../lib/chat-travel';
 import { conversationPreview, type PreviewKind } from '../../lib/chat-preview';
 import { FORMER_MEMBER_BADGE } from '../../lib/chat-former-member';
 import { forgetInvitation } from '../../components/chat/message-notifications';
@@ -128,6 +129,26 @@ export function ConversationListPanel() {
   const openKind = list?.conversations.find((conversation) => conversation.id === openId)?.kind;
   useEffect(() => { if (openKind) setTab(openKind === 'group' ? 'groups' : 'dms'); }, [openKind]);
 
+  // SRS-216.3 (#1658): the row's picture and name move into the conversation's heading rather than being
+  // drawn there again. Everything about it is optional: a modified click is the browser's business, a
+  // browser without view transitions or a student who asked for reduced motion gets the plain navigation
+  // the Link would have done, and so does a heading that never arrives.
+  function openRow(event: React.MouseEvent<HTMLAnchorElement>, id: string) {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!canTravel(document, window)) return;
+    event.preventDefault();
+    const row = event.currentTarget;
+    const pick = (scope: ParentNode, what: string) => scope.querySelector<HTMLElement>(`[data-travel="${what}"]`);
+    void openWithTravel({
+      doc: document,
+      win: window,
+      from: { avatar: pick(row, 'row-avatar'), title: pick(row, 'row-title') },
+      go: () => router.push(`/messages/${encodeURIComponent(id)}`),
+      findTo: () => ({ avatar: pick(document, 'header-avatar'), title: pick(document, 'header-title') }),
+    });
+  }
+
   // SRS-202.1 (#456): create a group (the creator becomes its owner) and open it right away.
   async function newGroup() {
     if (creating) return;
@@ -235,16 +256,17 @@ export function ConversationListPanel() {
                 : 'No messages yet';
             return (
               <li key={conversation.id}>
-                <Link href={`/messages/${encodeURIComponent(conversation.id)}`} className={unread ? `${styles.conversationItem} ${styles.itemUnread}` : styles.conversationItem}
+                <Link href={`/messages/${encodeURIComponent(conversation.id)}`} onClick={(event) => openRow(event, conversation.id)}
+                  className={unread ? `${styles.conversationItem} ${styles.itemUnread}` : styles.conversationItem}
                   aria-current={conversation.id === openId ? 'page' : undefined}>
-                  <span className={styles.itemAvatar} aria-hidden="true">
+                  <span className={styles.itemAvatar} data-travel="row-avatar" aria-hidden="true">
                     {conversation.kind === 'private' ? name.trim().charAt(0).toUpperCase() : (
                       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
                     )}
                   </span>
                   <span className={styles.itemText}>
                     <span className={styles.itemName}>
-                      <span className={styles.itemNameText}>{name}</span>
+                      <span className={styles.itemNameText} data-travel="row-title">{name}</span>
                       {conversation.former && <span className={styles.formerBadge}>{FORMER_MEMBER_BADGE}</span>}
                       {/* SRS-214.2 / SRS-214.3: only a private row, and only when the server says so. */}
                       <FriendStatus username={conversation.username} kind={conversation.kind} />

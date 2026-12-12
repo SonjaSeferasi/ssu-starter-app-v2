@@ -533,3 +533,19 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .voicePlainFill { display: block; height: 100%; background: #2f6b4f; }
 .bubbleOwn .voicePlain { background: #4f8f6d; }
 .bubbleOwn .voicePlainFill { background: #ffffff; }
+
+/* SRS-216.3 (#1658): the movement itself. The names are put on by hand in lib/chat-travel.ts -- a view
+   transition pairs an old element with a new one by name, and a name may appear only once in a snapshot,
+   so naming rows and headers in CSS would break the moment a conversation was already open.
+
+   300 milliseconds is the clause's number and it is written here once. Every rule that moves anything is
+   inside the no-preference query: a student who asked for stillness gets the browser's default, which for
+   an unstyled transition the script never starts is nothing at all. The script checks the same setting
+   before it starts, so this is the second of two guards rather than the only one. */
+@media (prefers-reduced-motion: no-preference) {
+  :global(::view-transition-group(chat-peer-avatar)),
+  :global(::view-transition-group(chat-peer-title)) {
+    animation-duration: 300ms;
+    animation-timing-function: cubic-bezier(.22, .61, .36, 1);
+  }
+}
