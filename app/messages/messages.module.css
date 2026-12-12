@@ -12,12 +12,37 @@
 /* SRS-216.1 (#1655): the list is drawn as a phone -- a dark header carrying the student's own state, then
    the tabs, the search and the rows. The requirement is about one list always being there; the phone is the
    treatment. Padding moves inside so the header can run edge to edge under the rounded corners. */
-.listPanel { padding: 0; overflow: hidden; border-radius: 28px; background: #ffffff; }
-.panelHeader { padding: 18px 18px 16px; background: #0f4b31; color: #ffffff; }
+/* SRS-216.1 (#1655), restyled 12 December 2026 to the mockup: the panel is a phone, so it is drawn as one
+   -- a deep shell, a dark status bar at the top, and a home indicator at the foot. Everything inside it is
+   the same markup as before; what changed is the drawing. */
+.listPanel {
+  padding: 0 0 14px; overflow: hidden; border-radius: 34px; background: #ffffff;
+  border: 1px solid #dbe8e0; box-shadow: 0 18px 40px rgba(12, 42, 29, .14);
+}
+.panelHeader {
+  position: relative; padding: 12px 20px 20px;
+  background: linear-gradient(170deg, #11543a 0%, #0c3f2b 100%); color: #ffffff;
+  border-radius: 33px 33px 22px 22px;
+}
+/* The status line: a real clock, and the student's own community when the session says what it is. */
+.panelStatusRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 12px; font-weight: 600; color: #cfe8db; }
+.panelClock { font-variant-numeric: tabular-nums; letter-spacing: .2px; }
+.panelSchool { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The heading and the two round controls share a line; the presence line sits under the heading. */
+.panelPresence { display: flex; align-items: center; gap: 7px; margin: 6px 0 0; font-size: 13px; font-weight: 600; color: #bfe3d0; }
+.panelPresenceDot { width: 9px; height: 9px; border-radius: 50%; background: #5fd39b; box-shadow: 0 0 0 3px rgba(95, 211, 155, .22); }
+.panelPresence[data-visible='false'] { color: #a9c3b7; }
+.panelPresence[data-visible='false'] .panelPresenceDot { background: #8aa79a; box-shadow: none; }
 .panelBody { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 10px 10px 14px; overflow-x: hidden; }
 /* SRS-216.4 (#1659): the panel's own two controls, and the sheets they open inside it. */
-.panelActions { display: flex; gap: 8px; margin-top: 12px; }
-.panelAction { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #1d6243; color: #d6efe0; cursor: pointer; }
+/* Pulled up beside the heading rather than stacked under it, which is what the mockup shows and what
+   leaves the rows more of the panel. */
+.panelActions { position: absolute; top: 44px; right: 20px; display: flex; gap: 10px; }
+.panelAction { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .13); color: #eaf7f0; cursor: pointer; transition: background .15s ease; }
+.panelAction:hover { background: rgba(255, 255, 255, .22); }
+/* The new-message control is the panel's one positive action, so it is the one filled button. */
+.panelAction:last-child { background: #2f9b6b; color: #ffffff; }
+.panelAction:last-child:hover { background: #36ad78; }
 .panelAction:hover { background: #2f8d5f; color: #ffffff; }
 .panelAction:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
 .panelAction[aria-expanded='true'] { background: #ffffff; color: #0f4b31; }
@@ -52,20 +77,30 @@
 .scopeOption { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
 /* The Messages list stays pinned beside the conversation and scrolls on its own: the heading, tabs and New group
    button stay put while only the conversations scroll, separately from the chat history (wide screens). */
+.homeBar { display: block; width: 116px; height: 5px; margin: 10px auto 0; border-radius: 999px; background: #d4e2da; }
 .listPanel { position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 360px; }
 :global([data-navigation='bottom']) .listPanel { height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px) - 85px); }
-.heading { margin: 0 0 10px; color: #ffffff; font-size: 25px; font-weight: 700; letter-spacing: -.5px; }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 10px; background: #e6efe9; }
-.tab { min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: #536963; font: inherit; font-size: 15px; cursor: pointer; }
-.tab[aria-pressed='true'] { background: #c0ddcb; color: #102c30; font-weight: 700; }
+.heading { margin: 0; color: #ffffff; font-size: 30px; font-weight: 800; letter-spacing: -.8px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 12px 4px 10px; padding: 5px; border-radius: 999px; background: #eef4f0; }
+.tab { min-height: 38px; border: 0; border-radius: 999px; background: transparent; color: #58706a; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+/* One rule, not two: the older green one sat after the new white pill and quietly won. Seen in the
+   running app in light appearance, where the selected tab came out pale green rather than white. */
+.tab[aria-pressed='true'] { background: #ffffff; color: #0f3d2b; font-weight: 700; box-shadow: 0 2px 6px rgba(12, 42, 29, .12); }
 .tab:focus-visible, .send:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
 .emptyList { margin: 24px 12px; color: #536963; font-size: 14px; line-height: 1.6; }
 /* SRS-202.1 (#457): the student's conversations, newest activity first, as in the Messages UI design. */
 .conversationList { flex: 1; min-height: 0; margin: 12px 0 0; padding: 2px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
 .conversationList li + li { border-top: 1px solid #e3ece6; }
+/* Searches the list already on screen. Finding people is the plus, which asks the server. */
+.panelSearch { display: flex; align-items: center; gap: 8px; margin: 0 4px 10px; padding: 0 14px; border-radius: 999px; background: #f1f6f3; color: #6b837c; }
+.panelSearch input { flex: 1; min-width: 0; min-height: 40px; border: 0; background: transparent; color: #102c30; font: inherit; font-size: 14px; }
+.panelSearch input::placeholder { color: #8ba299; }
+.panelSearch:focus-within { outline: 3px solid #28634e; outline-offset: 2px; }
+.panelSearch input:focus { outline: none; }
+
 .conversationItem { display: flex; align-items: center; gap: 12px; margin: 4px 0; padding: 10px 12px; border-radius: 12px; color: #102c30; text-decoration: none; }
 .conversationItem:hover { background: #e6efe9; }
-.conversationItem[aria-current='page'] { background: #c0ddcb; }
+.conversationItem[aria-current='page'] { background: #dff0e6; box-shadow: inset 0 0 0 1px #bcdcc8; }
 .conversationItem:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
 .itemAvatar { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; background: #c0ddcb; color: #28634e; font-size: 19px; font-weight: 700; }
 .conversationItem[aria-current='page'] .itemAvatar { background: #f8fbf8; }
@@ -84,7 +119,10 @@
 .itemPreview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .itemTime { flex-shrink: 0; margin-left: auto; font-size: 12px; }
 /* SRS-212.4 (#329): unread conversations show a dot and a bold name and preview; tabs show a dot too. */
-.unreadDot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: #39775e; }
+/* A pill rather than a dot, which is the shape the mockup gives it. It carries no number: the list RPC
+   says whether a conversation is unread, not how many messages are waiting, and a number nobody counted
+   would be a number nobody can trust. */
+.unreadDot { flex-shrink: 0; width: 22px; height: 10px; border-radius: 999px; background: #2f9b6b; }
 .itemUnread .itemName, .itemUnread .itemPreview { color: #102c30; font-weight: 700; }
 .tabDot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #39775e; vertical-align: middle; }
 /* SRS-202.1 (#456): create a group from the Groups tab. */

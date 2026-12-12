@@ -75,9 +75,11 @@ describe('SRS-216.1 one list, owned by the Chat layout', () => {
 
 describe('SRS-216.1 the panel is drawn as a phone', () => {
   it('has a header of its own, dark, edge to edge', () => {
-    expect(css).toMatch(/\.panelHeader \{[^}]*background: #0f4b31/);
+    // The flat #0f4b31 became a gradient in the 12 December restyle; what the test is for is that the
+    // header is dark, light-on-dark, and runs to the panel's edges.
+    expect(css).toMatch(/\.panelHeader \{[^}]*background: linear-gradient\(170deg, #11543a/);
     expect(css).toMatch(/\.panelHeader \{[^}]*color: #ffffff/);
-    expect(css).toMatch(/\.listPanel \{ padding: 0; overflow: hidden/);
+    expect(css).toMatch(/\.listPanel \{\s*padding: 0 0 14px; overflow: hidden/);
   });
 
   // SRS-216.4 (#1659) replaced the switch in this header with the control that opens it. The heading and
@@ -116,5 +118,74 @@ describe('SRS-216.1 the two are shown together down to 768 pixels', () => {
   it('the clause\'s number appears in the stylesheet, so it can be found', () => {
     expect(css).toContain('SRS-216.1');
     expect(css).toMatch(/768/);
+  });
+});
+
+describe('SRS-216.1 the panel drawn as a phone', () => {
+  const panel = readFileSync(`${process.cwd()}/app/messages/conversation-list.tsx`, 'utf8');
+
+  it('shows a real clock, not a time from the mockup', () => {
+    // The mockup says 12:06. A panel that always says 12:06 is a picture of a phone, not a phone.
+    expect(panel).not.toContain('12:06');
+    expect(panel).toContain("new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })");
+    expect(panel).toContain('setInterval(tick');
+  });
+
+  it('takes the school from the student\'s own session, and leaves it out when there is none', () => {
+    // Hard-coding a university name would be wrong in the only way that matters: for somebody else.
+    expect(panel).not.toMatch(/['"`]Salem State/);
+    expect(panel).toContain("fetch('/api/auth/session'");
+    // The endpoint returns community as an object. Reading it as a string is why the school was blank the
+    // first time this was looked at in the running app, and the shell has always read it this way.
+    expect(panel).toContain('session?.community?.name');
+    expect(panel).toContain('{community && <span className={styles.panelSchool}>{community}</span>}');
+  });
+
+  it('says only what the presence switch says, and nothing before the server answers', () => {
+    // SRS-214.4: show only the setting's own state. Null until it is known, so the line is absent rather
+    // than optimistic.
+    expect(panel).toContain('{visible !== null && (');
+    expect(panel).toContain("{visible ? \"You're online\" : 'Your status is hidden'}");
+    expect(panel).toContain("fetch('/api/game-room/presence'");
+  });
+
+  it('searches the list already on screen, without asking the server', () => {
+    const search = panel.slice(panel.indexOf('const needle'), panel.indexOf('const shown') + 700);
+    expect(search).toContain('.toLowerCase().includes(needle)');
+    // Finding people is the plus, which does ask the server; this field must not become a second one.
+    expect(search).not.toContain('fetch(');
+  });
+
+  it('tells an empty filter apart from an empty list', () => {
+    expect(panel).toContain('Nothing here matches');
+    expect(panel).toContain('No direct messages yet.');
+  });
+
+  it('puts no number in the unread pill, because nothing counts them', () => {
+    // The list RPC says whether a conversation is unread, not how many are waiting. The mockup shows a 3.
+    expect(panel).toContain('<span className={styles.unreadDot}>');
+    expect(panel).toContain('<span className={styles.srOnly}>Unread messages</span>');
+    expect(css).toContain('.unreadDot { flex-shrink: 0; width: 22px; height: 10px; border-radius: 999px;');
+  });
+
+  it('declares the selected tab once, so the later rule cannot undo the pill', () => {
+    // There were two .tab[aria-pressed='true'] rules, and the older green one came last and won. Found by
+    // looking at light appearance in the running app, not by reading the file.
+    const rules = css.match(/\.tab\[aria-pressed='true'\] \{/g) ?? [];
+    expect(rules).toHaveLength(1);
+    expect(css).toContain("'true'] { background: #ffffff; color: #0f3d2b; font-weight: 700;");
+  });
+
+  it('hides the home indicator from anything that reads the page aloud', () => {
+    expect(panel).toMatch(/<span className=\{styles\.homeBar\} aria-hidden="true" \/>/);
+    expect(css).toContain('.homeBar {');
+  });
+
+  it('keeps the two controls the clause needs, as the round buttons', () => {
+    // The restyle must not quietly remove a requirement: SRS-216.4's status sheet and new-message control
+    // are the two things in the header.
+    expect(panel).toContain('aria-label="Your status"');
+    expect(panel).toContain('aria-label="New message"');
+    expect(css).toContain('.panelAction:last-child { background: #2f9b6b;');
   });
 });

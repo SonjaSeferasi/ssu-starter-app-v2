@@ -58,6 +58,46 @@ export function ConversationListPanel() {
   const [confirmingGroup, setConfirmingGroup] = useState(false);
   // SRS-216.4 (#1659): the panel's own settings, opened from its header and shown inside it.
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  // SRS-216.1 (#1655): the panel is drawn as a phone, and a phone's top line is its own state rather than
+  // the application's. The clock is the real one, ticking; the school is the student's own community from
+  // their profile, left out entirely when the session has not said what it is. Neither is decoration with
+  // invented content in it.
+  const [clock, setClock] = useState('');
+  const [community, setCommunity] = useState<string | null>(null);
+  // SRS-214.4 / SRS-216.4: the student's own presence, read from the one preference that owns it. Null
+  // until the server answers, and nothing is drawn then -- a line that says You're online before anyone
+  // has asked is a guess.
+  const [visible, setVisible] = useState<boolean | null>(null);
+  const [filter, setFilter] = useState('');
+
+  useEffect(() => {
+    const tick = () => setClock(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+    tick();
+    const timer = setInterval(tick, 20000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const token = await accessToken();
+        const headers = { Authorization: `Bearer ${token ?? ''}` };
+        const [session, presence] = await Promise.all([
+          fetch('/api/auth/session', { cache: 'no-store', headers }).then((r) => r.json()).catch(() => null),
+          fetch('/api/game-room/presence', { cache: 'no-store', headers }).then((r) => r.json()).catch(() => null),
+        ]);
+        if (!alive) return;
+        // community is an object, not a string -- the shell reads community.name, and reading it as a
+        // string is why the school was missing from the status line the first time this was looked at.
+        const school = session?.community?.name;
+        if (typeof school === 'string' && school.trim()) setCommunity(school);
+        if (typeof presence?.visible === 'boolean') setVisible(presence.visible);
+      } catch { /* the header simply shows less */ }
+    })();
+    return () => { alive = false; };
+  }, []);
   // SRS-205.5 (#491): pending group invitations, refreshed with the list (focus and chat activity).
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
 
@@ -179,7 +219,20 @@ export function ConversationListPanel() {
   const unreadIn = (kind: ConversationSummary['kind']) =>
     Boolean(list?.conversations.some((conversation) => conversation.kind === kind && conversation.unread && conversation.id !== openId));
 
-  const shown = list?.conversations.filter((conversation) => (tab === 'dms' ? conversation.kind === 'private' : conversation.kind === 'group')) ?? [];
+  // SRS-216.1: the panel's own search narrows the list it is already showing. It searches what is on
+  // screen -- a name and the line beneath it -- and nothing else; finding people is SRS-216.4's control,
+  // which asks the server and is a different question.
+  const needle = filter.trim().toLowerCase();
+  const inTab = list?.conversations.filter((conversation) => (tab === 'dms' ? conversation.kind === 'private' : conversation.kind === 'group')) ?? [];
+  const shown = needle
+    ? inTab.filter((conversation) => {
+        const name = conversation.name ?? (conversation.kind === 'private' ? 'Student' : 'Group chat');
+        const line = conversation.last_message
+          ? conversationPreview(conversation.last_message, list?.me ?? '')
+          : '';
+        return `${name} ${conversation.username ?? ''} ${line}`.toLowerCase().includes(needle);
+      })
+    : inTab;
 
   return (
     <section className={styles.listPanel} aria-label="Conversations">
@@ -188,7 +241,19 @@ export function ConversationListPanel() {
           a conversation. Their name is not here yet: nothing client-side holds it, and fetching it belongs
           with SRS-216.4's settings sheet rather than with the layout. */}
       <div className={styles.panelHeader}>
+        <div className={styles.panelStatusRow}>
+          <span className={styles.panelClock}>{clock}</span>
+          {community && <span className={styles.panelSchool}>{community}</span>}
+        </div>
         <h1 className={styles.heading}>Messages</h1>
+        {/* SRS-214.4 says show only the setting's own state, so this says what the switch says and never
+            more: shown, or hidden. Nothing at all until the server has answered. */}
+        {visible !== null && (
+          <p className={styles.panelPresence} data-visible={visible ? 'true' : 'false'}>
+            <span className={styles.panelPresenceDot} aria-hidden="true" />
+            {visible ? "You're online" : 'Your status is hidden'}
+          </p>
+        )}
         {/* SRS-216.4 (#1659): the two things a student can do about themselves rather than about a
             conversation. The switch itself is SRS-214.4's and now lives in the settings sheet, so the
             header holds the way in rather than the control. */}
@@ -214,6 +279,13 @@ export function ConversationListPanel() {
           Groups{(unreadIn('group') || invitations.length > 0) && <><span className={styles.tabDot} aria-hidden="true" /><span className={styles.srOnly}>{unreadIn('group') ? ' (unread)' : ' (new invitations)'}</span></>}
         </button>
       </div>
+      {!picking && !confirmingGroup && (list?.conversations.length ?? 0) > 0 && (
+        <div className={styles.panelSearch}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.2-3.2" /></svg>
+          <input type="search" value={filter} onChange={(event) => setFilter(event.target.value)}
+            placeholder="Find a conversation..." aria-label="Find a conversation" />
+        </div>
+      )}
       {tab === 'dms' && !picking && (
         <button type="button" className={styles.newGroup} onClick={() => setPicking(true)}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
@@ -255,7 +327,9 @@ export function ConversationListPanel() {
         </p>
       ) : shown.length === 0 ? (
         <p className={styles.emptyList}>
-          {tab === 'dms' ? 'No direct messages yet. Choose New message to start one with a friend.' : 'No group chats yet. Choose New group to create one.'}
+          {needle
+            ? `Nothing here matches “${filter.trim()}”.`
+            : tab === 'dms' ? 'No direct messages yet. Choose New message to start one with a friend.' : 'No group chats yet. Choose New group to create one.'}
         </p>
       ) : (
         <ul className={styles.conversationList}>
@@ -299,6 +373,9 @@ export function ConversationListPanel() {
         </ul>
       )}
       </div>
+      {/* The one piece of the drawing that carries no information: a phone's home indicator. It is hidden
+          from the accessibility tree because there is nothing to tell. */}
+      <span className={styles.homeBar} aria-hidden="true" />
     </section>
   );
 }
