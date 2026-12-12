@@ -40,6 +40,13 @@
 .swatchWord { padding: 0 6px; color: #2c4a3c; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.2; }
 .backgroundSwatch[aria-pressed='true'] { border: 2px solid #17663f; }
 .backgroundSwatch:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
+/* SRS-216.5 (#1660, task #1678): the upload tile is a label with a file input inside it, so it is a
+   swatch to look at and a file picker to use. The dashed edge says it is empty and waiting; once a
+   picture is there the tile shows it, like every other swatch shows its own. :focus-within, because the
+   thing that takes focus is the input the label hides. */
+.backgroundSwatch[data-upload='true'] { cursor: pointer; border-style: dashed; border-color: #9cc0ac; }
+.backgroundSwatch[data-upload='true']:focus-within { outline: 3px solid #28634e; outline-offset: 2px; }
+.backgroundSwatch[data-upload='true'] .swatchWord { background: rgba(255,255,255,.86); border-radius: 999px; padding: 2px 8px; }
 .backgroundTick { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: #17663f; color: #ffffff; }
 .scopeChoice { display: flex; flex-direction: column; gap: 4px; }
 .scopeOption { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
