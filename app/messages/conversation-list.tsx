@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { accessToken } from '../../lib/account/session';
-import { CHAT_ACTIVITY_EVENT } from '../../lib/chat-events';
+import { CHAT_ACTIVITY_EVENT, CHAT_READ_EVENT } from '../../lib/chat-events';
 import { conversationPreview, type PreviewKind } from '../../lib/chat-preview';
 import { FORMER_MEMBER_BADGE } from '../../lib/chat-former-member';
 import { forgetInvitation } from '../../components/chat/message-notifications';
@@ -63,6 +63,24 @@ export function ConversationListPanel() {
     window.addEventListener('focus', again);
     window.addEventListener(CHAT_ACTIVITY_EVENT, again);
     return () => { window.removeEventListener('focus', again); window.removeEventListener(CHAT_ACTIVITY_EVENT, again); };
+  }, []);
+
+  // SRS-216.2 (#1657): a conversation that has just been read clears its own dot from what this list already
+  // holds. No fetch: the list is mounted for the whole of Chat now, so opening a conversation is not a reason
+  // to ask the server for all of them again. SRS-212.4's dot is still right -- it is set by the server on the
+  // next real refresh, and cleared here the moment the student reads the conversation.
+  useEffect(() => {
+    const read = (event: Event) => {
+      const id = (event as CustomEvent<{ conversationId: string }>).detail?.conversationId;
+      if (!id) return;
+      setList((current) => current && {
+        ...current,
+        conversations: current.conversations.map((conversation) =>
+          conversation.id === id && conversation.unread ? { ...conversation, unread: false } : conversation),
+      });
+    };
+    window.addEventListener(CHAT_READ_EVENT, read);
+    return () => window.removeEventListener(CHAT_READ_EVENT, read);
   }, []);
 
   useEffect(() => {

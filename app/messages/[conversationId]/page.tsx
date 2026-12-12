@@ -10,6 +10,7 @@ import { useNavigationSession } from '../../../components/navigation/social-shel
 import { subscribeToChat, type ChatConversationEvent, type ChatDeletedEvent, type ChatLiveStatus, type ChatMessageEvent, type ChatReactionEvent, type ChatReadEvent } from '../../../lib/realtime-client';
 import { sortReactions, type ChatReaction } from '../../../lib/chat-reactions';
 import { CHAT_ACTIVITY_EVENT } from '../conversation-list';
+import { announceRead } from '../../../lib/chat-events';
 import { FriendStatus } from '../../../components/presence/friend-status';
 import { MessagePicker } from '../message-picker';
 import { GIF_LIBRARY_SEND_FAILED, libraryGifReference, type LibraryGif } from '../../../lib/chat-gif-library';
@@ -124,8 +125,10 @@ function Conversation() {
         markAgain.current = false;
         const token = await accessToken();
         const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/read`, { method: 'POST', headers: { Authorization: `Bearer ${token ?? ''}` } });
-        // The list refreshes so this conversation's unread dot clears (SRS-212.4).
-        if (response.ok) window.dispatchEvent(new Event(CHAT_ACTIVITY_EVENT));
+        // SRS-212.4: this conversation's unread dot clears. SRS-216.2 (#1657): by telling the list which
+        // conversation was read rather than by making it fetch every conversation again -- it is mounted
+        // beside this one now, so there is nothing to reload.
+        if (response.ok) announceRead(conversationId);
       } while (markAgain.current);
     } catch {
       // Not marked this time; it is tried again on the next message, visit, or return to the tab.
