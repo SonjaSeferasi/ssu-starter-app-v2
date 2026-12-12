@@ -194,10 +194,25 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    weighs, and holds still while the page scrolls -- the same thing the sticky list does, for the same
    reason. */
 .messages[data-background] {
+  background-image: var(--chat-photo);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
   background-attachment: fixed;
+}
+
+/* After the rule above, deliberately: .messages[data-background] and .messages[data-background='upload']
+   weigh exactly the same, so the later one wins. Written first, the scrim was silently dropped in light
+   appearance and only survived in dark, where the appearance selector lifted it -- which is what
+   measuring it in the running app turned up. */
+/* The scrim: laid over an uploaded picture, which cannot be trusted to be light or dark. It is not the
+   floor -- the outline and the chips are -- and it is deliberately light enough that the student still
+   sees the photograph they chose. --chat-photo is set inline, because only the page knows the link. */
+.messages[data-background='upload'] {
+  background-image: linear-gradient(rgba(10, 20, 16, .28), rgba(10, 20, 16, .28)), var(--chat-photo);
+}
+:global(html[data-appearance='dark']) .messages[data-background='upload'] {
+  background-image: linear-gradient(rgba(244, 250, 246, .22), rgba(244, 250, 246, .22)), var(--chat-photo);
 }
 /* The clause's last line is about this text, not about the bubbles: a time or a status sits straight on
    the paint, and a dark preset made it vanish. Each background carries the ink that reads on it, measured
@@ -207,9 +222,27 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 /* And the edge the light presets need: a bubble within 1.25 of what it sits on has no visible boundary,
    which is true of the chat as it is today as well. The ink on the bubble is unchanged, so this costs the
    message nothing and gives it a shape. */
-.hasBackground .bubble { border: 1px solid rgba(16, 44, 48, .16); }
-.hasBackground .bubbleOwn { border-color: rgba(16, 44, 48, .12); }
-.hasBackground .bubble.emojiBubble, .hasBackground .bubble.photoBubble { border-color: transparent; }
+/* SRS-216.5 (#1660, task #1679): a bubble over a picture keeps its own edge.
+
+   The outline is chosen against the bubble's fill, never against what is behind it, which is the only way
+   it can hold on a photograph nobody has seen. A veil over the picture cannot do this at any usable
+   strength -- the own-message green sits in the middle of the range, so a veil that pushes a white
+   photograph away from it pulls a black one towards it. The arithmetic is in
+   __tests__/chat-background-contrast.test.ts, which computes the ratios rather than trusting this note. */
+.hasBackground .bubble { border: 1px solid #0d2a20; }
+.hasBackground .bubbleOwn { border-color: #eaf3ee; }
+/* In dark appearance the incoming bubble is dark too, so it takes the light outline as well: the pairing
+   follows the fill, not the appearance. */
+:global(html[data-appearance='dark']) .hasBackground .bubble { border-color: #eaf3ee; }
+.hasBackground .bubble.photoBubble { border-color: transparent; }
+/* A big emoji has no fill of its own, so over a picture it is given the same opaque chip a time gets:
+   nothing in a conversation is drawn straight onto the photograph. */
+.hasBackground .bubble.emojiBubble { background: var(--chat-chip); border-color: transparent; }
+/* And the line that stands in for messages -- loading, or none yet -- which is text like any other. */
+.messages[data-background] .emptyMessages {
+  background: var(--chat-chip); color: var(--chat-ink);
+  border-radius: 14px; padding: 10px 14px;
+}
 .emptyMessages { margin: auto; color: #536963; font-size: 15px; text-align: center; }
 .message { display: flex; flex-direction: column; align-items: flex-start; }
 /* The signed-in student's own messages on the right, in green (their ID comes with the saved history). */

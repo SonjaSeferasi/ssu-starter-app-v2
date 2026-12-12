@@ -1103,7 +1103,14 @@ function Conversation() {
           style={{
             ['--chat-ink' as string]: background.ink,
             ['--chat-chip' as string]: background.chip,
-            ...(background.image ? { backgroundImage: `url(${background.image})`, backgroundColor: background.fallback ?? undefined } : {}),
+            // The picture goes in a variable, not straight into background-image, so the stylesheet can
+            // lay the scrim over it for an upload (SRS-216.5, #1679) without the page knowing about it.
+            // Only the variable. An inline background-image would win over the stylesheet, and the
+            // stylesheet is where the scrim is laid over an upload (SRS-216.5, #1679).
+            ...(background.image
+              ? { ['--chat-photo' as string]: `url(${background.image})`,
+                  backgroundColor: background.fallback ?? undefined }
+              : {}),
           }}>
           {messages.length === 0
             ? <li className={styles.emptyMessages}>{history === 'loading' ? 'Loading messages…' : history === 'loaded' ? 'Send a message to start the conversation.' : 'No messages to show yet.'}</li>
