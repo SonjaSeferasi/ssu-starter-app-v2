@@ -11,6 +11,8 @@ import { subscribeToChat, type ChatConversationEvent, type ChatDeletedEvent, typ
 import { sortReactions, type ChatReaction } from '../../../lib/chat-reactions';
 import { CHAT_ACTIVITY_EVENT } from '../conversation-list';
 import { announceRead } from '../../../lib/chat-events';
+import { ChatBackgroundPicker } from '../chat-background-picker';
+import { applyChoice, chosenFor, readChoice, writeChoice, type BackgroundChoice } from '../../../lib/chat-backgrounds';
 import { FriendStatus } from '../../../components/presence/friend-status';
 import { MessagePicker } from '../message-picker';
 import { GIF_LIBRARY_SEND_FAILED, libraryGifReference, type LibraryGif } from '../../../lib/chat-gif-library';
@@ -96,9 +98,25 @@ function Conversation() {
   // #1222: a former member holds no role, so this is already false for them; it is spelled out so the
   // rule does not depend on that happening to stay true.
   const readOnly = isReadOnly(info);
+
   const canInvite = info?.kind === 'group' && !readOnly && (info.role === 'owner' || info.role === 'administrator');
   // SRS-202.5 (#836): the same owner or administrator can name the group from its header.
   const [naming, setNaming] = useState(false);
+  // SRS-216.5 (#1660): the background this student chose for this conversation. Read once, on the device,
+  // because a shipped background is a name and nothing is stored anywhere else yet (task #1678).
+  const [choice, setChoice] = useState<BackgroundChoice>({ byConversation: {} });
+  const [backgroundOpen, setBackgroundOpen] = useState(false);
+  useEffect(() => { setChoice(readChoice(window.localStorage)); }, []);
+
+  const background = chosenFor(choice, conversationId);
+
+  function chooseBackground(id: string, scope: 'conversation' | 'all') {
+    const next = applyChoice(choice, id, scope, conversationId);
+    setChoice(next);
+    writeChoice(window.localStorage, next);
+    setBackgroundOpen(false);
+  }
+
   // SRS-204.1 (#883): the group's members, where the owner selects one for administrator assignment, and
   // SRS-205.10 (#885) where the owner or administrator removes a regular member.
   const [showingMembers, setShowingMembers] = useState(false);
@@ -954,7 +972,7 @@ function Conversation() {
   }
 
   return (
-    <section className={styles.conversation} aria-label="Conversation">
+    <section className={`${styles.conversation} ${styles.hasBackground}`} aria-label="Conversation">
         <header className={styles.header}>
           {/* Tablets and phones show one panel at a time, so this returns to the Messages list there. */}
           <Link href="/messages" className={styles.backButton} aria-label="Back to Messages">
@@ -1027,12 +1045,25 @@ function Conversation() {
           <Link href="/messages" className={styles.closeButton} aria-label="Close conversation" title="Close conversation">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
           </Link>
+          {/* SRS-216.5 (#1660): the student's own choice of what this conversation looks like. */}
+          <button type="button" className={styles.photoToggle} aria-label="Chat background"
+            aria-expanded={backgroundOpen} onClick={() => setBackgroundOpen((open) => !open)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="2" /><path d="m4 18 5-4 4 3 3-2 4 3" /></svg>
+          </button>
         </header>
+
+        {backgroundOpen && (
+          <ChatBackgroundPicker current={background} onApply={chooseBackground}
+            onClose={() => setBackgroundOpen(false)} />
+        )}
 
         {/* Snipe is available only after the server confirms group membership. */}
         {myStudentId !== null && info?.kind === 'group' && <SnipePanel conversationId={conversationId} />}
 
-        <ol className={styles.messages} aria-live="polite">
+        {/* SRS-216.5 (#1660): what the messages sit on. The id is on the element so a test, and a
+            student's own devtools, can see which background is in use. */}
+        <ol className={styles.messages} aria-live="polite" data-background={background.id}
+          style={{ ['--chat-background' as string]: background.css, ['--chat-ink' as string]: background.ink, ['--chat-chip' as string]: background.chip }}>
           {messages.length === 0
             ? <li className={styles.emptyMessages}>{history === 'loading' ? 'Loading messages…' : history === 'loaded' ? 'Send a message to start the conversation.' : 'No messages to show yet.'}</li>
             : messages.map((message, index) => {
