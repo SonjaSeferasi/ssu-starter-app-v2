@@ -121,6 +121,38 @@ describe('SRS-216.1 the two are shown together down to 768 pixels', () => {
   });
 });
 
+describe('SRS-216.1 the conversation is a box, not a column of page', () => {
+  it('is the same height as the phone beside it, and sticks there', () => {
+    // Both take the window less the application header and the page's own padding, from the same
+    // expression, so the two columns are the same length whatever the window is.
+    const height = 'height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px))';
+    expect(css).toMatch(new RegExp(`\\.listPanel \\{[^}]*${height.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    expect(css).toMatch(new RegExp(`\\.conversation \\{[^}]*${height.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    expect(css).toMatch(/\.conversation \{[^}]*position: sticky/);
+  });
+
+  it('scrolls the messages inside itself, not the page', () => {
+    // It used to be as tall as its messages, so reading one scrolled the whole page and the composer
+    // walked off the bottom. min-height: 0 is what lets a flex child actually scroll.
+    expect(css).toMatch(/\.conversation \{[^}]*overflow: hidden/);
+    expect(css).toMatch(/\.messages \{ flex: 1; min-height: 0;[^}]*overflow-y: auto/);
+  });
+
+  it('holds the picture against the box while the messages move over it', () => {
+    // fixed was the answer when the box was as tall as the page; with a box of its own height, the
+    // default pins the picture to the box, which is what was wanted all along.
+    expect(css).toContain('background-attachment: scroll;');
+    expect(css).not.toContain('background-attachment: fixed;');
+  });
+
+  it('opens a sheet over the conversation rather than above the first message', () => {
+    // Choosing a background used to mean scrolling to the top of a page-tall column to find the picker.
+    expect(css).toMatch(/\.conversation > \.sheet \{[^}]*position: absolute/);
+    expect(css).toMatch(/\.conversation > \.sheet \{[^}]*top: 50%/);
+    expect(css).toMatch(/\.conversation > \.sheet \{[^}]*max-height: calc\(100% - 40px\)/);
+  });
+});
+
 describe('SRS-216.1 the panel drawn as a phone', () => {
   const panel = readFileSync(`${process.cwd()}/app/messages/conversation-list.tsx`, 'utf8');
 

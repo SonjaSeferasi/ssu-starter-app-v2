@@ -47,6 +47,13 @@
 .panelAction:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
 .panelAction[aria-expanded='true'] { background: #ffffff; color: #0f4b31; }
 .sheet { display: flex; flex-direction: column; gap: 10px; margin: 2px 2px 10px; padding: 12px; border: 1px solid #d3e2da; border-radius: 14px; background: #ffffff; color: #102c30; }
+/* In the conversation, a sheet is a box over the messages rather than a block above them: it used to sit
+   at the top of a page-tall column, so choosing a background meant scrolling up to find it. */
+.conversation > .sheet {
+  position: absolute; z-index: 3; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(420px, calc(100% - 32px)); max-height: calc(100% - 40px); overflow-y: auto; margin: 0;
+  padding: 16px; border-radius: 18px; box-shadow: 0 20px 48px rgba(10, 32, 22, .34);
+}
 .sheetTop { display: flex; align-items: center; gap: 10px; }
 .sheetTitle { flex: 1; margin: 0; color: #102c30; font-size: 17px; font-weight: 700; }
 .sheetSubtitle { margin: 6px 0 0; color: #536963; font-size: 13px; font-weight: 700; }
@@ -204,7 +211,18 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    (measured at 1024, 1100, 1200, 1280 and 1440). Publishing it as a variable means the Snipe panel can sit
    under it without snipe.module.css repeating a number that belongs to this file. Phones override it to
    'static' there, because the header wraps to two rows below 900px and its height stops being predictable. */
-.conversation { display: flex; flex-direction: column; min-height: 520px; overflow: clip; --below-header: calc(var(--header-height, 76px) + 92px); }
+/* SRS-216.1 (#1655): the conversation is a box, not a column of page.
+
+   It used to be as tall as its messages -- 3,360 pixels in a real conversation -- so reading one scrolled
+   the whole page, the composer walked off the bottom, and the background had to be pinned to the viewport
+   to hold still. Now it is the same height as the phone beside it and sticks there, and the only thing
+   that scrolls is the list of messages inside it. */
+.conversation {
+  position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start;
+  display: flex; flex-direction: column; overflow: hidden;
+  height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 420px;
+  --below-header: calc(var(--header-height, 76px) + 92px);
+}
 /* The conversation header stays visible under the app's top bar while the conversation scrolls.
    (overflow: clip on .conversation keeps the rounded corners without blocking sticky.) */
 .header { position: sticky; top: var(--header-height, 76px); z-index: 1; display: flex; align-items: center; gap: 14px; padding: 18px 24px; border-bottom: 1px solid #d3e2da; border-radius: 16px 16px 0 0; background: #f8fbf8; }
@@ -215,7 +233,7 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    this line with nothing in it, and an empty line should take no room. */
 .subtitle:empty { display: none; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #9fb3aa; }
-.messages { flex: 1; display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 24px; overflow-y: auto; list-style: none; }
+.messages { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 24px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
 /* SRS-216.5 (#1660, task #1677): the background a student chose for this conversation. The paint is set
    from the preset in lib/chat-backgrounds.ts, as a custom property, so the stylesheet holds the rules and
    the module holds the colours -- one place each. */
@@ -239,7 +257,9 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  background-attachment: fixed;
+  /* scroll, not fixed: the box has its own height now, so the picture holds still against the box while
+     the messages move over it. fixed was the answer when the box was as tall as the page. */
+  background-attachment: scroll;
 }
 
 /* After the rule above, deliberately: .messages[data-background] and .messages[data-background='upload']
