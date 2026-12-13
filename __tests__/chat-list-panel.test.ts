@@ -75,9 +75,11 @@ describe('SRS-216.1 one list, owned by the Chat layout', () => {
 
 describe('SRS-216.1 the panel is drawn as a phone', () => {
   it('has a header of its own, dark, edge to edge', () => {
-    expect(css).toMatch(/\.panelHeader \{[^}]*background: #0f4b31/);
+    // The flat #0f4b31 became a gradient in the 12 December restyle; what the test is for is that the
+    // header is dark, light-on-dark, and runs to the panel's edges.
+    expect(css).toMatch(/\.panelHeader \{[^}]*background: linear-gradient\(170deg, #11543a/);
     expect(css).toMatch(/\.panelHeader \{[^}]*color: #ffffff/);
-    expect(css).toMatch(/\.listPanel \{ padding: 0; overflow: hidden/);
+    expect(css).toMatch(/\.listPanel \{\s*padding: 0 0 14px; overflow: hidden/);
   });
 
   // SRS-216.4 (#1659) replaced the switch in this header with the control that opens it. The heading and
@@ -87,7 +89,7 @@ describe('SRS-216.1 the panel is drawn as a phone', () => {
     const header = list.slice(list.indexOf('styles.panelHeader'), list.indexOf('styles.panelBody'));
     expect(header).toContain('styles.heading');
     expect(header).toContain('aria-label="Your status"');
-    expect(header).toContain('aria-label="New message"');
+    expect(header).toContain("aria-label={tab === 'groups' ? 'New group' : 'New message'}");
   });
 
   it('keeps the heading readable on the dark header', () => {
@@ -116,5 +118,178 @@ describe('SRS-216.1 the two are shown together down to 768 pixels', () => {
   it('the clause\'s number appears in the stylesheet, so it can be found', () => {
     expect(css).toContain('SRS-216.1');
     expect(css).toMatch(/768/);
+  });
+});
+
+describe('SRS-216.1 the conversation is a box, not a column of page', () => {
+  it('is the same height as the phone beside it, and sticks there', () => {
+    // Both take the window less the application header and the page's own padding, from the same
+    // expression, so the two columns are the same length whatever the window is.
+    const height = 'height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px))';
+    expect(css).toMatch(new RegExp(`\\.listPanel \\{[^}]*${height.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    expect(css).toMatch(new RegExp(`\\.conversation \\{[^}]*${height.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    expect(css).toMatch(/\.conversation \{[^}]*position: sticky/);
+  });
+
+  it('scrolls the messages inside itself, not the page', () => {
+    // It used to be as tall as its messages, so reading one scrolled the whole page and the composer
+    // walked off the bottom. min-height: 0 is what lets a flex child actually scroll.
+    expect(css).toMatch(/\.conversation \{[^}]*overflow: hidden/);
+    expect(css).toMatch(/\.messages \{ flex: 1; min-height: 0;[^}]*overflow-y: auto/);
+  });
+
+  it('holds the picture against the box while the messages move over it', () => {
+    // fixed was the answer when the box was as tall as the page; with a box of its own height, the
+    // default pins the picture to the box, which is what was wanted all along.
+    expect(css).toContain('background-attachment: scroll;');
+    expect(css).not.toContain('background-attachment: fixed;');
+  });
+
+  it('keeps the header and the composer as rows of the box, not stuck to the window', () => {
+    // The header stuck at var(--header-height), which in a box of its own height pushed it 77px down the
+    // inside with nothing above it. The composer stays positioned, because Jump to latest hangs off it.
+    expect(css).toMatch(/\.header \{ z-index: 1;/);
+    expect(css).not.toMatch(/\.header \{ position: sticky/);
+    expect(css).toMatch(/\.footer \{ position: relative;/);
+    // And the offset the Snipe bar reads is zero now, for the same reason.
+    expect(css).toContain('--below-header: 0px;');
+  });
+
+  it('leaves the Snipe section room on the Messages home', () => {
+    // .conversation is a box as tall as the window less the application header. The empty column shares
+    // its look, and when it took that height too, the Snipe section underneath went off the bottom.
+    expect(css).toMatch(/\.emptyConversation \{[^}]*position: static; height: auto; flex: 1 1 auto/);
+    const column = readFileSync(
+      `${process.cwd()}/components/snipe/snipe-sharing-permissions.module.css`, 'utf8');
+    expect(column).toMatch(/\.column \{[^}]*height: 100%/);
+  });
+
+  it('opens settings from a gear', () => {
+    const panel = readFileSync(`${process.cwd()}/app/messages/conversation-list.tsx`, 'utf8');
+    const status = panel.slice(panel.indexOf('aria-label="Your status"'), panel.indexOf('</button>', panel.indexOf('aria-label="Your status"')));
+    // It was a brightness glyph, which said something this control does not do.
+    expect(status).toContain('<circle cx="12" cy="12" r="3.1" />');
+  });
+
+  it('asks the message list where it is, not the window', () => {
+    const page = readFileSync(`${process.cwd()}/app/messages/[conversationId]/page.tsx`, 'utf8');
+    // Once the conversation became a box, window.scrollY stopped moving: the page was always at the
+    // bottom, so Jump to latest never appeared and nothing scrolled to a new message.
+    expect(page).toContain('const messagesRef = useRef<HTMLOListElement>(null);');
+    expect(page).toContain('list.scrollTop + list.clientHeight >= list.scrollHeight - 120');
+    expect(page).toContain("list.addEventListener('scroll', onScroll, { passive: true });");
+    const scroller = page.slice(page.indexOf('function scrollToLatest'), page.indexOf('useEffect', page.indexOf('function scrollToLatest')));
+    expect(scroller).toContain('list.scrollTo({ top: list.scrollHeight, behavior })');
+    expect(scroller).not.toContain('window.scrollTo');
+  });
+
+  it('re-pins to the newest message when a picture finishes loading', () => {
+    const page = readFileSync(`${process.cwd()}/app/messages/[conversationId]/page.tsx`, 'utf8');
+    // Measured: a conversation opened 129 pixels short of its last message, because the list grew after
+    // it had been scrolled. No scroll happens then, so no scroll event says so.
+    expect(page).toContain("list.addEventListener('load', onContentLoad, true);");
+    expect(page).toContain("list.addEventListener('loadedmetadata', onContentLoad, true);");
+    expect(page).toContain("list.removeEventListener('load', onContentLoad, true);");
+  });
+
+  it('opens a sheet over the conversation rather than above the first message', () => {
+    // Choosing a background used to mean scrolling to the top of a page-tall column to find the picker.
+    expect(css).toMatch(/\.conversation > \.sheet \{[^}]*position: absolute/);
+    expect(css).toMatch(/\.conversation > \.sheet \{[^}]*top: 50%/);
+    expect(css).toMatch(/\.conversation > \.sheet \{[^}]*max-height: calc\(100% - 40px\)/);
+  });
+});
+
+describe('SRS-216.1 the panel drawn as a phone', () => {
+  const panel = readFileSync(`${process.cwd()}/app/messages/conversation-list.tsx`, 'utf8');
+
+  it('shows a real clock, not a time from the mockup', () => {
+    // The mockup says 12:06. A panel that always says 12:06 is a picture of a phone, not a phone.
+    expect(panel).not.toContain('12:06');
+    expect(panel).toContain("new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })");
+    expect(panel).toContain('setInterval(tick');
+  });
+
+  it('takes the school from the student\'s own session, and leaves it out when there is none', () => {
+    // Hard-coding a university name would be wrong in the only way that matters: for somebody else.
+    expect(panel).not.toMatch(/['"`]Salem State/);
+    expect(panel).toContain("fetch('/api/auth/session'");
+    // The endpoint returns community as an object. Reading it as a string is why the school was blank the
+    // first time this was looked at in the running app, and the shell has always read it this way.
+    expect(panel).toContain('session?.community?.name');
+    expect(panel).toContain('{community && <span className={styles.panelSchool}>{community}</span>}');
+  });
+
+  it('says only what the presence switch says, and nothing before the server answers', () => {
+    // SRS-214.4: show only the setting's own state. Null until it is known, so the line is absent rather
+    // than optimistic.
+    expect(panel).toContain('{visible !== null && (');
+    expect(panel).toContain("{visible ? \"You're online\" : 'Your status is hidden'}");
+    expect(panel).toContain("fetch('/api/game-room/presence'");
+  });
+
+  it('searches the list already on screen, without asking the server', () => {
+    const search = panel.slice(panel.indexOf('const needle'), panel.indexOf('const shown') + 700);
+    expect(search).toContain('.toLowerCase().includes(needle)');
+    // Finding people is the plus, which does ask the server; this field must not become a second one.
+    expect(search).not.toContain('fetch(');
+  });
+
+  it('tells an empty filter apart from an empty list', () => {
+    expect(panel).toContain('Nothing here matches');
+    expect(panel).toContain('No direct messages yet.');
+  });
+
+  it('puts no number in the unread pill, because nothing counts them', () => {
+    // The list RPC says whether a conversation is unread, not how many are waiting. The mockup shows a 3.
+    expect(panel).toContain('<span className={styles.unreadDot}>');
+    expect(panel).toContain('<span className={styles.srOnly}>Unread messages</span>');
+    expect(css).toContain('.unreadDot { flex-shrink: 0; width: 22px; height: 10px; border-radius: 999px;');
+  });
+
+  it('declares the selected tab once, so the later rule cannot undo the pill', () => {
+    // There were two .tab[aria-pressed='true'] rules, and the older green one came last and won. Found by
+    // looking at light appearance in the running app, not by reading the file.
+    // Unscoped declarations, which are the ones that can quietly override each other by order.
+    const rules = css.match(/^\.tab\[aria-pressed='true'\] \{/gm) ?? [];
+    expect(rules).toHaveLength(1);
+    // The dark-appearance one is allowed, because it is scoped to the header, which is dark either way.
+    expect(css).toContain("[data-appearance='dark']) .panelHeader .tab[aria-pressed='true'] { background: #ffffff;");
+    expect(css).toContain("'true'] { background: #ffffff; color: #0f3d2b; font-weight: 700;");
+  });
+
+  it('puts the tabs in the header, where the mockup has them', () => {
+    const panel = readFileSync(`${process.cwd()}/app/messages/conversation-list.tsx`, 'utf8');
+    const header = panel.slice(panel.indexOf('<div className={styles.panelHeader}>'),
+      panel.indexOf('<div className={styles.panelBody}>'));
+    expect(header).toContain('<div className={styles.tabs}>');
+    // Drawn for a dark background rather than a light card.
+    expect(css).toContain('.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 14px 0 2px; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, .13); }');
+  });
+
+  it('asks once, in one field, and carries the words across when the answer is a person', () => {
+    const panel = readFileSync(`${process.cwd()}/app/messages/conversation-list.tsx`, 'utf8');
+    // Two search affordances became one: the field narrows the conversations, and what it cannot answer
+    // is one button away, with the same words carried into the picker rather than asked for twice.
+    expect(panel).toContain('placeholder="Find a conversation or a person..."');
+    expect(panel).toContain('Search students for');
+    expect(panel).toContain('<FriendPicker initialQuery={filter.trim()}');
+    // And the big buttons that crowded the panel are gone, their work folded into the one plus.
+    expect(panel).not.toContain('New message' + '\n');
+    expect(panel).not.toContain('href="/friends"');
+    expect(panel).toContain('Choose + to start one with a friend.');
+  });
+
+  it('hides the home indicator from anything that reads the page aloud', () => {
+    expect(panel).toMatch(/<span className=\{styles\.homeBar\} aria-hidden="true" \/>/);
+    expect(css).toContain('.homeBar {');
+  });
+
+  it('keeps the two controls the clause needs, as the round buttons', () => {
+    // The restyle must not quietly remove a requirement: SRS-216.4's status sheet and new-message control
+    // are the two things in the header.
+    expect(panel).toContain('aria-label="Your status"');
+    expect(panel).toContain("aria-label={tab === 'groups' ? 'New group' : 'New message'}");
+    expect(css).toContain('.panelAction:last-child { background: #2f9b6b;');
   });
 });

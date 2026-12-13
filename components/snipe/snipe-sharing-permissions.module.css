@@ -2,7 +2,9 @@
    snipe.module.css and app/messages/messages.module.css. */
 /* Second Messages grid column: the empty conversation prompt, then this section. On phones the prompt is hidden
    (messages.module.css) and the section follows the conversation list. */
-.column { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* Full height of its grid row, so the prompt above can take what this section leaves rather than the two
+   of them adding up past the bottom of the window (SRS-216.1's box height, #1655). */
+.column { display: flex; flex-direction: column; gap: 16px; min-width: 0; height: 100%; }
 .column > :first-child { flex: 1 1 auto; }
 .panel { min-width: 0; border: 1px solid #d3e2da; border-radius: 16px; background: #f8fbf8; overflow: hidden; }
 .toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 10px 24px; border: 0; background: transparent; color: #102c30; font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }

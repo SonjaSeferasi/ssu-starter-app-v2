@@ -12,16 +12,48 @@
 /* SRS-216.1 (#1655): the list is drawn as a phone -- a dark header carrying the student's own state, then
    the tabs, the search and the rows. The requirement is about one list always being there; the phone is the
    treatment. Padding moves inside so the header can run edge to edge under the rounded corners. */
-.listPanel { padding: 0; overflow: hidden; border-radius: 28px; background: #ffffff; }
-.panelHeader { padding: 18px 18px 16px; background: #0f4b31; color: #ffffff; }
+/* SRS-216.1 (#1655), restyled 12 December 2026 to the mockup: the panel is a phone, so it is drawn as one
+   -- a deep shell, a dark status bar at the top, and a home indicator at the foot. Everything inside it is
+   the same markup as before; what changed is the drawing. */
+.listPanel {
+  padding: 0 0 14px; overflow: hidden; border-radius: 34px; background: #ffffff;
+  border: 1px solid #dbe8e0; box-shadow: 0 18px 40px rgba(12, 42, 29, .14);
+}
+.panelHeader {
+  position: relative; padding: 12px 20px 20px;
+  background: linear-gradient(170deg, #11543a 0%, #0c3f2b 100%); color: #ffffff;
+  border-radius: 33px 33px 22px 22px;
+}
+/* The status line: a real clock, and the student's own community when the session says what it is. */
+.panelStatusRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 12px; font-weight: 600; color: #cfe8db; }
+.panelClock { font-variant-numeric: tabular-nums; letter-spacing: .2px; }
+.panelSchool { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The heading and the two round controls share a line; the presence line sits under the heading. */
+.panelPresence { display: flex; align-items: center; gap: 7px; margin: 6px 0 0; font-size: 13px; font-weight: 600; color: #bfe3d0; }
+.panelPresenceDot { width: 9px; height: 9px; border-radius: 50%; background: #5fd39b; box-shadow: 0 0 0 3px rgba(95, 211, 155, .22); }
+.panelPresence[data-visible='false'] { color: #a9c3b7; }
+.panelPresence[data-visible='false'] .panelPresenceDot { background: #8aa79a; box-shadow: none; }
 .panelBody { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 10px 10px 14px; overflow-x: hidden; }
 /* SRS-216.4 (#1659): the panel's own two controls, and the sheets they open inside it. */
-.panelActions { display: flex; gap: 8px; margin-top: 12px; }
-.panelAction { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #1d6243; color: #d6efe0; cursor: pointer; }
+/* Pulled up beside the heading rather than stacked under it, which is what the mockup shows and what
+   leaves the rows more of the panel. */
+.panelActions { position: absolute; top: 44px; right: 20px; display: flex; gap: 10px; }
+.panelAction { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .13); color: #eaf7f0; cursor: pointer; transition: background .15s ease; }
+.panelAction:hover { background: rgba(255, 255, 255, .22); }
+/* The new-message control is the panel's one positive action, so it is the one filled button. */
+.panelAction:last-child { background: #2f9b6b; color: #ffffff; }
+.panelAction:last-child:hover { background: #36ad78; }
 .panelAction:hover { background: #2f8d5f; color: #ffffff; }
 .panelAction:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
 .panelAction[aria-expanded='true'] { background: #ffffff; color: #0f4b31; }
 .sheet { display: flex; flex-direction: column; gap: 10px; margin: 2px 2px 10px; padding: 12px; border: 1px solid #d3e2da; border-radius: 14px; background: #ffffff; color: #102c30; }
+/* In the conversation, a sheet is a box over the messages rather than a block above them: it used to sit
+   at the top of a page-tall column, so choosing a background meant scrolling up to find it. */
+.conversation > .sheet {
+  position: absolute; z-index: 3; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(420px, calc(100% - 32px)); max-height: calc(100% - 40px); overflow-y: auto; margin: 0;
+  padding: 16px; border-radius: 18px; box-shadow: 0 20px 48px rgba(10, 32, 22, .34);
+}
 .sheetTop { display: flex; align-items: center; gap: 10px; }
 .sheetTitle { flex: 1; margin: 0; color: #102c30; font-size: 17px; font-weight: 700; }
 .sheetSubtitle { margin: 6px 0 0; color: #536963; font-size: 13px; font-weight: 700; }
@@ -52,20 +84,33 @@
 .scopeOption { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
 /* The Messages list stays pinned beside the conversation and scrolls on its own: the heading, tabs and New group
    button stay put while only the conversations scroll, separately from the chat history (wide screens). */
+.homeBar { display: block; width: 116px; height: 5px; margin: 10px auto 0; border-radius: 999px; background: #d4e2da; }
 .listPanel { position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 360px; }
 :global([data-navigation='bottom']) .listPanel { height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px) - 85px); }
-.heading { margin: 0 0 10px; color: #ffffff; font-size: 25px; font-weight: 700; letter-spacing: -.5px; }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 10px; background: #e6efe9; }
-.tab { min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: #536963; font: inherit; font-size: 15px; cursor: pointer; }
-.tab[aria-pressed='true'] { background: #c0ddcb; color: #102c30; font-weight: 700; }
+.heading { margin: 0; color: #ffffff; font-size: 30px; font-weight: 800; letter-spacing: -.8px; }
+/* In the header now, on the dark: the track is a wash of the header rather than a light card, and the
+   unselected label is drawn light. The selected pill stays white, which is what makes it read as chosen
+   on either background. */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 14px 0 2px; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, .13); }
+.tab { min-height: 38px; border: 0; border-radius: 999px; background: transparent; color: #d7ece1; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+/* One rule, not two: the older green one sat after the new white pill and quietly won. Seen in the
+   running app in light appearance, where the selected tab came out pale green rather than white. */
+.tab[aria-pressed='true'] { background: #ffffff; color: #0f3d2b; font-weight: 700; box-shadow: 0 2px 6px rgba(12, 42, 29, .12); }
 .tab:focus-visible, .send:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
 .emptyList { margin: 24px 12px; color: #536963; font-size: 14px; line-height: 1.6; }
 /* SRS-202.1 (#457): the student's conversations, newest activity first, as in the Messages UI design. */
 .conversationList { flex: 1; min-height: 0; margin: 12px 0 0; padding: 2px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
 .conversationList li + li { border-top: 1px solid #e3ece6; }
+/* Searches the list already on screen. Finding people is the plus, which asks the server. */
+.panelSearch { display: flex; align-items: center; gap: 8px; margin: 0 4px 10px; padding: 0 14px; border-radius: 999px; background: #f1f6f3; color: #6b837c; }
+.panelSearch input { flex: 1; min-width: 0; min-height: 40px; border: 0; background: transparent; color: #102c30; font: inherit; font-size: 14px; }
+.panelSearch input::placeholder { color: #8ba299; }
+.panelSearch:focus-within { outline: 3px solid #28634e; outline-offset: 2px; }
+.panelSearch input:focus { outline: none; }
+
 .conversationItem { display: flex; align-items: center; gap: 12px; margin: 4px 0; padding: 10px 12px; border-radius: 12px; color: #102c30; text-decoration: none; }
 .conversationItem:hover { background: #e6efe9; }
-.conversationItem[aria-current='page'] { background: #c0ddcb; }
+.conversationItem[aria-current='page'] { background: #dff0e6; box-shadow: inset 0 0 0 1px #bcdcc8; }
 .conversationItem:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
 .itemAvatar { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; background: #c0ddcb; color: #28634e; font-size: 19px; font-weight: 700; }
 .conversationItem[aria-current='page'] .itemAvatar { background: #f8fbf8; }
@@ -84,7 +129,10 @@
 .itemPreview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .itemTime { flex-shrink: 0; margin-left: auto; font-size: 12px; }
 /* SRS-212.4 (#329): unread conversations show a dot and a bold name and preview; tabs show a dot too. */
-.unreadDot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: #39775e; }
+/* A pill rather than a dot, which is the shape the mockup gives it. It carries no number: the list RPC
+   says whether a conversation is unread, not how many messages are waiting, and a number nobody counted
+   would be a number nobody can trust. */
+.unreadDot { flex-shrink: 0; width: 22px; height: 10px; border-radius: 999px; background: #2f9b6b; }
 .itemUnread .itemName, .itemUnread .itemPreview { color: #102c30; font-weight: 700; }
 .tabDot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #39775e; vertical-align: middle; }
 /* SRS-202.1 (#456): create a group from the Groups tab. */
@@ -158,15 +206,32 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .findPeople { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin: 10px 4px 0; color: #28634e; font-size: 14px; font-weight: 700; text-decoration: none; }
 .findPeople:hover { text-decoration: underline; }
 .findPeople:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; border-radius: 4px; }
-/* --below-header is where anything that wants to sit under the sticky conversation header should stick.
-   The header below is sticky at --header-height and is 92px tall at every width where it stays on one line
-   (measured at 1024, 1100, 1200, 1280 and 1440). Publishing it as a variable means the Snipe panel can sit
-   under it without snipe.module.css repeating a number that belongs to this file. Phones override it to
-   'static' there, because the header wraps to two rows below 900px and its height stops being predictable. */
-.conversation { display: flex; flex-direction: column; min-height: 520px; overflow: clip; --below-header: calc(var(--header-height, 76px) + 92px); }
+/* --below-header is where anything that wants to sit under the conversation header should stick, and the
+   Snipe panel is what reads it (components/snipe/snipe.module.css), so that file does not have to repeat a
+   number belonging to this one. It described a page-tall column: the header stuck to --header-height and
+   was 92px tall, so 168px down the page was under it. The conversation is a box now and the header is its
+   first row, so the figure below is zero. */
+/* SRS-216.1 (#1655): the conversation is a box, not a column of page.
+
+   It used to be as tall as its messages -- 3,360 pixels in a real conversation -- so reading one scrolled
+   the whole page, the composer walked off the bottom, and the background had to be pinned to the viewport
+   to hold still. Now it is the same height as the phone beside it and sticks there, and the only thing
+   that scrolls is the list of messages inside it. */
+.conversation {
+  position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start;
+  display: flex; flex-direction: column; overflow: hidden;
+  height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 420px;
+  /* Kept, so components/snipe/snipe.module.css needs no change, but it is zero now: the conversation
+     header is a row of this box rather than something stuck to the window, so anything that wants to sit
+     under it sticks to the top of the scroller, not to 168px down the page. */
+  --below-header: 0px;
+}
 /* The conversation header stays visible under the app's top bar while the conversation scrolls.
    (overflow: clip on .conversation keeps the rounded corners without blocking sticky.) */
-.header { position: sticky; top: var(--header-height, 76px); z-index: 1; display: flex; align-items: center; gap: 14px; padding: 18px 24px; border-bottom: 1px solid #d3e2da; border-radius: 16px 16px 0 0; background: #f8fbf8; }
+/* Not sticky any more. It stuck to var(--header-height) because the conversation used to be a column of
+   page; in a box of its own height it is simply the first row, and that offset was pushing it 77px down
+   the inside of the box with nothing above it. */
+.header { z-index: 1; display: flex; align-items: center; gap: 14px; padding: 18px 24px; border-bottom: 1px solid #d3e2da; border-radius: 16px 16px 0 0; background: #f8fbf8; }
 .avatar { display: grid; place-items: center; flex-shrink: 0; width: 52px; height: 52px; border-radius: 50%; background: #c0ddcb; color: #28634e; }
 .title { margin: 0; color: #102c30; font-size: 20px; font-weight: 700; }
 .subtitle { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: #536963; font-size: 14px; }
@@ -174,7 +239,7 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    this line with nothing in it, and an empty line should take no room. */
 .subtitle:empty { display: none; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #9fb3aa; }
-.messages { flex: 1; display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 24px; overflow-y: auto; list-style: none; }
+.messages { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 24px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
 /* SRS-216.5 (#1660, task #1677): the background a student chose for this conversation. The paint is set
    from the preset in lib/chat-backgrounds.ts, as a custom property, so the stylesheet holds the rules and
    the module holds the colours -- one place each. */
@@ -198,7 +263,9 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  background-attachment: fixed;
+  /* scroll, not fixed: the box has its own height now, so the picture holds still against the box while
+     the messages move over it. fixed was the answer when the box was as tall as the page. */
+  background-attachment: scroll;
 }
 
 /* After the rule above, deliberately: .messages[data-background] and .messages[data-background='upload']
@@ -429,7 +496,10 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .conversationConfirmActions button:focus-visible { outline: 3px solid #2f4039; outline-offset: 2px; }
 /* The message box stays visible at the bottom of the screen while the conversation scrolls
    (above the bottom navigation bar when a student places navigation at the bottom). */
-.footer { position: sticky; bottom: 0; z-index: 1; padding: 12px 16px 16px; border-radius: 0 0 16px 16px; background: #f8fbf8; }
+/* The last row of the box rather than something stuck to the window -- but still positioned, because
+   Jump to latest hangs off its top edge. Static here is what made that button disappear: it anchored to
+   the whole conversation instead and was clipped above it. */
+.footer { position: relative; z-index: 1; padding: 12px 16px 16px; border-radius: 0 0 16px 16px; background: #f8fbf8; }
 :global([data-navigation='bottom']) .footer { bottom: 85px; }
 .composer:focus-within { border-color: #39775e; box-shadow: 0 0 0 2px #c0ddcb; }
 .input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: #102c30; font: inherit; font-size: 16px; outline: none; }
@@ -456,7 +526,14 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .jump:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
 .retry { padding: 0; border: 0; background: none; color: #28634e; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.emptyConversation { align-items: center; justify-content: center; gap: 12px; padding: 32px; text-align: center; }
+/* The empty column is not a conversation: it shares the look, not the height. .conversation is a box as
+   tall as the window less the application header, and with that height the Snipe section underneath it
+   was pushed off the bottom of the page -- which is where it went when the conversation became a box. So
+   this one takes what is left of the column instead, and the two of them fill it between them. */
+.emptyConversation {
+  position: static; height: auto; flex: 1 1 auto; min-height: 0;
+  align-items: center; justify-content: center; gap: 12px; padding: 32px; text-align: center;
+}
 .emptyTitle { margin: 4px 0 0; color: #102c30; font-size: 22px; font-weight: 700; }
 .emptyText { max-width: 360px; margin: 0; color: #536963; font-size: 15px; line-height: 1.6; }
 /* SRS-213.1 (#324): shown instead of a conversation the student cannot open; visible at every width. */
@@ -518,7 +595,11 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 :global(html[data-appearance='dark']) :is(.heading,.conversationItem,.itemUnread .itemName,.itemUnread .itemPreview,.invitationsTitle,.stepTitle,.backButton,.title,.bubble.emojiBubble,.input,.emptyTitle,.sheet,.sheetTitle,.statusText) { color:#edf2f7; }
 :global(html[data-appearance='dark']) :is(.tabs,.conversationItem:hover,.backButton:hover,button.conversationItem:hover:not(:disabled),.reactionOption:hover:not(:disabled),.emojiOption:hover:not(:disabled)) { background:#2d3b50; }
 :global(html[data-appearance='dark']) :is(.sheetSubtitle,.statusWhen,.tab,.emptyList,.itemLine,.stepText,.closeButton,.pickerHint,.renameButton,.subtitle,.emptyMessages,.senderName,.reactButton,.replyButton,.quotedText,.photoToggle,.chosenPhotoRemove,.photoDeleted,.replyBarQuote,.replyCancel,.emojiToggle,.emptyText) { color:#bcc9d8; }
-:global(html[data-appearance='dark']) :is(.tab[aria-pressed='true'],.newGroup,.inviteButton,.backLink) { background:#294739; color:#edf2f7; }
+:global(html[data-appearance='dark']) :is(.newGroup,.inviteButton,.backLink) { background:#294739; color:#edf2f7; }
+/* The header is dark in both appearances, so the tabs inside it do not follow the page's: the dark rule
+   would have painted the chosen pill #294739 on a dark green track, which is the pill disappearing. */
+:global(html[data-appearance='dark']) .panelHeader .tab { color: #d7ece1; }
+:global(html[data-appearance='dark']) .panelHeader .tab[aria-pressed='true'] { background: #ffffff; color: #0f3d2b; }
 /* SRS-216.4 (#1659): the settings sheet and its three statuses join the dark appearance. Found by looking
    at it: a white sheet with this theme's light text on it was unreadable. */
 :global(html[data-appearance='dark']) :is(.conversationList li + li,.invitationItem + .invitationItem,.inviteRow + .inviteRow,.memberItem,.statusRow) { border-top:1px solid #53657b; }

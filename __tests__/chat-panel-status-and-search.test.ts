@@ -28,18 +28,20 @@ describe('SRS-216.4 the two ways in', () => {
 
   it('the header carries a status control and a new-message control', () => {
     expect(header).toContain('aria-label="Your status"');
-    expect(header).toContain('aria-label="New message"');
+    // The one plus does what the tab is about, so its label says which: the big New message and New group
+    // buttons were taken out on 12 December to stop the panel being crowded.
+    expect(header).toContain("aria-label={tab === 'groups' ? 'New group' : 'New message'}");
   });
 
   it('each says whether its sheet is open', () => {
     expect(header).toContain('aria-expanded={settingsOpen}');
-    expect(header).toContain('aria-expanded={picking}');
+    expect(header).toContain("aria-expanded={tab === 'groups' ? confirmingGroup : picking}");
   });
 
   it('opening one closes the other, so the panel shows one thing at a time', () => {
     const status = header.slice(header.indexOf('aria-label="Your status"'));
     expect(status).toContain('setPicking(false)');
-    const message = header.slice(header.indexOf('aria-label="New message"'));
+    const message = header.slice(header.indexOf("aria-label={tab === 'groups'"));
     expect(message).toContain('setSettingsOpen(false)');
   });
 

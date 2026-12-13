@@ -12,9 +12,13 @@ type Student = { username: string; name: string | null };
 // SRS-200.1 (#314): choose a current friend and open the private conversation with them, reusing it if it exists.
 // This is the same workflow as the profile and Friends page Message button (POST /api/friends, action "message"),
 // which checks the friendship and blocks and finds or creates the conversation on the server (#312, #313).
-export function FriendPicker({ onClose, onOpened }: { onClose: () => void; onOpened: () => void }) {
+export function FriendPicker({ onClose, onOpened, initialQuery = '' }: {
+  onClose: () => void; onOpened: () => void;
+  /** What the student had already typed in the panel's one search field, carried in rather than retyped. */
+  initialQuery?: string;
+}) {
   const router = useRouter();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState('');

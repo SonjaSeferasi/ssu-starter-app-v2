@@ -58,6 +58,46 @@ export function ConversationListPanel() {
   const [confirmingGroup, setConfirmingGroup] = useState(false);
   // SRS-216.4 (#1659): the panel's own settings, opened from its header and shown inside it.
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  // SRS-216.1 (#1655): the panel is drawn as a phone, and a phone's top line is its own state rather than
+  // the application's. The clock is the real one, ticking; the school is the student's own community from
+  // their profile, left out entirely when the session has not said what it is. Neither is decoration with
+  // invented content in it.
+  const [clock, setClock] = useState('');
+  const [community, setCommunity] = useState<string | null>(null);
+  // SRS-214.4 / SRS-216.4: the student's own presence, read from the one preference that owns it. Null
+  // until the server answers, and nothing is drawn then -- a line that says You're online before anyone
+  // has asked is a guess.
+  const [visible, setVisible] = useState<boolean | null>(null);
+  const [filter, setFilter] = useState('');
+
+  useEffect(() => {
+    const tick = () => setClock(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+    tick();
+    const timer = setInterval(tick, 20000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const token = await accessToken();
+        const headers = { Authorization: `Bearer ${token ?? ''}` };
+        const [session, presence] = await Promise.all([
+          fetch('/api/auth/session', { cache: 'no-store', headers }).then((r) => r.json()).catch(() => null),
+          fetch('/api/game-room/presence', { cache: 'no-store', headers }).then((r) => r.json()).catch(() => null),
+        ]);
+        if (!alive) return;
+        // community is an object, not a string -- the shell reads community.name, and reading it as a
+        // string is why the school was missing from the status line the first time this was looked at.
+        const school = session?.community?.name;
+        if (typeof school === 'string' && school.trim()) setCommunity(school);
+        if (typeof presence?.visible === 'boolean') setVisible(presence.visible);
+      } catch { /* the header simply shows less */ }
+    })();
+    return () => { alive = false; };
+  }, []);
   // SRS-205.5 (#491): pending group invitations, refreshed with the list (focus and chat activity).
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
 
@@ -179,7 +219,20 @@ export function ConversationListPanel() {
   const unreadIn = (kind: ConversationSummary['kind']) =>
     Boolean(list?.conversations.some((conversation) => conversation.kind === kind && conversation.unread && conversation.id !== openId));
 
-  const shown = list?.conversations.filter((conversation) => (tab === 'dms' ? conversation.kind === 'private' : conversation.kind === 'group')) ?? [];
+  // SRS-216.1: the panel's own search narrows the list it is already showing. It searches what is on
+  // screen -- a name and the line beneath it -- and nothing else; finding people is SRS-216.4's control,
+  // which asks the server and is a different question.
+  const needle = filter.trim().toLowerCase();
+  const inTab = list?.conversations.filter((conversation) => (tab === 'dms' ? conversation.kind === 'private' : conversation.kind === 'group')) ?? [];
+  const shown = needle
+    ? inTab.filter((conversation) => {
+        const name = conversation.name ?? (conversation.kind === 'private' ? 'Student' : 'Group chat');
+        const line = conversation.last_message
+          ? conversationPreview(conversation.last_message, list?.me ?? '')
+          : '';
+        return `${name} ${conversation.username ?? ''} ${line}`.toLowerCase().includes(needle);
+      })
+    : inTab;
 
   return (
     <section className={styles.listPanel} aria-label="Conversations">
@@ -188,17 +241,50 @@ export function ConversationListPanel() {
           a conversation. Their name is not here yet: nothing client-side holds it, and fetching it belongs
           with SRS-216.4's settings sheet rather than with the layout. */}
       <div className={styles.panelHeader}>
+        <div className={styles.panelStatusRow}>
+          <span className={styles.panelClock}>{clock}</span>
+          {community && <span className={styles.panelSchool}>{community}</span>}
+        </div>
         <h1 className={styles.heading}>Messages</h1>
+        {/* SRS-214.4 says show only the setting's own state, so this says what the switch says and never
+            more: shown, or hidden. Nothing at all until the server has answered. */}
+        {visible !== null && (
+          <p className={styles.panelPresence} data-visible={visible ? 'true' : 'false'}>
+            <span className={styles.panelPresenceDot} aria-hidden="true" />
+            {visible ? "You're online" : 'Your status is hidden'}
+          </p>
+        )}
+        {/* The tabs live in the header, on the dark: they are the panel's own chrome rather than part of
+            the list, and the mockup puts them there. The track and the unselected label are drawn for a
+            dark background; the selected pill stays white. */}
+        <div className={styles.tabs}>
+          <button type="button" className={styles.tab} aria-pressed={tab === 'dms'} onClick={() => { setTab('dms'); setPicking(false); setConfirmingGroup(false); }}>
+            DMs{unreadIn('private') && <><span className={styles.tabDot} aria-hidden="true" /><span className={styles.srOnly}> (unread)</span></>}
+          </button>
+          <button type="button" className={styles.tab} aria-pressed={tab === 'groups'} onClick={() => { setTab('groups'); setPicking(false); setConfirmingGroup(false); }}>
+            Groups{(unreadIn('group') || invitations.length > 0) && <><span className={styles.tabDot} aria-hidden="true" /><span className={styles.srOnly}>{unreadIn('group') ? ' (unread)' : ' (new invitations)'}</span></>}
+          </button>
+        </div>
         {/* SRS-216.4 (#1659): the two things a student can do about themselves rather than about a
             conversation. The switch itself is SRS-214.4's and now lives in the settings sheet, so the
             header holds the way in rather than the control. */}
         <div className={styles.panelActions}>
           <button type="button" className={styles.panelAction} aria-label="Your status"
             aria-expanded={settingsOpen} onClick={() => { setSettingsOpen((open) => !open); setPicking(false); setConfirmingGroup(false); }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" /></svg>
+            {/* A gear, not a sun: this opens settings, and the brightness glyph said something else. */}
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1" /><path d="M19.6 14.3a1.6 1.6 0 0 0 .32 1.76l.06.06a1.9 1.9 0 1 1-2.7 2.7l-.05-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-.97 1.46v.17a1.9 1.9 0 1 1-3.8 0v-.09a1.6 1.6 0 0 0-1.04-1.46 1.6 1.6 0 0 0-1.76.32l-.06.06a1.9 1.9 0 1 1-2.7-2.7l.06-.06a1.6 1.6 0 0 0 .32-1.76 1.6 1.6 0 0 0-1.46-.97H3.9a1.9 1.9 0 1 1 0-3.8h.09a1.6 1.6 0 0 0 1.46-1.04 1.6 1.6 0 0 0-.32-1.76l-.06-.06a1.9 1.9 0 1 1 2.7-2.7l.06.06a1.6 1.6 0 0 0 1.76.32h.08a1.6 1.6 0 0 0 .97-1.46V3.9a1.9 1.9 0 1 1 3.8 0v.09a1.6 1.6 0 0 0 .97 1.46 1.6 1.6 0 0 0 1.77-.32l.05-.06a1.9 1.9 0 1 1 2.7 2.7l-.06.06a1.6 1.6 0 0 0-.32 1.76v.08a1.6 1.6 0 0 0 1.46.97h.17a1.9 1.9 0 1 1 0 3.8h-.09a1.6 1.6 0 0 0-1.46.97Z" /></svg>
           </button>
-          <button type="button" className={styles.panelAction} aria-label="New message"
-            aria-expanded={picking} onClick={() => { setPicking(true); setSettingsOpen(false); setConfirmingGroup(false); }}>
+          {/* One control, and it does what the tab is about: a new message on DMs, a new group on Groups.
+              The big buttons that used to say so are gone -- the panel was crowded, and a plus beside the
+              heading is where a phone puts this. */}
+          <button type="button" className={styles.panelAction}
+            aria-label={tab === 'groups' ? 'New group' : 'New message'}
+            aria-expanded={tab === 'groups' ? confirmingGroup : picking}
+            onClick={() => {
+              setSettingsOpen(false);
+              if (tab === 'groups') { setCreateError(''); setConfirmingGroup(true); setPicking(false); }
+              else { setPicking(true); setConfirmingGroup(false); }
+            }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           </button>
         </div>
@@ -206,36 +292,26 @@ export function ConversationListPanel() {
       <div className={styles.panelBody}>
         {/* SRS-216.4 (#1659): the settings sheet opens inside the panel, not over the page. */}
         {settingsOpen && <PanelSettings onClose={() => setSettingsOpen(false)} />}
-      <div className={styles.tabs}>
-        <button type="button" className={styles.tab} aria-pressed={tab === 'dms'} onClick={() => { setTab('dms'); setPicking(false); setConfirmingGroup(false); }}>
-          DMs{unreadIn('private') && <><span className={styles.tabDot} aria-hidden="true" /><span className={styles.srOnly}> (unread)</span></>}
-        </button>
-        <button type="button" className={styles.tab} aria-pressed={tab === 'groups'} onClick={() => { setTab('groups'); setPicking(false); setConfirmingGroup(false); }}>
-          Groups{(unreadIn('group') || invitations.length > 0) && <><span className={styles.tabDot} aria-hidden="true" /><span className={styles.srOnly}>{unreadIn('group') ? ' (unread)' : ' (new invitations)'}</span></>}
-        </button>
-      </div>
-      {tab === 'dms' && !picking && (
-        <button type="button" className={styles.newGroup} onClick={() => setPicking(true)}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
-          New message
+      {/* One field, two questions. It narrows the conversations as the student types, and what it cannot
+          answer -- a person they have not messaged -- is one button away, carrying the same words across
+          rather than asking for them twice. */}
+      {!picking && !confirmingGroup && (
+        <div className={styles.panelSearch}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.2-3.2" /></svg>
+          <input type="search" value={filter} onChange={(event) => setFilter(event.target.value)}
+            placeholder="Find a conversation or a person..." aria-label="Find a conversation or a person" />
+        </div>
+      )}
+      {!picking && !confirmingGroup && needle && (
+        <button type="button" className={styles.findPeople}
+          onClick={() => { setPicking(true); setSettingsOpen(false); setConfirmingGroup(false); }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6" /><path d="M3.5 19a5.8 5.8 0 0 1 11 0M17 8h4M19 6v4" /></svg>
+          Search students for “{filter.trim()}”
         </button>
       )}
       {tab === 'groups' && !confirmingGroup && (
         <GroupInvitationList invitations={invitations} onAccepted={joined}
           onDeclined={(invitation) => { setInvitations((current) => current.filter((item) => item.id !== invitation.id)); forgetInvitation(invitation.id); }} />
-      )}
-      {tab === 'groups' && !confirmingGroup && (
-        <button type="button" className={styles.newGroup} onClick={() => { setCreateError(''); setConfirmingGroup(true); }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
-          New group
-        </button>
-      )}
-      {/* #483: a way to search for people and send friend requests on the Friends page before inviting them. */}
-      {!picking && !confirmingGroup && (
-        <Link href="/friends" className={styles.findPeople}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          Find people
-        </Link>
       )}
       {tab === 'groups' && confirmingGroup ? (
         <div className={styles.picker} role="group" aria-labelledby="new-group-title">
@@ -248,14 +324,16 @@ export function ConversationListPanel() {
           </div>
         </div>
       ) : tab === 'dms' && picking ? (
-        <FriendPicker onClose={() => setPicking(false)} onOpened={() => { setPicking(false); window.dispatchEvent(new Event(CHAT_ACTIVITY_EVENT)); }} />
+        <FriendPicker initialQuery={filter.trim()} onClose={() => setPicking(false)} onOpened={() => { setPicking(false); setFilter(''); window.dispatchEvent(new Event(CHAT_ACTIVITY_EVENT)); }} />
       ) : !list ? (
         <p className={styles.emptyList} role={failed ? 'alert' : undefined}>
           {failed ? <>Conversations could not be loaded. <button type="button" className={styles.retry} onClick={() => setRefresh((count) => count + 1)}>Try again</button></> : 'Loading conversations…'}
         </p>
       ) : shown.length === 0 ? (
         <p className={styles.emptyList}>
-          {tab === 'dms' ? 'No direct messages yet. Choose New message to start one with a friend.' : 'No group chats yet. Choose New group to create one.'}
+          {needle
+            ? `Nothing here matches “${filter.trim()}”.`
+            : tab === 'dms' ? 'No direct messages yet. Choose + to start one with a friend.' : 'No group chats yet. Choose + to create one.'}
         </p>
       ) : (
         <ul className={styles.conversationList}>
@@ -299,6 +377,9 @@ export function ConversationListPanel() {
         </ul>
       )}
       </div>
+      {/* The one piece of the drawing that carries no information: a phone's home indicator. It is hidden
+          from the accessibility tree because there is nothing to tell. */}
+      <span className={styles.homeBar} aria-hidden="true" />
     </section>
   );
 }
