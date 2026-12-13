@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { accessToken } from '../../lib/account/session';
 import { CHAT_ACTIVITY_EVENT, CHAT_READ_EVENT } from '../../lib/chat-events';
 import { canTravel, openWithTravel } from '../../lib/chat-travel';
+import { POWER_ON_MS, rememberPowerOn, shouldPowerOn } from '../../lib/chat-power-on';
 import { PanelSettings } from './panel-settings';
 import { conversationPreview, type PreviewKind } from '../../lib/chat-preview';
 import { FORMER_MEMBER_BADGE } from '../../lib/chat-former-member';
@@ -70,6 +71,21 @@ export function ConversationListPanel() {
   // has asked is a guess.
   const [visible, setVisible] = useState<boolean | null>(null);
   const [filter, setFilter] = useState('');
+
+  // SRS-216.1 (#1655): the phone switching on, the first time Chat is reached in a session.
+  //
+  // State starts false and is turned on in an effect rather than read during render: the server does not
+  // know what this browser has seen or asked for, and deciding it during render would make the first
+  // paint disagree with the second. Starting false also means a student who has asked for reduced motion
+  // never sees a frame of it.
+  const [powering, setPowering] = useState(false);
+  useEffect(() => {
+    if (!shouldPowerOn(window)) return;
+    rememberPowerOn(window);
+    setPowering(true);
+    const done = setTimeout(() => setPowering(false), POWER_ON_MS);
+    return () => clearTimeout(done);
+  }, []);
 
   useEffect(() => {
     const tick = () => setClock(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
@@ -235,7 +251,16 @@ export function ConversationListPanel() {
     : inTab;
 
   return (
-    <section className={styles.listPanel} aria-label="Conversations">
+    <section className={styles.listPanel} aria-label="Conversations" data-powering={powering ? 'true' : undefined}>
+      {/* The screen before the panel: a line of light, then the mark. Hidden from anything that reads the
+          page aloud and deaf to the pointer -- the list underneath is live the whole time, so nothing is
+          waiting on an animation. It leaves the DOM when it is done. */}
+      {powering && (
+        <div className={styles.powerOn} aria-hidden="true">
+          <span className={styles.powerFlash} />
+          <span className={styles.powerMark}>Social<b>U</b></span>
+        </div>
+      )}
       {/* SRS-216.1 (#1655): the panel's own header, drawn as a phone's. It carries the heading and the
           student's own presence, which is the one piece of their state that belongs to them rather than to
           a conversation. Their name is not here yet: nothing client-side holds it, and fetching it belongs

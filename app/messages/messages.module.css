@@ -84,6 +84,62 @@
 .scopeOption { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
 /* The Messages list stays pinned beside the conversation and scrolls on its own: the heading, tabs and New group
    button stay put while only the conversations scroll, separately from the chat history (wide screens). */
+/* SRS-216.1 (#1655): the phone switching on. 2,500ms end to end, which is lib/chat-power-on.ts's
+   POWER_ON_MS -- the two are held together by __tests__/chat-power-on.test.ts, because a panel that
+   un-blanks before its animation finishes is worse than no animation.
+
+   The whole block is inside prefers-reduced-motion: no-preference as well as being refused in script.
+   Two locks, because this one covers the panel rather than merely moving it. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Two screens, because a black rectangle in the middle of a light page is a fault rather than a phone.
+     Light is the default and dark is the override, the way the rest of this file is written. The ratios
+     are computed in __tests__/chat-power-on.test.ts: 13.84:1 and 5.67:1 on the light screen, 19.63:1 and
+     7.16:1 on the dark one. */
+  .powerOn {
+    position: absolute; inset: 0; z-index: 4; pointer-events: none;
+    display: grid; place-items: center; border-radius: 34px;
+    background: #f4faf6;
+    animation: panelWake 700ms ease-out 1500ms forwards;
+  }
+  /* The hairline that opens the screen, then flares into it: green on the light screen, where a white
+     line would be invisible. */
+  .powerFlash {
+    position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: #17714c;
+    opacity: 0; transform: scaleX(.1);
+    animation: powerFlash 400ms ease-out 50ms;
+  }
+  .powerMark {
+    opacity: 0; color: #0f2e22; font-size: 30px; font-weight: 700; letter-spacing: -.5px;
+    animation: markIn 1000ms ease-out 250ms forwards;
+  }
+  .powerMark b { color: #17714c; font-weight: 700; }
+  :global(html[data-appearance='dark']) .powerOn { background: #060d0a; }
+  :global(html[data-appearance='dark']) .powerFlash { background: #eafff5; }
+  :global(html[data-appearance='dark']) .powerMark { color: #ffffff; }
+  :global(html[data-appearance='dark']) .powerMark b { color: #38b07a; }
+  /* The panel arriving behind it: the header drops, the rows come up after it. */
+  [data-powering='true'] .panelHeader { animation: panelDrop 500ms cubic-bezier(.2, .8, .3, 1) 1500ms backwards; }
+  /* The stagger has to land inside POWER_ON_MS: the rows are keyed on the attribute, so a row still
+     animating when it goes away jumps. 2250 + 250 is 2500 exactly, which is the budget. */
+  [data-powering='true'] .conversationItem { animation: panelRise 250ms ease-out 2050ms backwards; }
+  [data-powering='true'] .conversationList li:nth-child(2) .conversationItem { animation-delay: 2150ms; }
+  [data-powering='true'] .conversationList li:nth-child(n+3) .conversationItem { animation-delay: 2250ms; }
+}
+@keyframes powerFlash {
+  0% { opacity: 0; transform: scaleX(.1); }
+  40% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1) scaleY(60); }
+}
+@keyframes markIn {
+  0% { opacity: 0; transform: scale(.82); }
+  55% { opacity: 1; transform: scale(1.02); }
+  85% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes panelWake { to { opacity: 0; } }
+@keyframes panelDrop { from { transform: translateY(-26px); } to { transform: translateY(0); } }
+@keyframes panelRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
 .homeBar { display: block; width: 116px; height: 5px; margin: 10px auto 0; border-radius: 999px; background: #d4e2da; }
 .listPanel { position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 360px; }
 :global([data-navigation='bottom']) .listPanel { height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px) - 85px); }
