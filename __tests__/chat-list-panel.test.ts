@@ -155,6 +155,22 @@ describe('SRS-216.1 the conversation is a box, not a column of page', () => {
     expect(css).toContain('--below-header: 0px;');
   });
 
+  it('leaves the Snipe section room on the Messages home', () => {
+    // .conversation is a box as tall as the window less the application header. The empty column shares
+    // its look, and when it took that height too, the Snipe section underneath went off the bottom.
+    expect(css).toMatch(/\.emptyConversation \{[^}]*position: static; height: auto; flex: 1 1 auto/);
+    const column = readFileSync(
+      `${process.cwd()}/components/snipe/snipe-sharing-permissions.module.css`, 'utf8');
+    expect(column).toMatch(/\.column \{[^}]*height: 100%/);
+  });
+
+  it('opens settings from a gear', () => {
+    const panel = readFileSync(`${process.cwd()}/app/messages/conversation-list.tsx`, 'utf8');
+    const status = panel.slice(panel.indexOf('aria-label="Your status"'), panel.indexOf('</button>', panel.indexOf('aria-label="Your status"')));
+    // It was a brightness glyph, which said something this control does not do.
+    expect(status).toContain('<circle cx="12" cy="12" r="3.1" />');
+  });
+
   it('asks the message list where it is, not the window', () => {
     const page = readFileSync(`${process.cwd()}/app/messages/[conversationId]/page.tsx`, 'utf8');
     // Once the conversation became a box, window.scrollY stopped moving: the page was always at the
