@@ -7,14 +7,26 @@
   font-size: 0.74rem;
   font-weight: 600;
   line-height: 1.2;
-  color: var(--chat-online, #2f9e68);
+  color: var(--chat-online, #17714c);
   white-space: nowrap;
   /* A long game name must not push the name out of a narrow row. */
   max-width: 11rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.playing { color: var(--chat-playing, #7c6bd6); }
+.playing { color: var(--chat-playing, #5a4bb3); }
+
+/* Measured in the running app, 12 December: the greens and purples this shipped with read at 3.38:1 on a
+   white row, 2.86:1 on the open one and 3.24:1 in the conversation header -- all of them under the 4.5
+   a label needs, and the status is a label, not decoration. The dark panel wants the opposite end of the
+   same hues. The figures are recomputed in __tests__/chat-presence-contrast.test.ts.
+
+     light   online #17714c  6.00 on white, 5.07 on the open row
+             playing #5a4bb3  6.79 and 5.74
+     dark    online #5fd39b  8.83 on the panel
+             playing #b2a6f5  7.57 */
+:global(html[data-appearance='dark']) .status { color: var(--chat-online, #5fd39b); }
+:global(html[data-appearance='dark']) .playing { color: var(--chat-playing, #b2a6f5); }
 .dot {
   width: 0.45rem;
   height: 0.45rem;

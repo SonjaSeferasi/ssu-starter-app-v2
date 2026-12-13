@@ -126,6 +126,21 @@ describe('SRS-216.5 an uploaded photograph, which could be anything', () => {
     expect(upload).toBeGreaterThan(generic);
   });
 
+  it('gives the read receipt the ink too, under the name the markup actually uses', () => {
+    // The rule named .sentStatus, which is in no component. The class is .messageSent, so over a picture
+    // the receipt kept its own grey: 2.33:1 on the dark chip, measured in the running app and the only
+    // text in Chat under the bar.
+    const page = read('app/messages/[conversationId]/page.tsx');
+    expect(page).toMatch(/styles\.message(Read|Sent)/);
+    // By being on the chip, not by being named: a list of class names goes stale the next time someone
+    // adds one to the line, which is exactly how the receipt was missed.
+    expect(css).toContain('.messages[data-background] .messageMeta *');
+    expect(css).not.toContain('.sentStatus) { color: var(--chat-ink); }');
+    // And the ink clears the bar on both chips, which is what the receipt now inherits.
+    expect(contrast(DARK_CHIP, DARK_INK)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(LIGHT_CHIP, LIGHT_INK)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('puts the chip behind the two things that had no surface of their own', () => {
     // Measured in the running app: with messages loaded, none of 104 text nodes sat on the picture --
     // but the line that stands in for messages did, and a big emoji has no fill at all.

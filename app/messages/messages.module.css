@@ -380,7 +380,14 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    the paint, and a dark preset made it vanish. Each background carries the ink that reads on it, measured
    in __tests__/chat-backgrounds.test.ts; this is where that ink is used. */
 .messages[data-background] .messageMeta { background: var(--chat-chip); color: var(--chat-ink); border-radius: 999px; padding: 2px 9px; }
-.messages[data-background] :is(.messageTime, .sentStatus) { color: var(--chat-ink); }
+/* Everything on the chip takes the chip's ink, by being on the chip rather than by being named.
+
+   Naming them was the bug: the rule listed .messageTime and .sentStatus, and the receipt is neither --
+   it is .messageRead, or .messageSent -- so over a picture it kept its own green and came to 2.33:1 on
+   the dark chip. Measured in the running app: the only text in Chat that was under the bar. A list of
+   class names goes stale the next time someone adds one to the line. */
+.messages[data-background] .messageMeta,
+.messages[data-background] .messageMeta * { color: var(--chat-ink); }
 /* And the edge the light presets need: a bubble within 1.25 of what it sits on has no visible boundary,
    which is true of the chat as it is today as well. The ink on the bubble is unchanged, so this costs the
    message nothing and gives it a shape. */
