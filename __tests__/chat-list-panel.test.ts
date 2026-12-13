@@ -145,6 +145,37 @@ describe('SRS-216.1 the conversation is a box, not a column of page', () => {
     expect(css).not.toContain('background-attachment: fixed;');
   });
 
+  it('keeps the header and the composer as rows of the box, not stuck to the window', () => {
+    // The header stuck at var(--header-height), which in a box of its own height pushed it 77px down the
+    // inside with nothing above it. The composer stays positioned, because Jump to latest hangs off it.
+    expect(css).toMatch(/\.header \{ z-index: 1;/);
+    expect(css).not.toMatch(/\.header \{ position: sticky/);
+    expect(css).toMatch(/\.footer \{ position: relative;/);
+    // And the offset the Snipe bar reads is zero now, for the same reason.
+    expect(css).toContain('--below-header: 0px;');
+  });
+
+  it('asks the message list where it is, not the window', () => {
+    const page = readFileSync(`${process.cwd()}/app/messages/[conversationId]/page.tsx`, 'utf8');
+    // Once the conversation became a box, window.scrollY stopped moving: the page was always at the
+    // bottom, so Jump to latest never appeared and nothing scrolled to a new message.
+    expect(page).toContain('const messagesRef = useRef<HTMLOListElement>(null);');
+    expect(page).toContain('list.scrollTop + list.clientHeight >= list.scrollHeight - 120');
+    expect(page).toContain("list.addEventListener('scroll', onScroll, { passive: true });");
+    const scroller = page.slice(page.indexOf('function scrollToLatest'), page.indexOf('useEffect', page.indexOf('function scrollToLatest')));
+    expect(scroller).toContain('list.scrollTo({ top: list.scrollHeight, behavior })');
+    expect(scroller).not.toContain('window.scrollTo');
+  });
+
+  it('re-pins to the newest message when a picture finishes loading', () => {
+    const page = readFileSync(`${process.cwd()}/app/messages/[conversationId]/page.tsx`, 'utf8');
+    // Measured: a conversation opened 129 pixels short of its last message, because the list grew after
+    // it had been scrolled. No scroll happens then, so no scroll event says so.
+    expect(page).toContain("list.addEventListener('load', onContentLoad, true);");
+    expect(page).toContain("list.addEventListener('loadedmetadata', onContentLoad, true);");
+    expect(page).toContain("list.removeEventListener('load', onContentLoad, true);");
+  });
+
   it('opens a sheet over the conversation rather than above the first message', () => {
     // Choosing a background used to mean scrolling to the top of a page-tall column to find the picker.
     expect(css).toMatch(/\.conversation > \.sheet \{[^}]*position: absolute/);

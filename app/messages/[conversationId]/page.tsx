@@ -457,24 +457,44 @@ function Conversation() {
   const atLatestRef = useRef(true);
   const shownCount = useRef(0);
   const opened = useRef(false);
+  // SRS-216.1 (#1655): the messages scroll inside their own box now, so everything that used to ask the
+  // window where it was asks this element instead. While the conversation was a page-tall column the two
+  // were the same thing; once it became a box, window.scrollY stopped moving at all -- which is why Jump
+  // to latest never appeared: the page was always 'at the bottom', so there was nothing to jump to.
+  const messagesRef = useRef<HTMLOListElement>(null);
 
   function scrollToLatest(behavior: ScrollBehavior = 'smooth') {
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
+    const list = messagesRef.current;
+    if (list) list.scrollTo({ top: list.scrollHeight, behavior });
     setUnseen(0);
   }
 
   useEffect(() => {
+    const list = messagesRef.current;
+    if (!list) return;
     const onScroll = () => {
-      const at = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 120;
+      const at = list.scrollTop + list.clientHeight >= list.scrollHeight - 120;
       atLatestRef.current = at;
       setAtLatest(at);
       if (at) setUnseen(0);
     };
     onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    // A picture, a GIF or a voice note finishing changes how tall the list is after it has been scrolled
+    // to the bottom, which left the newest message 129 pixels below the fold when a conversation opened.
+    // Nothing scrolls at that moment, so no scroll event says so: the load itself has to re-pin it. These
+    // events do not bubble, hence the capture.
+    const onContentLoad = () => { if (atLatestRef.current) list.scrollTo({ top: list.scrollHeight }); };
+    list.addEventListener('load', onContentLoad, true);
+    list.addEventListener('loadedmetadata', onContentLoad, true);
+    list.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
-    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); };
-  }, []);
+    return () => {
+      list.removeEventListener('scroll', onScroll);
+      list.removeEventListener('load', onContentLoad, true);
+      list.removeEventListener('loadedmetadata', onContentLoad, true);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [conversationId]);
 
   useLayoutEffect(() => {
     const added = messages.length - shownCount.current;
@@ -491,7 +511,8 @@ function Conversation() {
 
   // New reactions on the latest messages stay in view (above the message box) while the student is at the bottom.
   useLayoutEffect(() => {
-    if (opened.current && atLatestRef.current) window.scrollTo({ top: document.documentElement.scrollHeight });
+    const list = messagesRef.current;
+    if (opened.current && atLatestRef.current && list) list.scrollTo({ top: list.scrollHeight });
   }, [reactions]);
 
   // Text (SRS-201.1) and emoji (SRS-201.8) messages are sent the same way; the ref stops double-sends
@@ -1099,7 +1120,7 @@ function Conversation() {
 
         {/* SRS-216.5 (#1660): what the messages sit on. The id is on the element so a test, and a
             student's own devtools, can see which background is in use. */}
-        <ol className={styles.messages} aria-live="polite" data-background={background.image ? background.id : undefined}
+        <ol ref={messagesRef} className={styles.messages} aria-live="polite" data-background={background.image ? background.id : undefined}
           style={{
             ['--chat-ink' as string]: background.ink,
             ['--chat-chip' as string]: background.chip,

@@ -206,11 +206,11 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .findPeople { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin: 10px 4px 0; color: #28634e; font-size: 14px; font-weight: 700; text-decoration: none; }
 .findPeople:hover { text-decoration: underline; }
 .findPeople:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; border-radius: 4px; }
-/* --below-header is where anything that wants to sit under the sticky conversation header should stick.
-   The header below is sticky at --header-height and is 92px tall at every width where it stays on one line
-   (measured at 1024, 1100, 1200, 1280 and 1440). Publishing it as a variable means the Snipe panel can sit
-   under it without snipe.module.css repeating a number that belongs to this file. Phones override it to
-   'static' there, because the header wraps to two rows below 900px and its height stops being predictable. */
+/* --below-header is where anything that wants to sit under the conversation header should stick, and the
+   Snipe panel is what reads it (components/snipe/snipe.module.css), so that file does not have to repeat a
+   number belonging to this one. It described a page-tall column: the header stuck to --header-height and
+   was 92px tall, so 168px down the page was under it. The conversation is a box now and the header is its
+   first row, so the figure below is zero. */
 /* SRS-216.1 (#1655): the conversation is a box, not a column of page.
 
    It used to be as tall as its messages -- 3,360 pixels in a real conversation -- so reading one scrolled
@@ -221,11 +221,17 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
   position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start;
   display: flex; flex-direction: column; overflow: hidden;
   height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 420px;
-  --below-header: calc(var(--header-height, 76px) + 92px);
+  /* Kept, so components/snipe/snipe.module.css needs no change, but it is zero now: the conversation
+     header is a row of this box rather than something stuck to the window, so anything that wants to sit
+     under it sticks to the top of the scroller, not to 168px down the page. */
+  --below-header: 0px;
 }
 /* The conversation header stays visible under the app's top bar while the conversation scrolls.
    (overflow: clip on .conversation keeps the rounded corners without blocking sticky.) */
-.header { position: sticky; top: var(--header-height, 76px); z-index: 1; display: flex; align-items: center; gap: 14px; padding: 18px 24px; border-bottom: 1px solid #d3e2da; border-radius: 16px 16px 0 0; background: #f8fbf8; }
+/* Not sticky any more. It stuck to var(--header-height) because the conversation used to be a column of
+   page; in a box of its own height it is simply the first row, and that offset was pushing it 77px down
+   the inside of the box with nothing above it. */
+.header { z-index: 1; display: flex; align-items: center; gap: 14px; padding: 18px 24px; border-bottom: 1px solid #d3e2da; border-radius: 16px 16px 0 0; background: #f8fbf8; }
 .avatar { display: grid; place-items: center; flex-shrink: 0; width: 52px; height: 52px; border-radius: 50%; background: #c0ddcb; color: #28634e; }
 .title { margin: 0; color: #102c30; font-size: 20px; font-weight: 700; }
 .subtitle { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: #536963; font-size: 14px; }
@@ -490,7 +496,10 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .conversationConfirmActions button:focus-visible { outline: 3px solid #2f4039; outline-offset: 2px; }
 /* The message box stays visible at the bottom of the screen while the conversation scrolls
    (above the bottom navigation bar when a student places navigation at the bottom). */
-.footer { position: sticky; bottom: 0; z-index: 1; padding: 12px 16px 16px; border-radius: 0 0 16px 16px; background: #f8fbf8; }
+/* The last row of the box rather than something stuck to the window -- but still positioned, because
+   Jump to latest hangs off its top edge. Static here is what made that button disappear: it anchored to
+   the whole conversation instead and was clipped above it. */
+.footer { position: relative; z-index: 1; padding: 12px 16px 16px; border-radius: 0 0 16px 16px; background: #f8fbf8; }
 :global([data-navigation='bottom']) .footer { bottom: 85px; }
 .composer:focus-within { border-color: #39775e; box-shadow: 0 0 0 2px #c0ddcb; }
 .input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: #102c30; font: inherit; font-size: 16px; outline: none; }
