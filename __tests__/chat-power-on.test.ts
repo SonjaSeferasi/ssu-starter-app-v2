@@ -1,46 +1,40 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { POWER_ON_KEY, POWER_ON_MS, rememberPowerOn, shouldPowerOn } from '../lib/chat-power-on';
+import { POWER_ON_MS, shouldPowerOn } from '../lib/chat-power-on';
 import { contrast } from '../lib/chat-backgrounds';
 
 const read = (path: string) => readFileSync(`${process.cwd()}/${path}`, 'utf8');
 const css = read('app/messages/messages.module.css');
 const panel = read('app/messages/conversation-list.tsx');
 
-function fakeWindow(options: { reduced?: boolean; seen?: boolean; refuseStorage?: boolean } = {}) {
-  const store = new Map<string, string>();
-  if (options.seen) store.set(POWER_ON_KEY, 'done');
-  return {
-    matchMedia: (query: string) => ({ matches: options.reduced === true && query.includes('reduce') }),
-    sessionStorage: options.refuseStorage
-      ? { getItem() { throw new Error('refused'); }, setItem() { throw new Error('refused'); } }
-      : { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); } },
-    seen: () => store.get(POWER_ON_KEY) ?? null,
-  };
+function fakeWindow(options: { reduced?: boolean } = {}) {
+  return { matchMedia: (query: string) => ({ matches: options.reduced === true && query.includes('reduce') }) };
 }
-
 describe('SRS-216.1 the phone switching on', () => {
-  it('plays on the first arrival of a session, and not again', () => {
-    const win = fakeWindow();
-    expect(shouldPowerOn(win)).toBe(true);
-    rememberPowerOn(win);
-    expect(win.seen()).toBe('done');
-    expect(shouldPowerOn(win)).toBe(false);
+  it('plays on every arrival at Chat', () => {
+    // Once per session at first; the owner asked for every arrival. The gate is the mount: this panel
+    // mounts when a student comes from elsewhere in SocialU and stays mounted while they move between
+    // conversations, so an arrival is the only thing that starts it.
+    expect(shouldPowerOn(fakeWindow())).toBe(true);
+    expect(shouldPowerOn(fakeWindow())).toBe(true);
+    expect(panel).not.toContain('sessionStorage');
   });
 
+  it('also plays when the tab is pressed from inside Chat, where nothing remounts', () => {
+    // The panel lives in the layout, so pressing Messages while already in Messages changes nothing
+    // React would notice. Found by trying it: the first version only played on arrival from elsewhere.
+    expect(panel).toContain('a[href="/messages"]');
+    expect(panel).toContain("document.addEventListener('click', onClick);");
+    expect(panel).toContain("document.removeEventListener('click', onClick);");
+    // Pressing it twice in quick succession restarts the sequence rather than ending it early.
+    expect(panel).toContain('if (powerTimer.current) clearTimeout(powerTimer.current);');
+  });
   it('is refused outright when the student has asked for reduced motion', () => {
     // Not a shorter version of it: this covers the panel for two and a half seconds, and SRS-216.3 settled
     // what to do for somebody who has asked for less movement.
     expect(shouldPowerOn(fakeWindow({ reduced: true }))).toBe(false);
     // Even on a first arrival, with nothing remembered.
-    expect(shouldPowerOn(fakeWindow({ reduced: true, seen: false }))).toBe(false);
-  });
-
-  it('plays rather than breaks when a browser refuses storage', () => {
-    // Private modes have refused sessionStorage outright. The fallback is the animation, not an error.
-    const win = fakeWindow({ refuseStorage: true });
-    expect(shouldPowerOn(win)).toBe(true);
-    expect(() => rememberPowerOn(win)).not.toThrow();
+    expect(shouldPowerOn(fakeWindow({ reduced: true }))).toBe(false);
   });
 
   it('uncovers the panel only once the sequence has finished', () => {

@@ -79,7 +79,8 @@ describe('SRS-216.1 the panel is drawn as a phone', () => {
     // header is dark, light-on-dark, and runs to the panel's edges.
     expect(css).toMatch(/\.panelHeader \{[^}]*background: linear-gradient\(170deg, #11543a/);
     expect(css).toMatch(/\.panelHeader \{[^}]*color: #ffffff/);
-    expect(css).toMatch(/\.listPanel \{\s*padding: 0 0 14px; overflow: hidden/);
+    expect(css).toMatch(/\.listPanel \{\s*container-type: inline-size;/);
+    expect(css).toMatch(/\.listPanel \{[\s\S]{0,120}padding: 0 0 14px; overflow: hidden/);
   });
 
   // SRS-216.4 (#1659) replaced the switch in this header with the control that opens it. The heading and
@@ -162,6 +163,19 @@ describe('SRS-216.1 the conversation is a box, not a column of page', () => {
     const column = readFileSync(
       `${process.cwd()}/components/snipe/snipe-sharing-permissions.module.css`, 'utf8');
     expect(column).toMatch(/\.column \{[^}]*height: 100%/);
+  });
+
+  it('sizes the header from the panel rather than the window', () => {
+    // The grid gives this column 300px at one window size and 240 at another, so a heading sized from
+    // the viewport put the gear through the word Messages in between. The panel is the container.
+    expect(css).toContain('container-name: phone;');
+    expect(css).toContain('@container phone (max-width: 290px) {');
+    expect(css).toContain('@container phone (max-width: 250px) {');
+    expect(css).toContain('@container phone (max-width: 215px) {');
+    expect(css).not.toContain('clamp(22px, 2.2vw');
+    // And the heading and the controls are a row, so neither can land on the other at any width.
+    expect(css).toContain('.panelTitleRow { display: flex; align-items: center; justify-content: space-between;');
+    expect(css).toMatch(/\.panelActions \{ display: flex; flex-shrink: 0;/);
   });
 
   it('opens settings from a gear', () => {

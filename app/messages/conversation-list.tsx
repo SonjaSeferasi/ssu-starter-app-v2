@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { accessToken } from '../../lib/account/session';
 import { CHAT_ACTIVITY_EVENT, CHAT_READ_EVENT } from '../../lib/chat-events';
 import { canTravel, openWithTravel } from '../../lib/chat-travel';
-import { POWER_ON_MS, rememberPowerOn, shouldPowerOn } from '../../lib/chat-power-on';
+import { POWER_ON_MS, shouldPowerOn } from '../../lib/chat-power-on';
 import { PanelSettings } from './panel-settings';
 import { conversationPreview, type PreviewKind } from '../../lib/chat-preview';
 import { FORMER_MEMBER_BADGE } from '../../lib/chat-former-member';
@@ -72,20 +72,42 @@ export function ConversationListPanel() {
   const [visible, setVisible] = useState<boolean | null>(null);
   const [filter, setFilter] = useState('');
 
-  // SRS-216.1 (#1655): the phone switching on, the first time Chat is reached in a session.
+  // SRS-216.1 (#1655): the phone switching on, every time a student arrives at Chat.
+  //
+  // This panel mounts when they come from somewhere else in SocialU and stays mounted while they move
+  // between conversations (SRS-216.2), so a mount is an arrival and nothing else. That is the whole gate:
+  // it was once per session first, and the owner asked for every arrival.
   //
   // State starts false and is turned on in an effect rather than read during render: the server does not
-  // know what this browser has seen or asked for, and deciding it during render would make the first
-  // paint disagree with the second. Starting false also means a student who has asked for reduced motion
-  // never sees a frame of it.
+  // know what this browser has asked for, and deciding it during render would make the first paint
+  // disagree with the second. Starting false also means a student who has asked for reduced motion never
+  // sees a frame of it.
   const [powering, setPowering] = useState(false);
-  useEffect(() => {
+  const powerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const powerOn = useCallback(() => {
     if (!shouldPowerOn(window)) return;
-    rememberPowerOn(window);
+    if (powerTimer.current) clearTimeout(powerTimer.current);
     setPowering(true);
-    const done = setTimeout(() => setPowering(false), POWER_ON_MS);
-    return () => clearTimeout(done);
+    powerTimer.current = setTimeout(() => setPowering(false), POWER_ON_MS);
   }, []);
+
+  useEffect(() => {
+    powerOn();
+    return () => { if (powerTimer.current) clearTimeout(powerTimer.current); };
+  }, [powerOn]);
+
+  // Mounting covers arriving from elsewhere in SocialU. It does not cover the other way a student asks
+  // for Chat: pressing Messages while already in Chat, which changes nothing React would notice -- the
+  // panel is in the layout and never unmounts. So the press itself is listened for, anywhere in the page
+  // chrome, which is what 'every time I click on the Messages tab' means.
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.('a[href="/messages"]');
+      if (link) powerOn();
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, [powerOn]);
 
   useEffect(() => {
     const tick = () => setClock(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
@@ -270,7 +292,32 @@ export function ConversationListPanel() {
           <span className={styles.panelClock}>{clock}</span>
           {community && <span className={styles.panelSchool}>{community}</span>}
         </div>
-        <h1 className={styles.heading}>Messages</h1>
+        {/* One row: the heading takes what is left, the controls keep their place. They were positioned
+            absolutely, which looked right at one width and put the gear through the word Messages at
+            another -- the panel is 300px at some window sizes and 240 at others. */}
+        <div className={styles.panelTitleRow}>
+          <h1 className={styles.heading}>Messages</h1>
+          <div className={styles.panelActions}>
+            <button type="button" className={styles.panelAction} aria-label="Your status"
+              aria-expanded={settingsOpen} onClick={() => { setSettingsOpen((open) => !open); setPicking(false); setConfirmingGroup(false); }}>
+              {/* A gear, not a sun: this opens settings, and the brightness glyph said something else. */}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1" /><path d="M19.6 14.3a1.6 1.6 0 0 0 .32 1.76l.06.06a1.9 1.9 0 1 1-2.7 2.7l-.05-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-.97 1.46v.17a1.9 1.9 0 1 1-3.8 0v-.09a1.6 1.6 0 0 0-1.04-1.46 1.6 1.6 0 0 0-1.76.32l-.06.06a1.9 1.9 0 1 1-2.7-2.7l.06-.06a1.6 1.6 0 0 0 .32-1.76 1.6 1.6 0 0 0-1.46-.97H3.9a1.9 1.9 0 1 1 0-3.8h.09a1.6 1.6 0 0 0 1.46-1.04 1.6 1.6 0 0 0-.32-1.76l-.06-.06a1.9 1.9 0 1 1 2.7-2.7l.06.06a1.6 1.6 0 0 0 1.76.32h.08a1.6 1.6 0 0 0 .97-1.46V3.9a1.9 1.9 0 1 1 3.8 0v.09a1.6 1.6 0 0 0 .97 1.46 1.6 1.6 0 0 0 1.77-.32l.05-.06a1.9 1.9 0 1 1 2.7 2.7l-.06.06a1.6 1.6 0 0 0-.32 1.76v.08a1.6 1.6 0 0 0 1.46.97h.17a1.9 1.9 0 1 1 0 3.8h-.09a1.6 1.6 0 0 0-1.46.97Z" /></svg>
+            </button>
+            {/* One control, and it does what the tab is about: a new message on DMs, a new group on Groups.
+                The big buttons that used to say so are gone -- the panel was crowded, and a plus beside the
+                heading is where a phone puts this. */}
+            <button type="button" className={styles.panelAction}
+              aria-label={tab === 'groups' ? 'New group' : 'New message'}
+              aria-expanded={tab === 'groups' ? confirmingGroup : picking}
+              onClick={() => {
+                setSettingsOpen(false);
+                if (tab === 'groups') { setCreateError(''); setConfirmingGroup(true); setPicking(false); }
+                else { setPicking(true); setConfirmingGroup(false); }
+              }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+          </div>
+        </div>
         {/* SRS-214.4 says show only the setting's own state, so this says what the switch says and never
             more: shown, or hidden. Nothing at all until the server has answered. */}
         {visible !== null && (
@@ -293,26 +340,6 @@ export function ConversationListPanel() {
         {/* SRS-216.4 (#1659): the two things a student can do about themselves rather than about a
             conversation. The switch itself is SRS-214.4's and now lives in the settings sheet, so the
             header holds the way in rather than the control. */}
-        <div className={styles.panelActions}>
-          <button type="button" className={styles.panelAction} aria-label="Your status"
-            aria-expanded={settingsOpen} onClick={() => { setSettingsOpen((open) => !open); setPicking(false); setConfirmingGroup(false); }}>
-            {/* A gear, not a sun: this opens settings, and the brightness glyph said something else. */}
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1" /><path d="M19.6 14.3a1.6 1.6 0 0 0 .32 1.76l.06.06a1.9 1.9 0 1 1-2.7 2.7l-.05-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-.97 1.46v.17a1.9 1.9 0 1 1-3.8 0v-.09a1.6 1.6 0 0 0-1.04-1.46 1.6 1.6 0 0 0-1.76.32l-.06.06a1.9 1.9 0 1 1-2.7-2.7l.06-.06a1.6 1.6 0 0 0 .32-1.76 1.6 1.6 0 0 0-1.46-.97H3.9a1.9 1.9 0 1 1 0-3.8h.09a1.6 1.6 0 0 0 1.46-1.04 1.6 1.6 0 0 0-.32-1.76l-.06-.06a1.9 1.9 0 1 1 2.7-2.7l.06.06a1.6 1.6 0 0 0 1.76.32h.08a1.6 1.6 0 0 0 .97-1.46V3.9a1.9 1.9 0 1 1 3.8 0v.09a1.6 1.6 0 0 0 .97 1.46 1.6 1.6 0 0 0 1.77-.32l.05-.06a1.9 1.9 0 1 1 2.7 2.7l-.06.06a1.6 1.6 0 0 0-.32 1.76v.08a1.6 1.6 0 0 0 1.46.97h.17a1.9 1.9 0 1 1 0 3.8h-.09a1.6 1.6 0 0 0-1.46.97Z" /></svg>
-          </button>
-          {/* One control, and it does what the tab is about: a new message on DMs, a new group on Groups.
-              The big buttons that used to say so are gone -- the panel was crowded, and a plus beside the
-              heading is where a phone puts this. */}
-          <button type="button" className={styles.panelAction}
-            aria-label={tab === 'groups' ? 'New group' : 'New message'}
-            aria-expanded={tab === 'groups' ? confirmingGroup : picking}
-            onClick={() => {
-              setSettingsOpen(false);
-              if (tab === 'groups') { setCreateError(''); setConfirmingGroup(true); setPicking(false); }
-              else { setPicking(true); setConfirmingGroup(false); }
-            }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-          </button>
-        </div>
       </div>
       <div className={styles.panelBody}>
         {/* SRS-216.4 (#1659): the settings sheet opens inside the panel, not over the page. */}

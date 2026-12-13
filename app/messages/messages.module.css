@@ -16,6 +16,7 @@
    -- a deep shell, a dark status bar at the top, and a home indicator at the foot. Everything inside it is
    the same markup as before; what changed is the drawing. */
 .listPanel {
+  container-type: inline-size; container-name: phone;
   padding: 0 0 14px; overflow: hidden; border-radius: 34px; background: #ffffff;
   border: 1px solid #dbe8e0; box-shadow: 0 18px 40px rgba(12, 42, 29, .14);
 }
@@ -35,9 +36,10 @@
 .panelPresence[data-visible='false'] .panelPresenceDot { background: #8aa79a; box-shadow: none; }
 .panelBody { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 10px 10px 14px; overflow-x: hidden; }
 /* SRS-216.4 (#1659): the panel's own two controls, and the sheets they open inside it. */
-/* Pulled up beside the heading rather than stacked under it, which is what the mockup shows and what
-   leaves the rows more of the panel. */
-.panelActions { position: absolute; top: 44px; right: 20px; display: flex; gap: 10px; }
+/* Beside the heading, in a row with it. Absolute positioning looked right at one panel width and put
+   the gear through the word Messages at another. */
+.panelTitleRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.panelActions { display: flex; flex-shrink: 0; gap: 10px; }
 .panelAction { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .13); color: #eaf7f0; cursor: pointer; transition: background .15s ease; }
 .panelAction:hover { background: rgba(255, 255, 255, .22); }
 /* The new-message control is the panel's one positive action, so it is the one filled button. */
@@ -143,7 +145,26 @@
 .homeBar { display: block; width: 116px; height: 5px; margin: 10px auto 0; border-radius: 999px; background: #d4e2da; }
 .listPanel { position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 360px; }
 :global([data-navigation='bottom']) .listPanel { height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px) - 85px); }
-.heading { margin: 0; color: #ffffff; font-size: 30px; font-weight: 800; letter-spacing: -.8px; }
+.heading { margin: 0; min-width: 0; color: #ffffff; font-size: 30px; font-weight: 800; letter-spacing: -.8px; }
+
+/* The panel's own width, not the window's. The window was the wrong thing to measure: the grid gives this
+   column 300px at one size and 240 at another, and a heading sized from the viewport put the gear through
+   the word Messages in between. A container query asks the panel. */
+@container phone (max-width: 290px) {
+  .heading { font-size: 26px; }
+  .panelSchool { display: none; }
+}
+@container phone (max-width: 250px) {
+  .heading { font-size: 23px; }
+  .panelAction { width: 34px; height: 34px; }
+  .panelHeader { padding: 10px 14px 16px; }
+  .tab { font-size: 14px; }
+}
+@container phone (max-width: 215px) {
+  .heading { font-size: 20px; }
+  .panelClock { font-size: 11px; }
+  .panelAction { width: 30px; height: 30px; }
+}
 /* In the header now, on the dark: the track is a wash of the header rather than a light card, and the
    unselected label is drawn light. The selected pill stays white, which is what makes it read as chosen
    on either background. */
@@ -610,6 +631,7 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    768 is a new boundary for this application: the rest of the CSS turns at 700, and at 600, 680, 1000 and
    1100. There was no shared variable to reuse. */
 @media (max-width: 1080px) {
+
   .page { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); }
 }
 
