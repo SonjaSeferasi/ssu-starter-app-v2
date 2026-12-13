@@ -7,6 +7,25 @@
    500px is measured, not guessed: at 500px the header sits on one line, at 480px it wraps. The list yields
    first now, and below 1080px the layout drops to one column (see the media query) rather than squeezing the
    list down to nothing -- at 910px it was reaching 69px wide. */
+/* The frame exists to be measured: Chat's own width, not the window's. The navigation rail takes 300px
+   of a side-navigation window, so a 940px window leaves Chat 640 -- which is where the conversation was
+   crushed into a column one letter wide while the media query, looking at the window, saw plenty of
+   room. A container cannot style itself, so the frame is the container and the grid responds. */
+.chatFrame { container-type: inline-size; container-name: chat; }
+
+/* How much room Chat has, in one place, because the navigation moves. A student can put the rail on the
+   side, across the top or along the bottom (Preferences), and the two boxes are as tall as the window
+   less whatever the chrome takes. Measured in the running app at 1280 x 800: the top row is 61px, the
+   bottom bar 85px, the header 76px in both. Before this the boxes subtracted the header only, so with
+   the navigation on top the conversation ran 33px past the bottom of the window and took the composer
+   with it, and along the bottom its foot sat behind the bar. */
+.page {
+  --chat-chrome-top: var(--header-height, 76px);
+  --chat-chrome-bottom: 0px;
+  --chat-gap: clamp(16px, 2.5vw, 28px);
+}
+:global([data-navigation='top']) .page { --chat-chrome-top: calc(var(--header-height, 76px) + 61px); }
+:global([data-navigation='bottom']) .page { --chat-chrome-bottom: 85px; }
 .page { display: grid; grid-template-columns: minmax(0, 300px) minmax(500px, 1fr); gap: 16px; max-width: 1280px; min-height: calc(100dvh - 76px); margin: 0 auto; padding: clamp(16px, 2.5vw, 28px); }
 .listPanel, .conversation { border: 1px solid #d3e2da; border-radius: 16px; background: #f8fbf8; }
 /* SRS-216.1 (#1655): the list is drawn as a phone -- a dark header carrying the student's own state, then
@@ -143,8 +162,7 @@
 @keyframes panelRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
 .homeBar { display: block; width: 116px; height: 5px; margin: 10px auto 0; border-radius: 999px; background: #d4e2da; }
-.listPanel { position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 360px; }
-:global([data-navigation='bottom']) .listPanel { height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px) - 85px); }
+.listPanel { position: sticky; top: calc(var(--chat-chrome-top) + var(--chat-gap)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--chat-chrome-top) - var(--chat-chrome-bottom) - 2 * var(--chat-gap)); min-height: 360px; }
 .heading { margin: 0; min-width: 0; color: #ffffff; font-size: 30px; font-weight: 800; letter-spacing: -.8px; }
 
 /* The panel's own width, not the window's. The window was the wrong thing to measure: the grid gives this
@@ -295,9 +313,9 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    to hold still. Now it is the same height as the phone beside it and sticks there, and the only thing
    that scrolls is the list of messages inside it. */
 .conversation {
-  position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start;
+  position: sticky; top: calc(var(--chat-chrome-top) + var(--chat-gap)); align-self: start;
   display: flex; flex-direction: column; overflow: hidden;
-  height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 420px;
+  height: calc(100dvh - var(--chat-chrome-top) - var(--chat-chrome-bottom) - 2 * var(--chat-gap)); min-height: 420px;
   /* Kept, so components/snipe/snipe.module.css needs no change, but it is zero now: the conversation
      header is a row of this box rather than something stuck to the window, so anything that wants to sit
      under it sticks to the top of the scroller, not to 168px down the page. */
@@ -577,7 +595,8 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    Jump to latest hangs off its top edge. Static here is what made that button disappear: it anchored to
    the whole conversation instead and was clipped above it. */
 .footer { position: relative; z-index: 1; padding: 12px 16px 16px; border-radius: 0 0 16px 16px; background: #f8fbf8; }
-:global([data-navigation='bottom']) .footer { bottom: 85px; }
+/* The composer is the last row of the box, and the box now ends above the bottom bar, so it needs no
+   allowance of its own -- it was being shoved 85px up the inside of the box, leaving a gap. */
 .composer:focus-within { border-color: #39775e; box-shadow: 0 0 0 2px #c0ddcb; }
 .input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: #102c30; font: inherit; font-size: 16px; outline: none; }
 .input::placeholder { color: #536963; }
@@ -630,6 +649,23 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 
    768 is a new boundary for this application: the rest of the CSS turns at 700, and at 600, 680, 1000 and
    1100. There was no shared variable to reuse. */
+@container chat (max-width: 880px) {
+  .page { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); }
+}
+
+/* Below this, Chat is a phone and nothing else: one column, the conversation opening in the panel's place
+   rather than beside it, at the width the panel had. The size stays the same -- that is the point -- so a
+   narrow window shows one phone instead of two squeezed columns. */
+@container chat (max-width: 700px) {
+  .page { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .listPanel, .conversation, .emptyConversation, :global(.snipe-column) { width: 100%; max-width: 420px; }
+  .withConversation .listPanel, .emptyConversation { display: none; }
+  /* The conversation is the phone now, so it is drawn as one. */
+  .conversation { border-radius: 34px; box-shadow: 0 18px 40px rgba(12, 42, 29, .14); }
+  .backButton { display: grid; }
+  .closeButton { display: none; }
+}
+
 @media (max-width: 1080px) {
 
   .page { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); }
@@ -653,7 +689,6 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
   .header .inviteButton { margin-left: 0; }
 }
 @media (max-width: 700px) {
-  :global([data-navigation='bottom']) .footer { bottom: 73px; }
 }
 
 /* SRS-204.1 (#883): the group's members, with the owner's Make admin buttons. */
