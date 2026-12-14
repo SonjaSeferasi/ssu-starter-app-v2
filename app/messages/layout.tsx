@@ -26,10 +26,17 @@ export default function MessagesLayout({ children }: { children: React.ReactNode
   if (session !== 'signed-in') return <SessionNotice state={session} />;
   return (
     <FriendPresenceProvider>
-      <main className={`${styles.page} ${withConversation ? styles.withConversation : ''}`}>
-        <ConversationListPanel />
-        {children}
-      </main>
+      {/* SRS-216.1 (#1655): this wrapper exists to be measured. The breakpoints below it ask how much
+          room Chat actually has, not how wide the window is -- the two differ by the navigation rail,
+          which is why the conversation was being squeezed to a column of single letters on a window
+          nobody would call narrow. A container cannot style itself, so the frame is the container and
+          the grid inside it is what responds. */}
+      <div className={styles.chatFrame}>
+        <main className={`${styles.page} ${withConversation ? styles.withConversation : ''}`}>
+          <ConversationListPanel />
+          {children}
+        </main>
+      </div>
     </FriendPresenceProvider>
   );
 }

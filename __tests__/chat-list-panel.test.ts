@@ -79,7 +79,8 @@ describe('SRS-216.1 the panel is drawn as a phone', () => {
     // header is dark, light-on-dark, and runs to the panel's edges.
     expect(css).toMatch(/\.panelHeader \{[^}]*background: linear-gradient\(170deg, #11543a/);
     expect(css).toMatch(/\.panelHeader \{[^}]*color: #ffffff/);
-    expect(css).toMatch(/\.listPanel \{\s*padding: 0 0 14px; overflow: hidden/);
+    expect(css).toMatch(/\.listPanel \{\s*container-type: inline-size;/);
+    expect(css).toMatch(/\.listPanel \{[\s\S]{0,120}padding: 0 0 14px; overflow: hidden/);
   });
 
   // SRS-216.4 (#1659) replaced the switch in this header with the control that opens it. The heading and
@@ -125,10 +126,20 @@ describe('SRS-216.1 the conversation is a box, not a column of page', () => {
   it('is the same height as the phone beside it, and sticks there', () => {
     // Both take the window less the application header and the page's own padding, from the same
     // expression, so the two columns are the same length whatever the window is.
-    const height = 'height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px))';
+    // One formula, in variables, because the navigation moves: side, top or bottom (Preferences). Both
+    // boxes read the same three.
+    const height = 'height: calc(100dvh - var(--chat-chrome-top) - var(--chat-chrome-bottom) - 2 * var(--chat-gap))';
     expect(css).toMatch(new RegExp(`\\.listPanel \\{[^}]*${height.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
     expect(css).toMatch(new RegExp(`\\.conversation \\{[^}]*${height.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
     expect(css).toMatch(/\.conversation \{[^}]*position: sticky/);
+
+    // The chrome each placement actually takes, measured in the app: a 61px row on top, an 85px bar
+    // along the bottom. Before this the boxes subtracted the header only, so on top the conversation ran
+    // 33px past the window and took the composer with it.
+    expect(css).toContain("[data-navigation='top']) .page { --chat-chrome-top: calc(var(--header-height, 76px) + 61px); }");
+    expect(css).toContain("[data-navigation='bottom']) .page { --chat-chrome-bottom: 85px; }");
+    // And the composer needs no allowance of its own now; it was being shoved 85px up the inside.
+    expect(css).not.toMatch(/\[data-navigation='bottom'\]\) \.footer \{ bottom:/);
   });
 
   it('scrolls the messages inside itself, not the page', () => {
@@ -162,6 +173,45 @@ describe('SRS-216.1 the conversation is a box, not a column of page', () => {
     const column = readFileSync(
       `${process.cwd()}/components/snipe/snipe-sharing-permissions.module.css`, 'utf8');
     expect(column).toMatch(/\.column \{[^}]*height: 100%/);
+  });
+
+  it('switches layout on Chat\'s own width, not the window\'s', () => {
+    // The navigation rail takes 300px of a side-navigation window, so a 940px window leaves Chat 640 --
+    // and the conversation was crushed into a column one letter wide while the media query, looking at
+    // the window, saw plenty of room. A container cannot style itself, hence the frame.
+    expect(css).toContain('.chatFrame { container-type: inline-size; container-name: chat; }');
+    const layout = readFileSync(`${process.cwd()}/app/messages/layout.tsx`, 'utf8');
+    expect(layout).toContain('<div className={styles.chatFrame}>');
+
+    expect(css).toContain('@container chat (max-width: 880px) {');
+    expect(css).toContain('@container chat (max-width: 700px) {');
+    // Below the narrow one there is one phone, not two squeezed columns, and it keeps the panel's width.
+    const narrow = css.slice(css.indexOf('@container chat (max-width: 700px) {'));
+    expect(narrow).toContain('.page { grid-template-columns: minmax(0, 1fr); justify-items: center; }');
+    expect(narrow).toMatch(/max-width: 420px;/);
+    expect(narrow).toContain('.withConversation .listPanel, .emptyConversation { display: none; }');
+    expect(narrow).toContain('.backButton { display: grid; }');
+    // Drawn as the phone it replaces.
+    expect(narrow).toMatch(/\.conversation \{ border-radius: 34px/);
+  });
+
+  it('declares those queries after the rules they have to beat', () => {
+    // Same weight, so source order decides: written earlier in the file, the 34px radius lost to the
+    // plain .conversation rule and the phone came out with 16px corners.
+    expect(css.indexOf('@container chat (max-width: 700px) {')).toBeGreaterThan(css.indexOf('.listPanel, .conversation { border'));
+  });
+
+  it('sizes the header from the panel rather than the window', () => {
+    // The grid gives this column 300px at one window size and 240 at another, so a heading sized from
+    // the viewport put the gear through the word Messages in between. The panel is the container.
+    expect(css).toContain('container-name: phone;');
+    expect(css).toContain('@container phone (max-width: 290px) {');
+    expect(css).toContain('@container phone (max-width: 250px) {');
+    expect(css).toContain('@container phone (max-width: 215px) {');
+    expect(css).not.toContain('clamp(22px, 2.2vw');
+    // And the heading and the controls are a row, so neither can land on the other at any width.
+    expect(css).toContain('.panelTitleRow { display: flex; align-items: center; justify-content: space-between;');
+    expect(css).toMatch(/\.panelActions \{ display: flex; flex-shrink: 0;/);
   });
 
   it('opens settings from a gear', () => {

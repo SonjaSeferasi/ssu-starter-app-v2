@@ -7,6 +7,25 @@
    500px is measured, not guessed: at 500px the header sits on one line, at 480px it wraps. The list yields
    first now, and below 1080px the layout drops to one column (see the media query) rather than squeezing the
    list down to nothing -- at 910px it was reaching 69px wide. */
+/* The frame exists to be measured: Chat's own width, not the window's. The navigation rail takes 300px
+   of a side-navigation window, so a 940px window leaves Chat 640 -- which is where the conversation was
+   crushed into a column one letter wide while the media query, looking at the window, saw plenty of
+   room. A container cannot style itself, so the frame is the container and the grid responds. */
+.chatFrame { container-type: inline-size; container-name: chat; }
+
+/* How much room Chat has, in one place, because the navigation moves. A student can put the rail on the
+   side, across the top or along the bottom (Preferences), and the two boxes are as tall as the window
+   less whatever the chrome takes. Measured in the running app at 1280 x 800: the top row is 61px, the
+   bottom bar 85px, the header 76px in both. Before this the boxes subtracted the header only, so with
+   the navigation on top the conversation ran 33px past the bottom of the window and took the composer
+   with it, and along the bottom its foot sat behind the bar. */
+.page {
+  --chat-chrome-top: var(--header-height, 76px);
+  --chat-chrome-bottom: 0px;
+  --chat-gap: clamp(16px, 2.5vw, 28px);
+}
+:global([data-navigation='top']) .page { --chat-chrome-top: calc(var(--header-height, 76px) + 61px); }
+:global([data-navigation='bottom']) .page { --chat-chrome-bottom: 85px; }
 .page { display: grid; grid-template-columns: minmax(0, 300px) minmax(500px, 1fr); gap: 16px; max-width: 1280px; min-height: calc(100dvh - 76px); margin: 0 auto; padding: clamp(16px, 2.5vw, 28px); }
 .listPanel, .conversation { border: 1px solid #d3e2da; border-radius: 16px; background: #f8fbf8; }
 /* SRS-216.1 (#1655): the list is drawn as a phone -- a dark header carrying the student's own state, then
@@ -16,6 +35,7 @@
    -- a deep shell, a dark status bar at the top, and a home indicator at the foot. Everything inside it is
    the same markup as before; what changed is the drawing. */
 .listPanel {
+  container-type: inline-size; container-name: phone;
   padding: 0 0 14px; overflow: hidden; border-radius: 34px; background: #ffffff;
   border: 1px solid #dbe8e0; box-shadow: 0 18px 40px rgba(12, 42, 29, .14);
 }
@@ -35,9 +55,10 @@
 .panelPresence[data-visible='false'] .panelPresenceDot { background: #8aa79a; box-shadow: none; }
 .panelBody { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 10px 10px 14px; overflow-x: hidden; }
 /* SRS-216.4 (#1659): the panel's own two controls, and the sheets they open inside it. */
-/* Pulled up beside the heading rather than stacked under it, which is what the mockup shows and what
-   leaves the rows more of the panel. */
-.panelActions { position: absolute; top: 44px; right: 20px; display: flex; gap: 10px; }
+/* Beside the heading, in a row with it. Absolute positioning looked right at one panel width and put
+   the gear through the word Messages at another. */
+.panelTitleRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.panelActions { display: flex; flex-shrink: 0; gap: 10px; }
 .panelAction { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .13); color: #eaf7f0; cursor: pointer; transition: background .15s ease; }
 .panelAction:hover { background: rgba(255, 255, 255, .22); }
 /* The new-message control is the panel's one positive action, so it is the one filled button. */
@@ -84,10 +105,84 @@
 .scopeOption { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
 /* The Messages list stays pinned beside the conversation and scrolls on its own: the heading, tabs and New group
    button stay put while only the conversations scroll, separately from the chat history (wide screens). */
+/* SRS-216.1 (#1655): the phone switching on. 2,500ms end to end, which is lib/chat-power-on.ts's
+   POWER_ON_MS -- the two are held together by __tests__/chat-power-on.test.ts, because a panel that
+   un-blanks before its animation finishes is worse than no animation.
+
+   The whole block is inside prefers-reduced-motion: no-preference as well as being refused in script.
+   Two locks, because this one covers the panel rather than merely moving it. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Two screens, because a black rectangle in the middle of a light page is a fault rather than a phone.
+     Light is the default and dark is the override, the way the rest of this file is written. The ratios
+     are computed in __tests__/chat-power-on.test.ts: 13.84:1 and 5.67:1 on the light screen, 19.63:1 and
+     7.16:1 on the dark one. */
+  .powerOn {
+    position: absolute; inset: 0; z-index: 4; pointer-events: none;
+    display: grid; place-items: center; border-radius: 34px;
+    background: #f4faf6;
+    animation: panelWake 700ms ease-out 1500ms forwards;
+  }
+  /* The hairline that opens the screen, then flares into it: green on the light screen, where a white
+     line would be invisible. */
+  .powerFlash {
+    position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: #17714c;
+    opacity: 0; transform: scaleX(.1);
+    animation: powerFlash 400ms ease-out 50ms;
+  }
+  .powerMark {
+    opacity: 0; color: #0f2e22; font-size: 30px; font-weight: 700; letter-spacing: -.5px;
+    animation: markIn 1000ms ease-out 250ms forwards;
+  }
+  .powerMark b { color: #17714c; font-weight: 700; }
+  :global(html[data-appearance='dark']) .powerOn { background: #060d0a; }
+  :global(html[data-appearance='dark']) .powerFlash { background: #eafff5; }
+  :global(html[data-appearance='dark']) .powerMark { color: #ffffff; }
+  :global(html[data-appearance='dark']) .powerMark b { color: #38b07a; }
+  /* The panel arriving behind it: the header drops, the rows come up after it. */
+  [data-powering='true'] .panelHeader { animation: panelDrop 500ms cubic-bezier(.2, .8, .3, 1) 1500ms backwards; }
+  /* The stagger has to land inside POWER_ON_MS: the rows are keyed on the attribute, so a row still
+     animating when it goes away jumps. 2250 + 250 is 2500 exactly, which is the budget. */
+  [data-powering='true'] .conversationItem { animation: panelRise 250ms ease-out 2050ms backwards; }
+  [data-powering='true'] .conversationList li:nth-child(2) .conversationItem { animation-delay: 2150ms; }
+  [data-powering='true'] .conversationList li:nth-child(n+3) .conversationItem { animation-delay: 2250ms; }
+}
+@keyframes powerFlash {
+  0% { opacity: 0; transform: scaleX(.1); }
+  40% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1) scaleY(60); }
+}
+@keyframes markIn {
+  0% { opacity: 0; transform: scale(.82); }
+  55% { opacity: 1; transform: scale(1.02); }
+  85% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes panelWake { to { opacity: 0; } }
+@keyframes panelDrop { from { transform: translateY(-26px); } to { transform: translateY(0); } }
+@keyframes panelRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
 .homeBar { display: block; width: 116px; height: 5px; margin: 10px auto 0; border-radius: 999px; background: #d4e2da; }
-.listPanel { position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 360px; }
-:global([data-navigation='bottom']) .listPanel { height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px) - 85px); }
-.heading { margin: 0; color: #ffffff; font-size: 30px; font-weight: 800; letter-spacing: -.8px; }
+.listPanel { position: sticky; top: calc(var(--chat-chrome-top) + var(--chat-gap)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--chat-chrome-top) - var(--chat-chrome-bottom) - 2 * var(--chat-gap)); min-height: 360px; }
+.heading { margin: 0; min-width: 0; color: #ffffff; font-size: 30px; font-weight: 800; letter-spacing: -.8px; }
+
+/* The panel's own width, not the window's. The window was the wrong thing to measure: the grid gives this
+   column 300px at one size and 240 at another, and a heading sized from the viewport put the gear through
+   the word Messages in between. A container query asks the panel. */
+@container phone (max-width: 290px) {
+  .heading { font-size: 26px; }
+  .panelSchool { display: none; }
+}
+@container phone (max-width: 250px) {
+  .heading { font-size: 23px; }
+  .panelAction { width: 34px; height: 34px; }
+  .panelHeader { padding: 10px 14px 16px; }
+  .tab { font-size: 14px; }
+}
+@container phone (max-width: 215px) {
+  .heading { font-size: 20px; }
+  .panelClock { font-size: 11px; }
+  .panelAction { width: 30px; height: 30px; }
+}
 /* In the header now, on the dark: the track is a wash of the header rather than a light card, and the
    unselected label is drawn light. The selected pill stays white, which is what makes it read as chosen
    on either background. */
@@ -218,9 +313,9 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    to hold still. Now it is the same height as the phone beside it and sticks there, and the only thing
    that scrolls is the list of messages inside it. */
 .conversation {
-  position: sticky; top: calc(var(--header-height, 76px) + clamp(16px, 2.5vw, 28px)); align-self: start;
+  position: sticky; top: calc(var(--chat-chrome-top) + var(--chat-gap)); align-self: start;
   display: flex; flex-direction: column; overflow: hidden;
-  height: calc(100dvh - var(--header-height, 76px) - 2 * clamp(16px, 2.5vw, 28px)); min-height: 420px;
+  height: calc(100dvh - var(--chat-chrome-top) - var(--chat-chrome-bottom) - 2 * var(--chat-gap)); min-height: 420px;
   /* Kept, so components/snipe/snipe.module.css needs no change, but it is zero now: the conversation
      header is a row of this box rather than something stuck to the window, so anything that wants to sit
      under it sticks to the top of the scroller, not to 168px down the page. */
@@ -285,7 +380,14 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    the paint, and a dark preset made it vanish. Each background carries the ink that reads on it, measured
    in __tests__/chat-backgrounds.test.ts; this is where that ink is used. */
 .messages[data-background] .messageMeta { background: var(--chat-chip); color: var(--chat-ink); border-radius: 999px; padding: 2px 9px; }
-.messages[data-background] :is(.messageTime, .sentStatus) { color: var(--chat-ink); }
+/* Everything on the chip takes the chip's ink, by being on the chip rather than by being named.
+
+   Naming them was the bug: the rule listed .messageTime and .sentStatus, and the receipt is neither --
+   it is .messageRead, or .messageSent -- so over a picture it kept its own green and came to 2.33:1 on
+   the dark chip. Measured in the running app: the only text in Chat that was under the bar. A list of
+   class names goes stale the next time someone adds one to the line. */
+.messages[data-background] .messageMeta,
+.messages[data-background] .messageMeta * { color: var(--chat-ink); }
 /* And the edge the light presets need: a bubble within 1.25 of what it sits on has no visible boundary,
    which is true of the chat as it is today as well. The ink on the bubble is unchanged, so this costs the
    message nothing and gives it a shape. */
@@ -500,7 +602,8 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    Jump to latest hangs off its top edge. Static here is what made that button disappear: it anchored to
    the whole conversation instead and was clipped above it. */
 .footer { position: relative; z-index: 1; padding: 12px 16px 16px; border-radius: 0 0 16px 16px; background: #f8fbf8; }
-:global([data-navigation='bottom']) .footer { bottom: 85px; }
+/* The composer is the last row of the box, and the box now ends above the bottom bar, so it needs no
+   allowance of its own -- it was being shoved 85px up the inside of the box, leaving a gap. */
 .composer:focus-within { border-color: #39775e; box-shadow: 0 0 0 2px #c0ddcb; }
 .input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: #102c30; font: inherit; font-size: 16px; outline: none; }
 .input::placeholder { color: #536963; }
@@ -553,7 +656,25 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 
    768 is a new boundary for this application: the rest of the CSS turns at 700, and at 600, 680, 1000 and
    1100. There was no shared variable to reuse. */
+@container chat (max-width: 880px) {
+  .page { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); }
+}
+
+/* Below this, Chat is a phone and nothing else: one column, the conversation opening in the panel's place
+   rather than beside it, at the width the panel had. The size stays the same -- that is the point -- so a
+   narrow window shows one phone instead of two squeezed columns. */
+@container chat (max-width: 700px) {
+  .page { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .listPanel, .conversation, .emptyConversation, :global(.snipe-column) { width: 100%; max-width: 420px; }
+  .withConversation .listPanel, .emptyConversation { display: none; }
+  /* The conversation is the phone now, so it is drawn as one. */
+  .conversation { border-radius: 34px; box-shadow: 0 18px 40px rgba(12, 42, 29, .14); }
+  .backButton { display: grid; }
+  .closeButton { display: none; }
+}
+
 @media (max-width: 1080px) {
+
   .page { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); }
 }
 
@@ -575,7 +696,6 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
   .header .inviteButton { margin-left: 0; }
 }
 @media (max-width: 700px) {
-  :global([data-navigation='bottom']) .footer { bottom: 73px; }
 }
 
 /* SRS-204.1 (#883): the group's members, with the owner's Make admin buttons. */
