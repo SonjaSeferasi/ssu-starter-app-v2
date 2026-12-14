@@ -19,8 +19,10 @@ function block(open: string, close: string): string {
   if (end < 0) throw new Error(`${open} is never closed by ${close}`);
   return page.slice(start, end);
 }
-const titleLine = block('<h2 className={styles.title}>', '</h2>');
-const statusLine = block('<p className={styles.subtitle}>', '</p>');
+// The opening tag is matched without its closing '>' so that an attribute added later -- SRS-216.3
+// put data-travel on the title for the travelling header -- does not stop this file from collecting.
+const titleLine = block('<h2 className={styles.title}', '</h2>');
+const statusLine = block('<p className={styles.subtitle}', '</p>');
 
 describe('SRS-214.5 the header line under the name', () => {
   it("carries the friend's status", () => {

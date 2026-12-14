@@ -20,6 +20,15 @@ const index = read('app/messages/page.tsx');
 const conversation = read('app/messages/[conversationId]/page.tsx');
 const css = read('app/messages/messages.module.css');
 
+/** The body of one @container block, so a test can say which width of WHICH element it means. */
+function containerBlock(name: string, query: string): string {
+  const start = css.indexOf(`@container ${name} (${query}) {`);
+  if (start < 0) throw new Error(`no @container ${name} (${query}) in the stylesheet`);
+  const end = css.indexOf('\n}', start);
+  if (end < 0) throw new Error(`@container ${name} (${query}) is never closed`);
+  return css.slice(start, end);
+}
+
 /** The body of one @media block, so a test can say which width it is talking about. */
 function mediaBlock(query: string): string {
   const start = css.indexOf(`@media (${query}) {`);
@@ -98,18 +107,40 @@ describe('SRS-216.1 the panel is drawn as a phone', () => {
   });
 });
 
-describe('SRS-216.1 the two are shown together down to 768 pixels', () => {
-  it('narrows the list rather than hiding it between 768 and 1080', () => {
-    const block = mediaBlock('max-width: 1080px');
+describe('SRS-216.1 the two are shown together until they no longer fit', () => {
+  it('narrows the list rather than hiding it while both still fit', () => {
+    const block = containerBlock('chat', 'max-width: 880px');
     expect(block).toContain('grid-template-columns: minmax(0, 240px) minmax(0, 1fr)');
-    expect(block, 'the list is still hidden above 768').not.toContain('.listPanel { display: none');
+    expect(block, 'both are still shown here').not.toContain('.listPanel { display: none');
     expect(block).not.toContain('.withConversation .listPanel');
   });
 
-  it('shows one of the two below 768, with a way back to the list', () => {
-    const block = mediaBlock('max-width: 767px');
+  it('shows one of the two below that, with a way back to the list', () => {
+    const block = containerBlock('chat', 'max-width: 700px');
     expect(block).toContain('.withConversation .listPanel, .emptyConversation { display: none; }');
     expect(block).toContain('.backButton { display: grid; }');
+  });
+
+  it('leaves the window nothing to say about the layout', () => {
+    // Both rule sets used to carry the same properties at nearly the same widths -- the frame's queries
+    // and a @media block at 767 -- and source order decided which won. At a 767px window with the
+    // navigation on top the frame is still wide, so the window's rules produced a full-width column
+    // instead of the phone, and at 768 with the side rail the frame is narrow and they disagreed the
+    // other way. The frame's own width is what the student sees, so it decides alone.
+    const block = mediaBlock('max-width: 767px');
+    expect(block).toContain('.page { padding: 16px; }');
+    for (const owned of ['grid-template-columns', '.listPanel', '.conversationList', '.backButton',
+                         '.closeButton', '.header {', '.emptyConversation']) {
+      expect(block, `${owned} belongs to the frame's queries now`).not.toContain(owned);
+    }
+    expect(css, 'the 1080px block said 240px columns too').not.toContain('@media (max-width: 1080px)');
+  });
+
+  it('wraps the phone header from the frame, so a narrow phone is not a narrow window', () => {
+    // SRS-510.1 (#622): one header row left the title about 0px wide at this size.
+    const block = containerBlock('chat', 'max-width: 700px');
+    expect(block).toContain('.header { flex-wrap: wrap;');
+    expect(block).toContain('.headerText { flex: 1 1 64px; }');
   });
 
   it('no longer turns at 900, the width that used to hide the list', () => {
