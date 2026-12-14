@@ -654,7 +654,11 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    was pushed off the bottom of the page -- which is where it went when the conversation became a box. So
    this one takes what is left of the column instead, and the two of them fill it between them. */
 .emptyConversation {
-  position: static; height: auto; flex: 1 1 auto; min-height: 0;
+  /* align-self: start is inherited from .conversation, where it stops the GRID stretching the box down
+     the page. Here the box is a child of the Snipe column's flex column instead, and there the same
+     property works across: at 1920 it shrank the panel to the width of its own sentence, 413px inside a
+     908px column, with the Snipe bar below it running the full width. Stretch is what it wants here. */
+  position: static; height: auto; flex: 1 1 auto; min-height: 0; align-self: stretch;
   align-items: center; justify-content: center; gap: 12px; padding: 32px; text-align: center;
 }
 .emptyTitle { margin: 4px 0 0; color: #102c30; font-size: 22px; font-weight: 700; }

@@ -206,6 +206,13 @@ describe('SRS-216.1 the conversation is a box, not a column of page', () => {
     expect(column).toMatch(/\.column \{[^}]*height: 100%/);
   });
 
+  it('fills the column it shares with Snipe rather than its own sentence', () => {
+    // align-self: start comes from .conversation, where it stops the GRID stretching the box down the
+    // page. Inside the Snipe column's flex column the same property works across instead: measured at
+    // 1920, the panel shrank to 413px in a 908px column while the Snipe bar below ran the full width.
+    expect(css).toMatch(/\.emptyConversation \{[^}]*align-self: stretch/);
+  });
+
   it('switches layout on Chat\'s own width, not the window\'s', () => {
     // The navigation rail takes 300px of a side-navigation window, so a 940px window leaves Chat 640 --
     // and the conversation was crushed into a column one letter wide while the media query, looking at
