@@ -103,7 +103,15 @@ export async function openWithTravel(options: TravelOptions): Promise<void> {
 
   if (!canTravel(doc, win)) { go(); return; }
 
+  // A conversation already open has a heading that may still be wearing these names -- from the move that
+  // opened it, or from one the browser abandoned part-way. Naming the row while it does would put two
+  // elements under one name before the transition even starts, which is the thing this whole dance exists
+  // to avoid. The heading gives them up first.
+  unname(findTo());
+
   name(from);
+  // Held in a box because the heading is found inside the callback, and it has to be released outside it.
+  const arrived: { pair: TravelPair | null } = { pair: null };
   let transition: { finished: Promise<void> };
   try {
     transition = doc.startViewTransition!(async () => {
@@ -112,6 +120,7 @@ export async function openWithTravel(options: TravelOptions): Promise<void> {
       // The row gives the names up before the heading takes them: two elements under one name in the same
       // snapshot is what makes a browser abandon the transition.
       unname(from);
+      arrived.pair = to;
       if (to) name(to);
     });
   } catch {
@@ -126,5 +135,10 @@ export async function openWithTravel(options: TravelOptions): Promise<void> {
     // A transition can be skipped -- another one starting, the tab hidden. Nothing to undo but the names.
   } finally {
     unname(from);
+    // The heading needs the names only while the snapshot is being taken. Left on afterwards they are
+    // still there at the next click, and the row that is clicked then collides with them: the browser
+    // reports a duplicate view-transition-name and abandons the move, so the journey worked exactly once
+    // per page load.
+    if (arrived.pair) unname(arrived.pair);
   }
 }

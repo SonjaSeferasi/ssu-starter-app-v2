@@ -16,15 +16,17 @@ const el = () => ({ style: {} as Record<string, string> }) as unknown as HTMLEle
 const pair = (): TravelPair => ({ avatar: el(), title: el() });
 const styleOf = (e: HTMLElement | null) => (e as unknown as { style: Record<string, string> }).style.viewTransitionName;
 
-/** A document whose startViewTransition runs the callback and resolves, like a browser that supports it. */
-function supportingDoc() {
+/** A document whose startViewTransition runs the callback and resolves, like a browser that supports it.
+ *  `onSnapshot` runs when the callback is done and the new snapshot would be taken -- the one moment at
+ *  which the heading is supposed to be carrying the names. */
+function supportingDoc(onSnapshot?: () => void) {
   const calls: Array<() => Promise<void> | void> = [];
   return {
     calls,
     doc: {
       startViewTransition(callback: () => Promise<void> | void) {
         calls.push(callback);
-        const finished = Promise.resolve(callback()).then(() => undefined);
+        const finished = Promise.resolve(callback()).then(() => { onSnapshot?.(); });
         return { finished };
       },
     },
@@ -61,18 +63,68 @@ describe('SRS-216.3 one element under each name at a time', () => {
     const from = pair();
     const to = pair();
     const seen: string[] = [];
-    const { doc } = supportingDoc();
+    const atSnapshot: Record<string, string> = {};
+    const { doc } = supportingDoc(() => {
+      atSnapshot.headingAvatar = styleOf(to.avatar);
+      atSnapshot.headingTitle = styleOf(to.title);
+      atSnapshot.rowAvatar = styleOf(from.avatar);
+    });
     await openWithTravel({
       doc, win: win(false), from,
       go: () => { seen.push('opened'); seen.push(`row:${styleOf(from.avatar)}`); },
       findTo: () => to,
     });
     expect(seen).toEqual(['opened', `row:${AVATAR_NAME}`]);
-    // After the swap the heading carries them and the row does not.
-    expect(styleOf(to.avatar)).toBe(AVATAR_NAME);
-    expect(styleOf(to.title)).toBe(TITLE_NAME);
+    // While the snapshot is taken the heading carries them and the row does not.
+    expect(atSnapshot).toEqual({ headingAvatar: AVATAR_NAME, headingTitle: TITLE_NAME, rowAvatar: '' });
+  });
+
+  it('leaves nothing named once the journey is over', async () => {
+    // The heading used to keep the names for good. The next row clicked was then named alongside it, and
+    // the browser answered "Unexpected duplicate view-transition-name: chat-peer-avatar" and abandoned
+    // the move -- so the journey ran exactly once per page load.
+    const from = pair();
+    const to = pair();
+    await openWithTravel({ doc: supportingDoc().doc, win: win(false), from, go: () => {}, findTo: () => to });
+    expect(styleOf(to.avatar), 'the heading still wears the name').toBe('');
+    expect(styleOf(to.title)).toBe('');
     expect(styleOf(from.avatar)).toBe('');
     expect(styleOf(from.title)).toBe('');
+  });
+
+  it('a second journey names one element at a time, as the first did', async () => {
+    // The real sequence that failed: open one conversation, then open another from the list beside it.
+    const heading = pair();
+    const firstRow = pair();
+    const secondRow = pair();
+    const { doc } = supportingDoc();
+    await openWithTravel({ doc, win: win(false), from: firstRow, go: () => {}, findTo: () => heading });
+
+    const named: string[][] = [];
+    const record = () => named.push(
+      [heading.avatar, firstRow.avatar, secondRow.avatar].map((e) => styleOf(e) || '-'));
+    const second = supportingDoc(record);
+    await openWithTravel({
+      doc: second.doc, win: win(false), from: secondRow,
+      go: record, findTo: () => heading,
+    });
+    // At the open, only the clicked row. At the snapshot, only the heading. Never two at once.
+    expect(named).toEqual([['-', '-', AVATAR_NAME], [AVATAR_NAME, '-', '-']]);
+  });
+
+  it('takes the names off a heading that is still wearing them', async () => {
+    // Belt and braces for a transition the browser abandoned part-way, which leaves the heading named
+    // with no finally of ours having run.
+    const heading = pair();
+    name(heading);
+    const row = pair();
+    let namedAtOpen: string[] = [];
+    await openWithTravel({
+      doc: supportingDoc().doc, win: win(false), from: row,
+      go: () => { namedAtOpen = [styleOf(heading.avatar) || '-', styleOf(row.avatar) || '-']; },
+      findTo: () => heading,
+    });
+    expect(namedAtOpen).toEqual(['-', AVATAR_NAME]);
   });
 
   it('opens the conversation exactly once, whatever else happens', async () => {
