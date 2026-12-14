@@ -26,7 +26,7 @@
 }
 :global([data-navigation='top']) .page { --chat-chrome-top: calc(var(--header-height, 76px) + 61px); }
 :global([data-navigation='bottom']) .page { --chat-chrome-bottom: 85px; }
-.page { display: grid; grid-template-columns: minmax(0, 300px) minmax(500px, 1fr); gap: 16px; max-width: 1280px; min-height: calc(100dvh - 76px); margin: 0 auto; padding: clamp(16px, 2.5vw, 28px); }
+.page { display: grid; grid-template-columns: minmax(0, 360px) minmax(500px, 1fr); gap: 16px; max-width: 1280px; min-height: calc(100dvh - var(--chat-chrome-top) - var(--chat-chrome-bottom)); margin: 0 auto; padding: clamp(16px, 2.5vw, 28px); }
 .listPanel, .conversation { border: 1px solid #d3e2da; border-radius: 16px; background: #f8fbf8; }
 /* SRS-216.1 (#1655): the list is drawn as a phone -- a dark header carrying the student's own state, then
    the tabs, the search and the rows. The requirement is about one list always being there; the phone is the
@@ -40,6 +40,10 @@
   border: 1px solid #dbe8e0; box-shadow: 0 18px 40px rgba(12, 42, 29, .14);
 }
 .panelHeader {
+  /* What the heading's row spends on everything that is not the heading: the padding either side and the
+     gear and plus. The steps below shrink those controls, so they move this with them -- one constant
+     could only be right on one side of a step. */
+  --heading-overhead: 138px;
   position: relative; padding: 12px 20px 20px;
   background: linear-gradient(170deg, #11543a 0%, #0c3f2b 100%); color: #ffffff;
   border-radius: 33px 33px 22px 22px;
@@ -163,25 +167,30 @@
 
 .homeBar { display: block; width: 116px; height: 5px; margin: 10px auto 0; border-radius: 999px; background: #d4e2da; }
 .listPanel { position: sticky; top: calc(var(--chat-chrome-top) + var(--chat-gap)); align-self: start; display: flex; flex-direction: column; height: calc(100dvh - var(--chat-chrome-top) - var(--chat-chrome-bottom) - 2 * var(--chat-gap)); min-height: 360px; }
-.heading { margin: 0; min-width: 0; color: #ffffff; font-size: 30px; font-weight: 800; letter-spacing: -.8px; }
+/* Sized from the panel's own width, continuously. The three steps below used to carry this, and a phone
+   measuring 259px fell between two of them: the heading kept the size meant for 290 and the gear went
+   through the word Messages, which is the very fault the steps were added to fix. Steps can only be right
+   at the widths someone thought to try; this is right at all of them. "Messages" at weight 800 measures
+   about 5.3 times the font size, and the clock, gear and plus leave the heading about 138px less than the
+   panel. The ellipsis is the guarantee: should the arithmetic ever be wrong, the word is cut short rather
+   than drawn under the controls. */
+.heading { margin: 0; min-width: 0; overflow: hidden; color: #ffffff; font-size: min(30px, calc((100cqi - var(--heading-overhead)) / 5.3)); font-weight: 800; letter-spacing: -.8px; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The panel's own width, not the window's. The window was the wrong thing to measure: the grid gives this
    column 300px at one size and 240 at another, and a heading sized from the viewport put the gear through
    the word Messages in between. A container query asks the panel. */
 @container phone (max-width: 290px) {
-  .heading { font-size: 26px; }
   .panelSchool { display: none; }
 }
 @container phone (max-width: 250px) {
-  .heading { font-size: 23px; }
   .panelAction { width: 34px; height: 34px; }
-  .panelHeader { padding: 10px 14px 16px; }
+  .panelHeader { padding: 10px 14px 16px; --heading-overhead: 118px; }
   .tab { font-size: 14px; }
 }
 @container phone (max-width: 215px) {
-  .heading { font-size: 20px; }
   .panelClock { font-size: 11px; }
   .panelAction { width: 30px; height: 30px; }
+  .panelHeader { --heading-overhead: 110px; }
 }
 /* In the header now, on the dark: the track is a wash of the header rather than a light card, and the
    unselected label is drawn light. The selected pill stays white, which is what makes it read as chosen
@@ -194,7 +203,11 @@
 .tab:focus-visible, .send:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
 .emptyList { margin: 24px 12px; color: #536963; font-size: 14px; line-height: 1.6; }
 /* SRS-202.1 (#457): the student's conversations, newest activity first, as in the Messages UI design. */
-.conversationList { flex: 1; min-height: 0; margin: 12px 0 0; padding: 2px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+/* No overscroll containment here, deliberately. On a phone the page has the Snipe section below the
+   panel and about 80px to scroll to reach it, and `contain` stopped every swipe made over the phone --
+   which is the whole phone -- from reaching the page. A student could not get to Snipe at all. The
+   conversation's own message list keeps its containment: there the page has nowhere to go. */
+.conversationList { flex: 1; min-height: 0; margin: 12px 0 0; padding: 2px; overflow-y: auto; list-style: none; }
 .conversationList li + li { border-top: 1px solid #e3ece6; }
 /* Searches the list already on screen. Finding people is the plus, which asks the server. */
 .panelSearch { display: flex; align-items: center; gap: 8px; margin: 0 4px 10px; padding: 0 14px; border-radius: 999px; background: #f1f6f3; color: #6b837c; }
@@ -580,7 +593,14 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .reactionChip[aria-pressed='true'] { border-color: #39775e; background: #e6efe9; color: #28634e; }
 .reactionChip:disabled { cursor: progress; }
 .reactionChip:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
-.composer { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; border: 1px solid #d3e2da; border-radius: 14px; background: #ffffff; }
+/* The row wraps. On a phone the four tools, the field and Send want about 318px and the box has 223, so
+   the field was flexed to 0 -- a student could type and see none of it -- and Send hung off the edge.
+   Wrapping puts the tools on one line and the field with Send on the next, and only when the room really
+   is short: the flex-basis below is what the field insists on before the line gives way. 90px is what makes the
+   line break in the right places: a 1024px window leaves the conversation 437px and everything still
+   fits on one row, as it did before; a phone's 259px cannot, and there the field and Send drop together
+   to a second line rather than the field being squeezed out of existence or Send off the edge. */
+.composer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; row-gap: 8px; padding: 8px 8px 8px 18px; border: 1px solid #d3e2da; border-radius: 14px; background: #ffffff; }
 /* #1222 (SRS-205.13, 207.5, 208.7, 213.5): stands exactly where the message box stands for a current
    member, so the conversation does not look broken or half-loaded -- it reads as finished. 7.9:1. */
 .readOnlyNotice { margin: 0; padding: 14px 18px; border: 1px solid #d3e2da; border-radius: 14px; background: #eef4f0; color: #3a4f48; font-size: 14px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -605,7 +625,7 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 /* The composer is the last row of the box, and the box now ends above the bottom bar, so it needs no
    allowance of its own -- it was being shoved 85px up the inside of the box, leaving a gap. */
 .composer:focus-within { border-color: #39775e; box-shadow: 0 0 0 2px #c0ddcb; }
-.input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: #102c30; font: inherit; font-size: 16px; outline: none; }
+.input { flex: 1 1 90px; min-width: 0; min-height: 44px; border: 0; background: transparent; color: #102c30; font: inherit; font-size: 16px; outline: none; }
 .input::placeholder { color: #536963; }
 /* SRS-201.8 (#797): the emoji button in the message box and the emoji picker that opens above it. */
 .emojiToggle { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; margin-left: -10px; border: 0; border-radius: 50%; background: transparent; color: #536963; cursor: pointer; }
@@ -634,7 +654,11 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    was pushed off the bottom of the page -- which is where it went when the conversation became a box. So
    this one takes what is left of the column instead, and the two of them fill it between them. */
 .emptyConversation {
-  position: static; height: auto; flex: 1 1 auto; min-height: 0;
+  /* align-self: start is inherited from .conversation, where it stops the GRID stretching the box down
+     the page. Here the box is a child of the Snipe column's flex column instead, and there the same
+     property works across: at 1920 it shrank the panel to the width of its own sentence, 413px inside a
+     908px column, with the Snipe bar below it running the full width. Stretch is what it wants here. */
+  position: static; height: auto; flex: 1 1 auto; min-height: 0; align-self: stretch;
   align-items: center; justify-content: center; gap: 12px; padding: 32px; text-align: center;
 }
 .emptyTitle { margin: 4px 0 0; color: #102c30; font-size: 22px; font-weight: 700; }
@@ -655,8 +679,11 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    240 + 16 + the conversation still clears 768.
 
    768 is a new boundary for this application: the rest of the CSS turns at 700, and at 600, 680, 1000 and
-   1100. There was no shared variable to reuse. */
-@container chat (max-width: 880px) {
+   1100. There was no shared variable to reuse.
+
+   940 rather than 880 since the panel went to 360px: the pair needs 360 + 16 + the conversation's 500,
+   and 56 of padding, which is 932. Below that the panel narrows to 240 instead, as before. */
+@container chat (max-width: 940px) {
   .page { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); }
 }
 
@@ -669,33 +696,36 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
   .withConversation .listPanel, .emptyConversation { display: none; }
   /* The conversation is the phone now, so it is drawn as one. */
   .conversation { border-radius: 34px; box-shadow: 0 18px 40px rgba(12, 42, 29, .14); }
+  /* The panel keeps its size and gives up being stuck. One column puts the Snipe section underneath it
+     rather than beside it, and a panel pinned to the top of a phone-sized screen covered every pixel of
+     it: measured at 375 x 812, Snipe sat 67px behind the panel and elementFromPoint over it answered
+     with the conversation list, so it could be neither read nor clicked. In the flow, the page carries
+     it up as the student scrolls. Relative, not static: the power-on screen is positioned absolutely and
+     takes its bounds from this panel, and with no positioned ancestor left it grew to the whole viewport
+     -- a phone-shaped boot sequence playing over the navigation and the page behind it. */
+  .listPanel { position: relative; }
   .backButton { display: grid; }
   .closeButton { display: none; }
-}
-
-@media (max-width: 1080px) {
-
-  .page { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); }
+  /* SRS-510.1 (#622): at 420px one header row left the title about 0px wide, a letter per line. Back,
+     avatar and title share the first row; Invite / Members drop to a second row on the right. This asks
+     the frame, not the window, because it is the phone's own width that decides it. */
+  .header { flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 14px 16px; }
+  /* 120px here asked for more than the row had, so even a DM -- a back arrow, a face, a name and one
+     button -- took two rows and 129px of a phone's height for an icon sitting alone on the second. The
+     name gives way first instead, and the row still wraps when what follows it really is too wide, which
+     is the group's Invite and Members buttons. */
+  .headerText { flex: 1 1 64px; }
+  .header .inviteButton { margin-left: 0; }
 }
 
 /* Under 768 only one of the two is shown, and the conversation wins: a student who opened one came to read
    it. The back control is how they return to the list (SRS-216.1, second half). */
+/* What is left for the window to decide: how much air the page gives the phone. The layout itself --
+   one column or two, which of the two is shown, how the header lays out -- is decided by the frame's own
+   width in the container queries above, so that a narrow window and a phone show the same phone rather
+   than two rules fighting over the same properties. */
 @media (max-width: 767px) {
-  .page { grid-template-columns: minmax(0, 1fr); padding: 16px; }
-  .withConversation .listPanel, .emptyConversation { display: none; }
-  /* The list has the page to itself here, so it scrolls with the page rather than inside its own box. */
-  .listPanel, :global([data-navigation='bottom']) .listPanel { position: static; height: auto; min-height: 0; }
-  .conversationList { overflow: visible; }
-  .backButton { display: grid; }
-  .closeButton { display: none; }
-  /* SRS-510.1 (#622): measured at 390 x 844 beside the side rail, one header row left the title 0 px wide
-     (one letter per line). The header wraps instead: back, avatar and title share the first row and the
-     Invite / Members buttons move to the next row, on the right. */
-  .header { flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 14px 16px; }
-  .headerText { flex: 1 1 120px; }
-  .header .inviteButton { margin-left: 0; }
-}
-@media (max-width: 700px) {
+  .page { padding: 16px; }
 }
 
 /* SRS-204.1 (#883): the group's members, with the owner's Make admin buttons. */
@@ -755,7 +785,9 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
 .pickerUpload:disabled { opacity: .5; cursor: progress; }
 .pickerUpload:focus-visible { outline: 3px solid #28634e; outline-offset: 2px; }
 /* SRS-201.11: a GIF sent from the library, shown in the conversation. */
-.gifBubble { display: block; max-width: min(260px, 70vw); border-radius: 14px; }
+/* 70vw was the window's width, and inside a 259px phone on a 375px screen that let a GIF hang 23px over
+   the edge. The bubble's own width is the limit that means anything here. */
+.gifBubble { display: block; max-width: min(260px, 100%); border-radius: 14px; }
 :global(html[data-appearance='dark']) .pickerTabs { background: #2d3b50; }
 :global(html[data-appearance='dark']) .pickerTab { color: #bcc9d8; }
 :global(html[data-appearance='dark']) .pickerTabOn { background: #294739; color: #edf2f7; }

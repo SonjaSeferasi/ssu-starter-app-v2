@@ -20,6 +20,15 @@ const index = read('app/messages/page.tsx');
 const conversation = read('app/messages/[conversationId]/page.tsx');
 const css = read('app/messages/messages.module.css');
 
+/** The body of one @container block, so a test can say which width of WHICH element it means. */
+function containerBlock(name: string, query: string): string {
+  const start = css.indexOf(`@container ${name} (${query}) {`);
+  if (start < 0) throw new Error(`no @container ${name} (${query}) in the stylesheet`);
+  const end = css.indexOf('\n}', start);
+  if (end < 0) throw new Error(`@container ${name} (${query}) is never closed`);
+  return css.slice(start, end);
+}
+
 /** The body of one @media block, so a test can say which width it is talking about. */
 function mediaBlock(query: string): string {
   const start = css.indexOf(`@media (${query}) {`);
@@ -98,18 +107,48 @@ describe('SRS-216.1 the panel is drawn as a phone', () => {
   });
 });
 
-describe('SRS-216.1 the two are shown together down to 768 pixels', () => {
-  it('narrows the list rather than hiding it between 768 and 1080', () => {
-    const block = mediaBlock('max-width: 1080px');
+describe('SRS-216.1 the two are shown together until they no longer fit', () => {
+  it('gives the panel a phone\'s proportions when there is room', () => {
+    // At 300px against a box as tall as the window -- 948px at 1080 -- the panel read as a strip, not a
+    // phone. 360 brings it to about 1:2.6. The breakpoint below has to move with it: the pair needs
+    // 360 + 16 + the conversation's own 500px minimum, plus 56 of padding, which is 932.
+    expect(css).toContain('grid-template-columns: minmax(0, 360px) minmax(500px, 1fr)');
+    expect(css).toContain('@container chat (max-width: 940px) {');
+  });
+
+  it('narrows the list rather than hiding it while both still fit', () => {
+    const block = containerBlock('chat', 'max-width: 940px');
     expect(block).toContain('grid-template-columns: minmax(0, 240px) minmax(0, 1fr)');
-    expect(block, 'the list is still hidden above 768').not.toContain('.listPanel { display: none');
+    expect(block, 'both are still shown here').not.toContain('.listPanel { display: none');
     expect(block).not.toContain('.withConversation .listPanel');
   });
 
-  it('shows one of the two below 768, with a way back to the list', () => {
-    const block = mediaBlock('max-width: 767px');
+  it('shows one of the two below that, with a way back to the list', () => {
+    const block = containerBlock('chat', 'max-width: 700px');
     expect(block).toContain('.withConversation .listPanel, .emptyConversation { display: none; }');
     expect(block).toContain('.backButton { display: grid; }');
+  });
+
+  it('leaves the window nothing to say about the layout', () => {
+    // Both rule sets used to carry the same properties at nearly the same widths -- the frame's queries
+    // and a @media block at 767 -- and source order decided which won. At a 767px window with the
+    // navigation on top the frame is still wide, so the window's rules produced a full-width column
+    // instead of the phone, and at 768 with the side rail the frame is narrow and they disagreed the
+    // other way. The frame's own width is what the student sees, so it decides alone.
+    const block = mediaBlock('max-width: 767px');
+    expect(block).toContain('.page { padding: 16px; }');
+    for (const owned of ['grid-template-columns', '.listPanel', '.conversationList', '.backButton',
+                         '.closeButton', '.header {', '.emptyConversation']) {
+      expect(block, `${owned} belongs to the frame's queries now`).not.toContain(owned);
+    }
+    expect(css, 'the 1080px block said 240px columns too').not.toContain('@media (max-width: 1080px)');
+  });
+
+  it('wraps the phone header from the frame, so a narrow phone is not a narrow window', () => {
+    // SRS-510.1 (#622): one header row left the title about 0px wide at this size.
+    const block = containerBlock('chat', 'max-width: 700px');
+    expect(block).toContain('.header { flex-wrap: wrap;');
+    expect(block).toContain('.headerText { flex: 1 1 64px; }');
   });
 
   it('no longer turns at 900, the width that used to hide the list', () => {
@@ -175,6 +214,13 @@ describe('SRS-216.1 the conversation is a box, not a column of page', () => {
     expect(column).toMatch(/\.column \{[^}]*height: 100%/);
   });
 
+  it('fills the column it shares with Snipe rather than its own sentence', () => {
+    // align-self: start comes from .conversation, where it stops the GRID stretching the box down the
+    // page. Inside the Snipe column's flex column the same property works across instead: measured at
+    // 1920, the panel shrank to 413px in a 908px column while the Snipe bar below ran the full width.
+    expect(css).toMatch(/\.emptyConversation \{[^}]*align-self: stretch/);
+  });
+
   it('switches layout on Chat\'s own width, not the window\'s', () => {
     // The navigation rail takes 300px of a side-navigation window, so a 940px window leaves Chat 640 --
     // and the conversation was crushed into a column one letter wide while the media query, looking at
@@ -183,7 +229,7 @@ describe('SRS-216.1 the conversation is a box, not a column of page', () => {
     const layout = readFileSync(`${process.cwd()}/app/messages/layout.tsx`, 'utf8');
     expect(layout).toContain('<div className={styles.chatFrame}>');
 
-    expect(css).toContain('@container chat (max-width: 880px) {');
+    expect(css).toContain('@container chat (max-width: 940px) {');
     expect(css).toContain('@container chat (max-width: 700px) {');
     // Below the narrow one there is one phone, not two squeezed columns, and it keeps the panel's width.
     const narrow = css.slice(css.indexOf('@container chat (max-width: 700px) {'));
@@ -202,7 +248,7 @@ describe('SRS-216.1 the conversation is a box, not a column of page', () => {
   });
 
   it('sizes the header from the panel rather than the window', () => {
-    // The grid gives this column 300px at one window size and 240 at another, so a heading sized from
+    // The grid gives this column 360px at one window size and 240 at another, so a heading sized from
     // the viewport put the gear through the word Messages in between. The panel is the container.
     expect(css).toContain('container-name: phone;');
     expect(css).toContain('@container phone (max-width: 290px) {');
