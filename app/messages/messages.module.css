@@ -26,7 +26,7 @@
 }
 :global([data-navigation='top']) .page { --chat-chrome-top: calc(var(--header-height, 76px) + 61px); }
 :global([data-navigation='bottom']) .page { --chat-chrome-bottom: 85px; }
-.page { display: grid; grid-template-columns: minmax(0, 300px) minmax(500px, 1fr); gap: 16px; max-width: 1280px; min-height: calc(100dvh - var(--chat-chrome-top) - var(--chat-chrome-bottom)); margin: 0 auto; padding: clamp(16px, 2.5vw, 28px); }
+.page { display: grid; grid-template-columns: minmax(0, 360px) minmax(500px, 1fr); gap: 16px; max-width: 1280px; min-height: calc(100dvh - var(--chat-chrome-top) - var(--chat-chrome-bottom)); margin: 0 auto; padding: clamp(16px, 2.5vw, 28px); }
 .listPanel, .conversation { border: 1px solid #d3e2da; border-radius: 16px; background: #f8fbf8; }
 /* SRS-216.1 (#1655): the list is drawn as a phone -- a dark header carrying the student's own state, then
    the tabs, the search and the rows. The requirement is about one list always being there; the phone is the
@@ -679,8 +679,11 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    240 + 16 + the conversation still clears 768.
 
    768 is a new boundary for this application: the rest of the CSS turns at 700, and at 600, 680, 1000 and
-   1100. There was no shared variable to reuse. */
-@container chat (max-width: 880px) {
+   1100. There was no shared variable to reuse.
+
+   940 rather than 880 since the panel went to 360px: the pair needs 360 + 16 + the conversation's 500,
+   and 56 of padding, which is 932. Below that the panel narrows to 240 instead, as before. */
+@container chat (max-width: 940px) {
   .page { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); }
 }
 

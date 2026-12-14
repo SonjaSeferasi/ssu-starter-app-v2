@@ -108,8 +108,16 @@ describe('SRS-216.1 the panel is drawn as a phone', () => {
 });
 
 describe('SRS-216.1 the two are shown together until they no longer fit', () => {
+  it('gives the panel a phone\'s proportions when there is room', () => {
+    // At 300px against a box as tall as the window -- 948px at 1080 -- the panel read as a strip, not a
+    // phone. 360 brings it to about 1:2.6. The breakpoint below has to move with it: the pair needs
+    // 360 + 16 + the conversation's own 500px minimum, plus 56 of padding, which is 932.
+    expect(css).toContain('grid-template-columns: minmax(0, 360px) minmax(500px, 1fr)');
+    expect(css).toContain('@container chat (max-width: 940px) {');
+  });
+
   it('narrows the list rather than hiding it while both still fit', () => {
-    const block = containerBlock('chat', 'max-width: 880px');
+    const block = containerBlock('chat', 'max-width: 940px');
     expect(block).toContain('grid-template-columns: minmax(0, 240px) minmax(0, 1fr)');
     expect(block, 'both are still shown here').not.toContain('.listPanel { display: none');
     expect(block).not.toContain('.withConversation .listPanel');
@@ -221,7 +229,7 @@ describe('SRS-216.1 the conversation is a box, not a column of page', () => {
     const layout = readFileSync(`${process.cwd()}/app/messages/layout.tsx`, 'utf8');
     expect(layout).toContain('<div className={styles.chatFrame}>');
 
-    expect(css).toContain('@container chat (max-width: 880px) {');
+    expect(css).toContain('@container chat (max-width: 940px) {');
     expect(css).toContain('@container chat (max-width: 700px) {');
     // Below the narrow one there is one phone, not two squeezed columns, and it keeps the panel's width.
     const narrow = css.slice(css.indexOf('@container chat (max-width: 700px) {'));
@@ -240,7 +248,7 @@ describe('SRS-216.1 the conversation is a box, not a column of page', () => {
   });
 
   it('sizes the header from the panel rather than the window', () => {
-    // The grid gives this column 300px at one window size and 240 at another, so a heading sized from
+    // The grid gives this column 360px at one window size and 240 at another, so a heading sized from
     // the viewport put the gear through the word Messages in between. The panel is the container.
     expect(css).toContain('container-name: phone;');
     expect(css).toContain('@container phone (max-width: 290px) {');
