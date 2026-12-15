@@ -147,6 +147,34 @@ describe('SRS-216.5 an uploaded photograph, which could be anything', () => {
     expect(css).toContain('.messages[data-background] .emptyMessages {');
     expect(css).toContain('.hasBackground .bubble.emojiBubble { background: var(--chat-chip);');
   });
+
+  it('puts it behind the sender\'s name as well, which that count missed', () => {
+    // A name only appears in a group, above a message from somebody else, so a direct message shows
+    // none -- which is why it survived the sweep above. It is coloured by the APPEARANCE while the paint
+    // is chosen by the STUDENT, and the two need not agree: measured against the darkest and lightest
+    // pixel of each shipped background, 16 of the 18 background-and-appearance pairs came out under 4.5,
+    // the worst being light appearance on Emerald Gradient at 1.02 -- a name that is not there at all.
+    expect(css).toContain('.messages[data-background] .senderName {');
+    const rule = css.slice(css.indexOf('.messages[data-background] .senderName {'));
+    expect(rule.slice(0, rule.indexOf('}'))).toContain('background: var(--chat-chip); color: var(--chat-ink);');
+  });
+
+  it('gives the row\'s own controls the ink too', () => {
+    // React and reply sit on the paint beside the bubble, with a grey picked for a white page. They are
+    // controls rather than text, so the bar is 3:1, but the ink that clears 4.5 clears that as well.
+    expect(css).toContain('.messages[data-background] :is(.reactButton, .replyButton) { color: var(--chat-ink); }');
+  });
+
+  it('that chip and ink follow the background, not the appearance', () => {
+    // This is what makes one rule enough for both appearances: the pair comes from the background's own
+    // isDark, so a student reading in light appearance over Night Mode gets the dark chip and light ink
+    // exactly as a student in dark appearance does. Measured in the running app on both: 15.45.
+    expect(contrast(DARK_CHIP, DARK_INK)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(LIGHT_CHIP, LIGHT_INK)).toBeGreaterThanOrEqual(4.5);
+    const lib = readFileSync(`${process.cwd()}/lib/chat-backgrounds.ts`, 'utf8');
+    expect(lib).toContain('chip: theme.isDark ? DARK_CHIP : LIGHT_CHIP');
+    expect(lib).toContain('ink: theme.isDark ? DARK_INK : LIGHT_INK');
+  });
 });
 
 describe('SRS-216.5 whose background it is, and which conversations it covers', () => {
