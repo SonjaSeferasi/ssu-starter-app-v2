@@ -401,6 +401,19 @@ button.conversationItem:disabled { cursor: progress; opacity: .7; }
    class names goes stale the next time someone adds one to the line. */
 .messages[data-background] .messageMeta,
 .messages[data-background] .messageMeta * { color: var(--chat-ink); }
+/* The sender's name in a group chat is drawn straight on the paint too, and this rule missed it. It is
+   coloured by the APPEARANCE -- #536963 in light, #bcc9d8 in dark -- while the paint is chosen by the
+   STUDENT, so the two need not agree at all. Measured against the darkest and lightest pixel of each of
+   the nine backgrounds: 16 of the 18 background-and-appearance pairs fell under 4.5, most of them near
+   1.2, which is a name nobody can read -- light appearance on Emerald Gradient came to 1.02. It takes the
+   same chip and the same ink a time does. */
+.messages[data-background] .senderName {
+  background: var(--chat-chip); color: var(--chat-ink);
+  border-radius: 999px; padding: 1px 9px; margin-left: 0;
+}
+/* The react and reply controls sit on the paint as well, and otherwise keep a grey chosen for a white
+   page. They are controls rather than text, so the bar is 3:1, but the ink that clears 4.5 clears that. */
+.messages[data-background] :is(.reactButton, .replyButton) { color: var(--chat-ink); }
 /* And the edge the light presets need: a bubble within 1.25 of what it sits on has no visible boundary,
    which is true of the chat as it is today as well. The ink on the bubble is unchanged, so this costs the
    message nothing and gives it a shape. */
