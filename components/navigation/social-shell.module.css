@@ -8,6 +8,8 @@
   background: #edf5ef;
   color: var(--ink);
   color-scheme: light;
+  position: relative;
+  isolation: isolate;
 }
 .header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 28px; min-height: var(--header-height); padding: 12px 32px; border-bottom: 1px solid var(--line); background: #edf5ef; }
 .brand { color: #102c30; font-size: 34px; font-weight: 800; letter-spacing: -1.7px; line-height: 1.2; text-decoration: none; }
