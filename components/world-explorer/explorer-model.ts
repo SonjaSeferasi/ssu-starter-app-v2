@@ -57,5 +57,6 @@ export async function readExplorerModel(saved: GameRoomData | null) {
     bounded(loadGeometry(entry?.asset ?? asset), null, 4500),
     readPhoto(saved.appearance?.photoFaceUrl),
   ]);
-  return geometry ? { geometry, photo } : null;
+  // The animated rig can use the photo even if the fallback geometry timed out.
+  return geometry || photo ? { geometry: geometry ?? undefined, photo } : null;
 }
