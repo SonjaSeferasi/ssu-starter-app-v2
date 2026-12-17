@@ -198,7 +198,10 @@ describe('SRS-216.1 the conversation is a box, not a column of page', () => {
   it('keeps the header and the composer as rows of the box, not stuck to the window', () => {
     // The header stuck at var(--header-height), which in a box of its own height pushed it 77px down the
     // inside with nothing above it. The composer stays positioned, because Jump to latest hangs off it.
-    expect(css).toMatch(/\.header \{ z-index: 1;/);
+    // SRS-216.6: the header is positioned again, but relative rather than sticky -- Invite friends and
+    // Members hang off it and need it as their containing block. __tests__/chat-panels-anchor.test.ts
+    // holds that end; what matters here is only that it is not stuck to the window again.
+    expect(css).toMatch(/\.header \{ position: relative;/);
     expect(css).not.toMatch(/\.header \{ position: sticky/);
     expect(css).toMatch(/\.footer \{ position: relative;/);
     // And the offset the Snipe bar reads is zero now, for the same reason.
