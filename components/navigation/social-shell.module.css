@@ -2,14 +2,16 @@
   --ink: #102c30;
   --muted: #536963;
   --line: #d3e2da;
-  --sidebar-width: 280px;
+  --sidebar-width: 252px;
   --header-height: 76px;
   min-height: 100dvh;
-  background: #edf5ef;
+  background: #f3f7f4;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
   color: var(--ink);
   color-scheme: light;
 }
-.header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 28px; min-height: var(--header-height); padding: 12px 32px; border-bottom: 1px solid var(--line); background: #edf5ef; }
+.header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 24px; min-height: var(--header-height); padding: 12px 28px; border-bottom: 1px solid var(--line); background: #fcfefc; box-shadow: 0 2px 16px #183c2b05; }
 .brand { color: #102c30; font-size: 34px; font-weight: 800; letter-spacing: -1.7px; line-height: 1.2; text-decoration: none; }
 .brand span { color: #39775e; }
 .tagline { border-left: 1px solid #c6dacf; padding-left: 28px; color: var(--muted); font-size: 14px; white-space: nowrap; }
@@ -29,12 +31,12 @@
 .profileLink:focus-visible { outline: 3px solid #28634e; outline-offset: 3px; }
 .profileLink { position: relative; }
 .notificationBadge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #c2412d; color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; border: 2px solid #fff; }
-.navigation { position: fixed; top: var(--header-height); bottom: 0; left: 0; width: var(--sidebar-width); padding: 24px 12px; overflow-y: auto; border-right: 1px solid var(--line); background: #f8f7f1; }
-.destinationList { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.navigation { position: fixed; top: var(--header-height); bottom: 0; left: 0; width: var(--sidebar-width); padding: 28px 14px; overflow-y: auto; border-right: 1px solid var(--line); background: #fcfefc; }
+.destinationList { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .destination { display: flex; align-items: center; gap: 16px; min-height: 50px; padding: 10px 16px; border-radius: 12px; color: var(--ink); text-decoration: none; font-size: 15px; line-height: 1.4; white-space: nowrap; }
 .destination svg, .preferenceToggle svg { flex-shrink: 0; color: #2f4a3c; }
 .destination:hover { background: #ebf1e8; }
-.destination[aria-current='page'] { background: #dde9dc; color: #163a28; font-weight: 600; }
+.destination[aria-current='page'] { background: #dfede4; color: #163a28; font-weight: 650; box-shadow: inset 3px 0 #39775e; }
 .destination[aria-current='page'] svg { color: #1f5a3c; }
 .destination[aria-current='page'] svg[data-icon='home'] { fill: currentColor; }
 .destinationSoon { cursor: default; }
@@ -42,7 +44,7 @@
 /* "Soon" stays in the accessible name but is not shown, keeping the sidebar quiet. */
 .soonTag { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .destination:focus-visible, .brand:focus-visible, .skipLink:focus-visible { outline: 3px solid #28634e; outline-offset: 4px; }
-.sidebarCard { margin: 24px 16px 0; padding: 14px 16px; border-radius: 12px; background: #f8fbf8; border: 1px solid var(--line); }
+.sidebarCard { margin: 28px 4px 0; padding: 18px; border-radius: 18px; background: #f0f6f1; border: 1px solid var(--line); }
 .sidebarCardTitle { margin: 0 0 4px; color: var(--ink); font-size: 13px; font-weight: 700; }
 .sidebarCardBody { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .sidebarNote { margin: 20px 16px 0; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.7; }
@@ -50,7 +52,30 @@
 .content:focus { outline: none; }
 .skipLink { position: fixed; left: 16px; top: -100px; z-index: 30; padding: 12px 20px; border-radius: 8px; background: white; color: var(--ink); }
 .skipLink:focus { top: 12px; }
-.page { padding: 24px clamp(24px, 4vw, 56px) clamp(24px, 4vw, 56px); max-width: 1280px; margin: 0 auto; }
+.page { padding: 36px clamp(24px, 4vw, 56px) clamp(24px, 4vw, 56px); max-width: 1280px; margin: 0 auto; }
+
+/* Shared controls retain the same geometry across campus pages. */
+.searchBox { min-height: 44px; box-shadow: 0 2px 6px #183c2b03; }
+.searchBox input:focus { outline: none; }
+.destination, .profileLink, .preferenceToggle, .action {
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+.profileLink { box-shadow: 0 2px 6px #183c2b04; }
+.preferencePanel { box-shadow: 0 12px 32px #183c2b0d; }
+.closePreferences { margin-top: 12px; }
+.welcome .title { font-size: clamp(36px, 6vw, 58px); letter-spacing: -2px; }
+.welcome .description { margin: 20px 0 8px; }
+.welcome .action { background: #285d46; color: #fff; border: 1px solid #285d46; }
+.welcome .action:hover { background: #1d4936; }
+.welcome .secondaryAction { background: #fff; color: #285d46; border-color: #c3d6c9; }
+.welcome .secondaryAction:hover { background: #edf5ef; }
+@media (min-width: 701px) and (max-width: 1100px) {
+  .tagline { display: none; }
+  .searchBox { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .destination, .profileLink, .preferenceToggle, .action { transition: none; }
+}
 
 /* "Customize Your Screen" (additional functionality, not in the official
    SRS): a full-screen theme, not just a feed-column background. The
@@ -125,8 +150,8 @@
 .action { display: inline-flex; justify-content: center; min-height: 44px; margin-top: 24px; padding: 12px 24px; border-radius: 10px; background: #c0ddcb; color: #102c30; font-weight: 700; text-decoration: none; }
 .action:hover { background: #a8ceb8; }
 .action:focus-visible { outline: 3px solid #28634e; outline-offset: 4px; }
-.standalone { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: #edf5ef; color-scheme: light; }
-.welcome { width: 100%; max-width: 600px; padding: clamp(24px, 5vw, 56px); border: 1px solid #d3e2da; border-radius: 20px; background: #f8fbf8; }
+.standalone { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 15% 15%, #dcecdf, transparent 55%), radial-gradient(ellipse at 90% 85%, #e9e7d6, transparent 55%), #f4f7f2; color-scheme: light; }
+.welcome { width: 100%; max-width: 600px; padding: clamp(24px, 5vw, 56px); border: 1px solid #d3e2da; border-radius: 28px; background: #ffffffed; box-shadow: 0 24px 80px #1c493311; }
 .welcomeActions { display: flex; flex-wrap: wrap; gap: 12px; }
 .secondaryAction { background: transparent; border: 1px solid #b8cec0; }
 .preferences { position: relative; margin-top: 24px; }
