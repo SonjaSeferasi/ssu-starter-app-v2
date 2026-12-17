@@ -23,7 +23,8 @@ export const level=africaLevel('KEN',{
   platform('ke-far-bank',57.6,-.8,5.2,{terrain:'rock',thickness:1,style:'bank-rock'}),
   platform('ke-rock-2',65.8,-.4,3,{terrain:'rock',thickness:1,style:'bank-rock'}),
   platform('ke-ledge',71.8,-.2,4,{style:'escarpment-foot'}),
-  platform('ke-balloon',77.4,.6,3,{type:'moving',motion:'vertical',amplitude:2,period:7.6,pause:1.2,terrain:'mechanical',thickness:.5,style:'balloon-basket'}),
+  // Give the player room to take off after collecting the balloon star.
+  platform('ke-balloon',77.4,.6,3.6,{type:'moving',motion:'vertical',amplitude:2,period:7.6,pause:1.2,terrain:'mechanical',thickness:.5,style:'balloon-basket'}),
   platform('ke-escarpment',83.8,2.4,14,{style:'escarpment-plains'}),
   ledge('ke-hippo-pool',69.2,-1.4,1.6,{style:'hippo-pool'}),
  ],

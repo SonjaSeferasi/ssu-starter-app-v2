@@ -19,6 +19,14 @@ import {countryByCode} from '../lib/world-explorer/catalog';
 
 const codes=Object.keys(africaLevels) as AfricaCode[];
 
+it('KEN reaches the escarpment without damage after the balloon star at all start times',()=>{
+ const {runs}=collectibleAcceptance('KEN');
+ for(const wait of [0,1.8,3.6]){
+  expect(runs.find(run=>run.wait===wait&&run.route==='main')).toMatchObject({status:'completed',damage:0});
+  expect(runs.find(run=>run.wait===wait&&run.route==='bonus')).toMatchObject({status:'completed',damage:0,stars:3});
+ }
+},400000);
+
 describe('Africa production batch',()=>{
  it('places every built level in Africa with its own environment, sourced teaching note and declared tier',()=>{
   for(const code of codes){
