@@ -6,10 +6,13 @@ import { useNavigationSession } from '../components/navigation/social-shell';
 import { SessionNotice } from '../components/navigation/section-page';
 import { FeedPage } from '../components/feed/FeedPage';
 import styles from '../components/navigation/social-shell.module.css';
+import { recoveryLinkTarget } from '../lib/account/recovery-link';
 
 export default function Home() {
   const session = useNavigationSession();
   useEffect(() => {
+    const recoveryTarget = recoveryLinkTarget(window.location);
+    if (recoveryTarget) { window.location.replace(recoveryTarget); return; }
     // Email links fall back to the Site URL when their redirect is not allow-listed in Supabase.
     const fragment = new URLSearchParams(window.location.hash.slice(1));
     if (!fragment.get('access_token')) return;

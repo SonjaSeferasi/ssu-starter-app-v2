@@ -8,7 +8,7 @@ vi.mock('../../lib/supabase', () => ({ getSupabaseClient: getClient }));
 import { POST as forgotPassword } from '../../app/api/auth/forgot-password/route';
 import { POST as resend } from '../../app/api/auth/resend/route';
 import { POST as verify } from '../../app/api/auth/verify/route';
-import { readRecoveryTicket } from '../../lib/auth-flows';
+import { readRecoveryTicket, recoveryTicket } from '../../lib/auth-flows';
 
 function jwt(method: string, ageSeconds = 0) {
   const now = Math.floor(Date.now() / 1000) - ageSeconds;
@@ -33,6 +33,41 @@ beforeEach(() => {
 });
 
 describe('default Supabase password-reset email links', () => {
+  it('restores the same verified recovery ticket after a page reload', async () => {
+    const ticket = recoveryTicket(token, user.id);
+    const response = await verify(request({ purpose: 'recovery', ticket }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ticket, email: user.email });
+    expect(getUser).toHaveBeenCalledWith(token);
+    expect(verifyOtp).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith('socialu_session_guard', expect.objectContaining({ p_action: 'check', p_auth_id: user.id }));
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+  });
+
+  it('rejects a forged stored ticket before contacting the provider', async () => {
+    expect((await verify(request({ purpose: 'recovery', ticket: 'forged-ticket' }))).status).toBe(401);
+    expect(getUser).not.toHaveBeenCalled();
+  });
+
+  it('does not resume an expired recovery ticket', async () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() - 16 * 60_000);
+    const ticket = recoveryTicket(token, user.id);
+    clock.mockRestore();
+    expect((await verify(request({ purpose: 'recovery', ticket }))).status).toBe(401);
+    expect(getUser).not.toHaveBeenCalled();
+  });
+
+  it('does not resume a revoked recovery session', async () => {
+    rpc.mockResolvedValue({ data: false, error: null });
+    expect((await verify(request({ purpose: 'recovery', ticket: recoveryTicket(token, user.id) }))).status).toBe(401);
+  });
+
+  it('does not resume a ticket belonging to a different user', async () => {
+    const ticket = recoveryTicket(token, 'someone-else');
+    expect((await verify(request({ purpose: 'recovery', ticket }))).status).toBe(401);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it('verifies a direct reset token as recovery even when Supabase returns an OTP session', async () => {
     const response = await verify(request({ purpose: 'recovery', tokenHash: 'synthetic-reset-hash' }));
     expect(response.status).toBe(200);

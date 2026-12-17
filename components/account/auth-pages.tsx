@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Check, LockKeyhole, Mail, UserRound } from 'lucide-react';
 import { passwordError } from '../../lib/account/validation';
 import { accessToken, clearSession, saveSession } from '../../lib/account/session';
+import { recoveryLinkTarget } from '../../lib/account/recovery-link';
 import styles from './account.module.css';
 
 export type AuthScreen = 'login' | 'register' | 'verify-email' | 'forgot-password' | 'reset-password' | 'change-password';
@@ -71,6 +72,8 @@ export default function AuthPages({ screen }: { screen: AuthScreen }) {
   const content = copy[screen];
 
   useEffect(() => {
+    const recoveryTarget = recoveryLinkTarget(window.location);
+    if (recoveryTarget) { window.location.replace(recoveryTarget); return; }
     // Development Strict Mode replays effects; consume a one-time link only once.
     if (initializedScreen.current === screen) return;
     initializedScreen.current = screen;
@@ -114,17 +117,24 @@ export default function AuthPages({ screen }: { screen: AuthScreen }) {
     if (screen !== 'reset-password') return;
     if (fragment.has('error') || fragment.has('error_code')) {
       window.history.replaceState(null, '', window.location.pathname);
+      sessionStorage.removeItem('socialu:recovery-ticket');
       setError('This reset link is invalid or has expired. Request a new one.');
       return;
     }
-    if (!recoveryAccessToken && !(tokenHash && params.get('type') === 'recovery')) return;
+    const directResetToken = params.get('type') === 'recovery' ? tokenHash : null;
+    const savedTicket = sessionStorage.getItem('socialu:recovery-ticket');
+    if (!recoveryAccessToken && !directResetToken && !savedTicket) return;
     // Drop the one-time token from the address bar before verifying it.
     window.history.replaceState(null, '', window.location.pathname);
     setBusy(true);
-    post('verify', { ...(recoveryAccessToken ? { recoveryAccessToken } : { tokenHash }), purpose: 'recovery' }).then(({ response, data }) => {
+    post('verify', { ...(recoveryAccessToken ? { recoveryAccessToken } : directResetToken ? { tokenHash: directResetToken } : { ticket: savedTicket }), purpose: 'recovery' }).then(({ response, data }) => {
       if (!response.ok) throw new Error(data.error || 'This reset link is invalid or has expired. Request a new one.');
+      if (typeof data.ticket !== 'string' || !data.ticket || typeof data.email !== 'string' || !data.email) throw new Error('Unable to verify your reset link. Request a new one.');
       sessionStorage.setItem('socialu:recovery-ticket', data.ticket); setEmail(data.email); setVerifiedReset(true);
-    }).catch(error => setError(error instanceof Error ? error.message : 'Unable to verify your reset link.'))
+    }).catch(error => {
+      sessionStorage.removeItem('socialu:recovery-ticket');
+      setError(error instanceof Error ? error.message : 'Unable to verify your reset link.');
+    })
       .finally(() => setBusy(false));
   }, [screen]);
 

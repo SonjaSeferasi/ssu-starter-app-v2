@@ -1,10 +1,19 @@
 import { recordLoginContext } from '../../../../lib/login-context';
 import { AccountError, accountOperation, accountResponse, authClient, checkAppSession, jsonBody } from '../../../../lib/socialu-account';
-import { authGuard, emailLinkUser, recoveryTicket, universityEmail } from '../../../../lib/auth-flows';
+import { authGuard, emailLinkUser, readRecoveryTicket, recoveryTicket, universityEmail } from '../../../../lib/auth-flows';
 
 export async function POST(request: Request) {
   try {
     const body = await jsonBody(request);
+    // A reload must revalidate the existing ticket, without consuming the email
+    // link again or extending the ticket's original expiration.
+    if (body.purpose === 'recovery' && typeof body.ticket === 'string') {
+      const ticket = readRecoveryTicket(body.ticket);
+      const { data, error } = await authClient().auth.getUser(ticket.token);
+      if (error || !data.user?.email || data.user.id !== ticket.userId) throw new AccountError('Your reset verification has expired. Request a new link.', 401);
+      await checkAppSession(ticket.token, ticket.userId);
+      return Response.json({ ticket: body.ticket, email: universityEmail(data.user.email) }, { headers: { 'Cache-Control': 'no-store' } });
+    }
     // Supabase's default email verifies the link before redirecting back with a session.
     if (body.purpose === 'recovery' && typeof body.recoveryAccessToken === 'string') {
       const token = body.recoveryAccessToken;
