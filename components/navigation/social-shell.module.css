@@ -247,3 +247,11 @@
 .shell[data-theme-dark='true'] :is(a,button,input):focus-visible { outline:3px solid #dfc3ff; outline-offset:3px; }
 .shell[data-theme-dark='true'] :is(.destination:not([aria-current='page']),.customizeScreenLink,.createDialog a,.createDialog button):hover { background:#35435d; color:#fff; }
 .shell[data-theme-dark='true'] .customizeScreenLink svg { color:#c4b5fd; }
+
+/* A saved background must stay visible in either appearance and on profile routes.
+   Isolate the negative-z-index backdrop from the document background. */
+.shell[data-theme-active='true'] {
+  isolation: isolate;
+  background: transparent;
+}
+.themeBackdrop { pointer-events: none; }
