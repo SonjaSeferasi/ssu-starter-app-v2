@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { resolveDormAvatarStyle } from '../components/dormspace-3d/avatar-style';
 import { createRiggedAvatar, type RiggedAvatarSource } from '../components/world-explorer/rigged-avatar';
 
@@ -17,6 +17,9 @@ it('clones a skeleton, animates and recolors it without changing the cached asse
   const mesh = new THREE.SkinnedMesh(geometry, material);
   const root = new THREE.Bone();
   root.name = 'Hips';
+  const head = new THREE.Bone();
+  head.name = 'Head';
+  root.add(head);
   mesh.add(root);
   mesh.bind(new THREE.Skeleton([root]));
   source.add(mesh);
@@ -29,6 +32,27 @@ it('clones a skeleton, animates and recolors it without changing the cached asse
   const scene = new THREE.Scene();
   const player = createRiggedAvatar(scene, fixture)!;
   const second = createRiggedAvatar(scene, fixture)!;
+  const photo = { naturalWidth: 512, naturalHeight: 512 } as HTMLImageElement;
+  const withPhoto = createRiggedAvatar(scene, fixture, photo)!;
+  const face = withPhoto.hero.getObjectByName('saved-game-room-photo-face') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  expect(face.parent).toBe(withPhoto.hero.getObjectByName('Head'));
+  expect(face.material.map?.image).toBe(photo);
+  expect(withPhoto.notices).toEqual([]);
+  expect(source.getObjectByName(face.name)).toBeUndefined();
+  expect(second.hero.getObjectByName(face.name)).toBeUndefined();
+  expect(withPhoto.height).toBe(player.height);
+  const before = face.getWorldPosition(new THREE.Vector3());
+  withPhoto.animate('run', .5);
+  expect(face.getWorldPosition(new THREE.Vector3()).distanceTo(before)).toBeGreaterThan(0);
+  const textureDisposed = vi.spyOn(face.material.map!, 'dispose');
+  const materialDisposed = vi.spyOn(face.material, 'dispose');
+  const geometryDisposed = vi.spyOn(face.geometry, 'dispose');
+  withPhoto.dispose();
+  for (const release of [textureDisposed, materialDisposed, geometryDisposed]) expect(release).toHaveBeenCalledOnce();
+  const unavailable = createRiggedAvatar(scene, fixture, null)!;
+  expect(unavailable.hero.getObjectByName(face.name)).toBeUndefined();
+  expect(unavailable.notices).toHaveLength(1);
+  unavailable.dispose();
   player.animate('run', .5);
   player.animate('jump', .25);
   expect(player.hero.getObjectByName('Hips')!.rotation.x).toBeGreaterThan(0);

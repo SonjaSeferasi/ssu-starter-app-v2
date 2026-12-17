@@ -51,8 +51,38 @@ export async function readRiggedAvatar(saved: GameRoomData | null): Promise<Rigg
   }
 }
 
+// The Campus rig's Head bone pivots at the neck. Fit the saved crop to the
+// curved front of its face, behind the glasses, in the bone's local units.
+function attachPhoto(head: THREE.Bone, image: HTMLImageElement) {
+  const width = .083, height = .104;
+  const geometry = new THREE.RingGeometry(0, 1, 48, 10);
+  const { position, uv } = geometry.attributes;
+  const aspect = (width / height) / (image.naturalWidth / image.naturalHeight);
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i);
+    const z = .012 + .089 * Math.sqrt(Math.max(0, 1 - .91 * (x * x + y * y)));
+    position.setXYZ(i, x * width, y * height, z);
+    uv.setXY(i, .5 + .5 * x * Math.min(1, aspect), .5 + .5 * y * Math.min(1, 1 / aspect));
+  }
+  geometry.computeVertexNormals();
+  const texture = new THREE.Texture(image);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  const material = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, transparent: true, alphaTest: .02 });
+  const face = new THREE.Mesh(geometry, material);
+  face.name = 'saved-game-room-photo-face';
+  face.position.y = .127;
+  head.add(face);
+  return () => {
+    face.removeFromParent();
+    geometry.dispose();
+    material.dispose();
+    texture.dispose();
+  };
+}
+
 /** Each run owns its pose, material overrides and mixer. Asset buffers stay cached. */
-export function createRiggedAvatar(scene: THREE.Scene, {asset, gltf, style}: RiggedAvatarSource) {
+export function createRiggedAvatar(scene: THREE.Scene, {asset, gltf, style}: RiggedAvatarSource, photo?: HTMLImageElement | null) {
   const character = clone(gltf.scene);
   const clips = motions.map(motion => gltf.animations.find(clip => clip.name === asset.clips[motion]));
   if (clips.some(clip => !clip || !clip.tracks.length)) return null;
@@ -104,6 +134,9 @@ export function createRiggedAvatar(scene: THREE.Scene, {asset, gltf, style}: Rig
     return null;
   }
   character.position.y -= visibleBounds.min.y;
+  const head = character.getObjectByName('Head');
+  const removePhoto = photo?.naturalWidth && photo.naturalHeight && head instanceof THREE.Bone
+    ? attachPhoto(head, photo) : undefined;
   character.scale.x *= style.bodyWidth * (style.presentation === 'male' ? 1.1 : 1);
   const hero = new THREE.Group();
   const body = new THREE.Group();
@@ -124,7 +157,8 @@ export function createRiggedAvatar(scene: THREE.Scene, {asset, gltf, style}: Rig
   let active = actions.get('idle')!.play();
   return {
     hero, body, height,
-    notices: [] as string[],
+    notices: photo !== undefined && !removePhoto
+      ? ['Your saved photo could not be shown. The modeled face is being used.'] : [],
     animate(motion: Motion, seconds: number) {
       const next = actions.get(motion)!;
       if (active !== next) {
@@ -135,6 +169,7 @@ export function createRiggedAvatar(scene: THREE.Scene, {asset, gltf, style}: Rig
       mixer.update(seconds);
     },
     dispose() {
+      removePhoto?.();
       hero.removeFromParent();
       mixer.stopAllAction();
       mixer.uncacheRoot(character);

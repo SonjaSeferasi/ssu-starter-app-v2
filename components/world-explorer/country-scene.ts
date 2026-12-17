@@ -159,7 +159,8 @@ export function mountCountryStage(parent:HTMLElement,country:ExplorerCountry,cal
  const portal=mesh(gate,new T.TorusGeometry(1.08,.1,12,48),gold,0,1.24,-.25);mesh(gate,new T.CylinderGeometry(1.3,1.45,.12,32),matte('#acaa98'),0,.015,0);
  mesh(gate,new T.CylinderGeometry(.028,.036,2.6,8),matte('#8c593f'),1.2,1.3,-.9);const bannerShape=new T.Shape();bannerShape.moveTo(0,0);bannerShape.lineTo(.85,-.15);bannerShape.lineTo(0,-.45);bannerShape.closePath();mesh(gate,new T.ShapeGeometry(bannerShape),new T.MeshStandardMaterial({color:'#e4bd58',emissive:'#624319',emissiveIntensity:.2,side:T.DoubleSide}),1.2,2.45,-.9);
  sign(gate,'FINISH',0,3.05,-1.55,2.2);
- const rigged = country.riggedAvatar && createRiggedAvatar(scene,country.riggedAvatar);
+ const photo = country.avatarPhoto ?? (country.avatar?.appearance?.photoFaceUrl ? null : undefined);
+ const rigged = country.riggedAvatar && createRiggedAvatar(scene,country.riggedAvatar,photo);
  const fallback = rigged ? null : createExplorerCharacter(scene,country.avatar,country.avatarPhoto,country.avatarGeometry);
  const character = rigged || fallback!;
  const {hero,body}=character;
