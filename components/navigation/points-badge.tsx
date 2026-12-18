@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { accessToken } from '../../lib/account/session';
 import styles from './social-shell.module.css';
@@ -33,5 +34,5 @@ export function PointsBadge({ pathname }: { pathname: string }) {
     };
   }, [pathname]);
   const text = balance === null ? 'Points unavailable' : `${balance.toLocaleString()} points${stale ? ' · last confirmed' : ''}`;
-  return <span className={styles.pointsBadge} title={text} aria-label={text}>★ {balance === null ? '—' : balance.toLocaleString()} pts{stale && balance !== null ? ' *' : ''}</span>;
+  return <Link href="/game-room/points" className={styles.pointsBadge} title={text} aria-label={text}>★ {balance === null ? '—' : balance.toLocaleString()} pts{stale && balance !== null ? ' *' : ''}</Link>;
 }

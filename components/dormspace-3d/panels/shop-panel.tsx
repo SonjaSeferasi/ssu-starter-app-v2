@@ -70,23 +70,46 @@ export function ShopPanel({ source, thumbnails, onPurchased, onBalance, onModal,
   const [catalog, setCatalog] = useState<ShopCatalog | null>(null);
   const [loadError, setLoadError] = useState<{ message: string; unavailable: boolean } | null>(null);
   const [attempt, setAttempt] = useState<PurchaseAttempt>({ phase: 'idle' });
+  const catalogSequence = useRef(0);
+  const sessionSequence = useRef(0);
   // Parent callbacks through a ref: a new callback identity (e.g. after a room save) never reloads the shop.
   const parent = useRef({ onPurchased, onBalance }); parent.current = { onPurchased, onBalance };
 
   const load = useCallback(async () => {
+    const sequence = ++catalogSequence.current;
     setLoadError(null);
     const result = await source.catalog();
+    if (sequence !== catalogSequence.current) return null;
     if (result.ok) { setCatalog(result.catalog); parent.current.onBalance?.(result.catalog.balance); }
     else setLoadError({ message: result.message, unavailable: result.unavailable });
     return result.ok ? result.catalog : null;
   }, [source]);
+
+  useEffect(() => {
+    const reset = () => {
+      sessionSequence.current++;
+      catalogSequence.current++;
+      setCatalog(null); setLoadError(null); setAttempt({ phase: 'idle' });
+      void load();
+    };
+    const storage = (event: StorageEvent) => { if (!event.key || event.key === 'access_token') reset(); };
+    window.addEventListener('socialu-session-changed', reset); window.addEventListener('storage', storage);
+    return () => {
+      sessionSequence.current++;
+      catalogSequence.current++;
+      window.removeEventListener('socialu-session-changed', reset); window.removeEventListener('storage', storage);
+    };
+  }, [load]);
 
   const settle = useCallback(async (pending: PendingPurchase, outcome: ShopOutcome) => {
     // Another account is signed in now: the server sent nothing on. The attempt stays stored under its
     // own buyer scope, so that account can still check or retry it with the same key later.
     if (outcome.kind === 'other_account') { setAttempt({ phase: 'notice', message: OTHER_ACCOUNT }); void load(); return; }
     const result = outcome.kind === 'result' ? outcome.result : null;
-    if (result) parent.current.onBalance?.(result.balance);
+    if (result) {
+      setCatalog(previous => previous ? { ...previous, balance: result.balance } : previous);
+      parent.current.onBalance?.(result.balance);
+    }
     if (!resolvesPending(pending, result)) {
       // Unresolved: keep the stored key and the confirmed price for a safe check or same-key retry.
       const notFound = result?.status === 'not_found';
@@ -107,13 +130,14 @@ export function ShopPanel({ source, thumbnails, onPurchased, onBalance, onModal,
   useEffect(() => {
     let active = true;
     void (async () => {
+      const session = sessionSequence.current;
       const current = await load();
-      if (!active || !current?.buyer) return;
+      if (!active || session !== sessionSequence.current || !current?.buyer) return;
       const pending = storedPending(current.buyer);
       if (!pending) return;
       setAttempt({ phase: 'sending', pending, checking: true });
       const outcome = await source.status(pending.key, pending.buyer);
-      if (active) await settle(pending, outcome);
+      if (active && session === sessionSequence.current) await settle(pending, outcome);
     })();
     return () => { active = false; };
   }, [load, settle, source]);
@@ -127,8 +151,10 @@ export function ShopPanel({ source, thumbnails, onPurchased, onBalance, onModal,
     return !fresh?.buyer ? 'unreachable' : fresh.buyer === pending.buyer ? 'same' : 'other';
   }
   async function send(pending: PendingPurchase, retry: boolean) {
+    const session = sessionSequence.current;
     setAttempt({ phase: 'sending', pending });
     const who = await sameBuyer(pending);
+    if (session !== sessionSequence.current) return;
     if (who === 'other') { setAttempt({ phase: 'notice', message: retry ? OTHER_ACCOUNT : 'You are now signed in as a different account. Nothing was bought.' }); return; }
     if (who === 'unreachable') {
       if (retry) setAttempt({ phase: 'unknown', pending, message: 'The shop could not be reached, so nothing new was sent.' });
@@ -139,6 +165,7 @@ export function ShopPanel({ source, thumbnails, onPurchased, onBalance, onModal,
     // Always the confirmed price and key, bound to the attempt's buyer scope: the server refuses it
     // without charging if the session changed account after the check above.
     const outcome = await source.purchase({ itemId: pending.itemId, expectedPrice: pending.expectedPrice, actionKey: pending.key }, pending.buyer);
+    if (session !== sessionSequence.current) return;
     if (outcome.kind === 'other_account' && !retry) {
       // A first send's fresh key never reached the shop bridge, so there is nothing left to check.
       clearPending(pending);
@@ -147,18 +174,21 @@ export function ShopPanel({ source, thumbnails, onPurchased, onBalance, onModal,
     await settle(pending, outcome);
   }
   async function check(pending: PendingPurchase) {
+    const session = sessionSequence.current;
     setAttempt({ phase: 'sending', pending, checking: true });
     const who = await sameBuyer(pending);
+    if (session !== sessionSequence.current) return;
     if (who === 'other') { setAttempt({ phase: 'notice', message: OTHER_ACCOUNT }); return; }
     if (who === 'unreachable') { setAttempt({ phase: 'unknown', pending, message: 'The shop could not be reached. Try checking again in a moment.' }); return; }
-    await settle(pending, await source.status(pending.key, pending.buyer));
+    const outcome = await source.status(pending.key, pending.buyer);
+    if (session === sessionSequence.current) await settle(pending, outcome);
   }
 
   return (
     <aside className={styles.drawer} aria-label="Furniture shop">
       <div className={styles.drawerHeader}><h3>Furniture shop</h3><button type="button" className={styles.button} aria-label="Close furniture shop" onClick={onClose}>Close</button></div>
       {note ? <p className={styles.notice}>{note}</p> : null}
-      {catalog ? <p className={styles.balance} role="status">Shared balance: {points(catalog.balance)}</p> : null}
+      {catalog ? <p className={styles.balance} role="status">Shared balance: {points(catalog.balance)}{loadError || attempt.phase === 'sending' || attempt.phase === 'unknown' ? ' · last confirmed' : ''}</p> : null}
       {loadError ? (
         <div style={{ display: 'grid', gap: 8 }}>
           <p className={styles.error} role="alert">{loadError.unavailable ? 'The furniture shop is not available right now. Your furniture and points are unchanged.' : loadError.message}</p>
